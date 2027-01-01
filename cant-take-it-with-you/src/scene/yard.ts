@@ -308,7 +308,7 @@ export function buildYard(plan: Plan): Yard {
     if (side === exit) {
       const [c, d] = side < 0 ? [w0, x0 - 0.75] : [x1 + 0.75, w1];
       const pieces = Math.round((d - c) / 9);
-      for (let i = 0; i < pieces; i++) root.add(hedge(c + ((d - c) * i) / pieces, c + ((d - c) * (i + 1)) / pieces + 0.04, pavement + 0.02, pavement + 0.95, 2.05 + between(rng, -0.1, 0.22), i * 5 + 2, green));
+      for (let i = 0; i < pieces; i++) root.add(hedge(c + ((d - c) * i) / pieces, c + ((d - c) * (i + 1)) / pieces + 0.04, pavement + 0.02, pavement + 0.95, 2.05 + between(rng, -0.1, 0.22), i * 5 + 2, green, 0.21));
       for (let x = c + 3; x < d - 1; x += between(rng, 5, 9)) root.add(tree(x, pavement + between(rng, 2.4, 6), between(rng, 3.6, 5.8), Math.round(x * 10) + 400, green));
       root.add(tufts(rng, [[side < 0 ? left - 6 : x1, side < 0 ? x0 : right + 6, pavement - 0.16, pavement + 0.02, 700]]));
       continue;
@@ -321,7 +321,7 @@ export function buildYard(plan: Plan): Yard {
   }
   for (let x = w0 + 6, i = 0; x < w1; x += 13, i++) {
     root.add(neighbour(x + 3, far - 8, 1, KINDS[(i + 1) % 4]!, 20 + i, tiles));
-    root.add(hedge(x - 3.4, x - 2.9 + (i % 2 ? 2 : 4), far - 2.9, far - 2.3, 1.3 + (i % 2) * 0.2, i, green));
+    root.add(hedge(x - 3.4, x - 2.9 + (i % 2 ? 2 : 4), far - 2.9, far - 2.3, 1.3 + (i % 2) * 0.2, i, green, 0.21));
   }
   lowWall(root, w0, w1, far - 2.1, use.bricks('grey'), stone, 0.7);
 

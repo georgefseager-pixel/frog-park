@@ -376,7 +376,10 @@ export class Game {
   resize(): void {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
-    this.#thumbs.clear();
+    // A browser's bars coming and going shouldn't take your thumb off the wheel. Turning the phone round does.
+    const wide = width > height;
+    if (wide !== this.#wide) this.#thumbs.clear();
+    this.#wide = wide;
     this.#frame = this.#measure();
     this.#vanFrame = this.stow.frame(width, height, this.#insets('van'));
     this.rummage.arrange(this.#frame);
@@ -451,7 +454,7 @@ export class Game {
       this.#pace = 0;
       this.world.solids.stand(this.#at.x, 0, this.#at.z);
     }
-    ride.draw(dt);
+    ride.draw(dt, this.camera.aspect);
     ride.hum(dt);
     if (ride.swinging || ride.gateMoving) this.view.shadowsStale = true;
     if (bump > 0.5) {
@@ -481,6 +484,7 @@ export class Game {
     this.#buttons.hush();
   }
   #toldHow = false;
+  #wide: boolean | null = null;
 
   #getIn(): void {
     if (this.hands.item && !this.#weapon) return;
@@ -1519,6 +1523,11 @@ export class Game {
     return this.#blend === 1;
   }
 
+  /** Whether you're getting about, one way or another. */
+  get #byThumbs(): boolean {
+    return this.#mode === 'walk' || this.#mode === 'drive';
+  }
+
   #listen(): void {
     const { canvas } = this;
     const { signal } = this.#gone;
@@ -1527,7 +1536,7 @@ export class Game {
       if (this.#dying !== null || this.#mode === 'last') return;
       canvas.setPointerCapture(event.pointerId);
       const { pointerId, clientX, clientY } = event;
-      if (this.#mode === 'walk') this.#thumbs.down(pointerId, clientX, clientY, canvas.clientWidth);
+      if (this.#byThumbs) this.#thumbs.down(pointerId, clientX, clientY, canvas.clientWidth);
       else if (this.#mode === 'front') this.#pressed = this.#drawerAt(clientX, clientY);
       else if (!this.ready) return;
       else if (this.#mode === 'van') this.stow.down(pointerId, clientX, clientY);
@@ -1535,7 +1544,7 @@ export class Game {
     });
     on('pointermove', (event) => {
       const { pointerId, clientX, clientY } = event;
-      if (this.#mode === 'walk') this.#thumbs.move(pointerId, clientX, clientY);
+      if (this.#byThumbs) this.#thumbs.move(pointerId, clientX, clientY);
       else if (this.#mode === 'van') this.stow.move(pointerId, clientX, clientY);
       else if (this.#mode === 'front') {
         if (this.#pressed !== null) this.#pressed = this.#drawerAt(clientX, clientY);
@@ -1546,7 +1555,7 @@ export class Game {
       }
     });
     on('pointerup', (event) => {
-      if (this.#mode === 'walk') this.#thumbs.up(event.pointerId);
+      if (this.#byThumbs) this.#thumbs.up(event.pointerId);
       else if (this.#mode === 'van') this.stow.up(event.pointerId);
       else if (this.#mode === 'front') {
         const drawer = this.#pressed;
@@ -1587,7 +1596,7 @@ export class Game {
 
   #tap(px: number, py: number): void {
     // With one of them in your face, a tap is a thumb being moved.
-    if (!this.ready || this.#dying !== null || this.#climb || this.danger.move) return;
+    if (this.#mode !== 'walk' || !this.ready || this.#dying !== null || this.#climb || this.danger.move) return;
     const { clientWidth, clientHeight } = this.canvas;
     const hit = this.hands.item && !this.#weapon ? null : pick(this.world, this.camera, px, py, clientWidth, clientHeight);
     const van = hit ? null : this.#vanOn(this.#rayAt(px, py).direction);

@@ -172,7 +172,7 @@ export function buildCompound(plan: Plan, fence: NonNullable<Plan['fence']>): Ya
       const [cx, cz, dx, dz] = [ax + (bx - ax) * s, az + (bz - az) * s, ax + (bx - ax) * t, az + (bz - az) * t];
       const thick = 0.55;
       const height = tall + Math.sin(n * 2.3) * 0.18;
-      root.add(Math.abs(bx - ax) > Math.abs(bz - az) ? hedge(Math.min(cx, dx), Math.max(cx, dx), cz - thick, cz + thick, height, n, green) : hedge(cx - thick, cx + thick, Math.min(cz, dz), Math.max(cz, dz), height, n, green));
+      root.add(Math.abs(bx - ax) > Math.abs(bz - az) ? hedge(Math.min(cx, dx), Math.max(cx, dx), cz - thick, cz + thick, height, n, green, 0.5) : hedge(cx - thick, cx + thick, Math.min(cz, dz), Math.max(cz, dz), height, n, green, 0.5));
       if (rng() < 0.42) root.add(tree(cx + between(rng, 0, 4), cz + between(rng, -0.5, 0.5), between(rng, 4, 7.5), 500 + n, green));
     }
   };

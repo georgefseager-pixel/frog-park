@@ -126,11 +126,10 @@ export class Ride {
     this.driver.park();
     this.seated = false;
     const { x, z } = this.pose;
-    // Facing away from it, whichever side that is.
-    const middle = onVan(this.pose, 0, -2.2);
+    // Looking the way you were going and a bit out to the side, or in the yard at home, back at the house.
     const side = (spot.x - x) * Math.cos(this.pose.yaw) - (spot.z - z) * Math.sin(this.pose.yaw);
-    const off = Math.abs(side) > 1 ? onVan(this.pose, 0, -3.15) : middle;
-    return { ...spot, yaw: Math.atan2(-(spot.x - off.x), -(spot.z - off.z)) };
+    const aside = Math.abs(side) > 1 ? Math.sign(side) * 0.45 : 0;
+    return { ...spot, yaw: this.home ? this.pose.yaw + Math.PI + aside * 0.3 : this.pose.yaw - aside };
   }
 
   /** Puts it where it lives, at the end of the drive, with its back to the house. */
@@ -262,7 +261,7 @@ export class Ride {
   }
 
   /** Puts the van where it is, doors, wheel and all. */
-  draw(dt: number): void {
+  draw(dt: number, aspect = 1): void {
     const { root, cab } = this.house.van;
     const { y, pitch, roll } = this.#sits;
     const { x, z, yaw } = this.pose;
@@ -271,13 +270,13 @@ export class Ride {
     const shake = () => (Math.random() - 0.5) * 2 * hum;
     root.position.set(x, y + shake(), z);
     root.rotation.set(pitch + shake() * 0.5, yaw, -roll + shake() * 0.7);
-    const goal = this.opened && !this.seated ? 1 : 0;
+    const goal = this.opened ? 1 : 0;
     this.#doors = goal > this.#doors ? Math.min(goal, this.#doors + dt / 0.9) : Math.max(goal, this.#doors - dt / 0.5);
     this.house.van.swing(MathUtils.smootherstep(this.#doors, 0, 1));
     cab.show(this.driver.drive.wheels, this.speed, this.driver.running || this.driver.starting);
     const backwards = this.seated && (this.speed < -0.05 || this.#asked.go < -0.05);
     this.#big = MathUtils.damp(this.#big, backwards ? 1 : 0, backwards ? 7 : 2.5, dt);
-    cab.mirrorAt(this.#big);
+    cab.mirrorAt(this.#big, aspect);
     this.#sinceMirror += dt;
   }
 

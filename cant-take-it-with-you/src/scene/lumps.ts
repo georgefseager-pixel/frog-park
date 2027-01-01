@@ -342,7 +342,7 @@ function works(lump: Lump): Group {
     rail(wide - 0.62, side * (long / 2 - 0.21), 0, Math.PI / 2);
   }
   // The cut edge, and the dark inside it.
-  group.add(box([1.5, 0.012, 0.9], [-0.25, 0.008, 0.1], matt('#1a1815')), box([1.6, 0.008, 1], [-0.25, 0.006, 0.1], matt('#4b4840')));
+  group.add(box([1.5, 0.012, 0.9], [-0.25, 0.01, 0.1], matt('#1a1815')), box([1.6, 0.008, 1], [-0.25, 0.006, 0.1], matt('#4b4840')));
   const soil = matt('#5d4f3e');
   for (let i = 0; i < 16; i++) {
     const lump0 = new Mesh(new CylinderGeometry(between(rng, 0.03, 0.1), between(rng, 0.14, 0.26), between(rng, 0.14, 0.3), 6), soil);

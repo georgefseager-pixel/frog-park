@@ -1,5 +1,5 @@
 /** The van: load space you can see into from behind, and a cab. Built with its back doors at z = 0, facing +z, on a road at y = 0. */
-import { type BufferGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, type Material, Mesh, type MeshStandardMaterial, Shape } from 'three';
+import { type BufferGeometry, CylinderGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Group, LinearFilter, type Material, Mesh, MeshBasicMaterial, type MeshStandardMaterial, PlaneGeometry, Shape } from 'three';
 import { shiny } from '../art/build';
 import { wood } from '../art/surfaces';
 import { VAN } from '../house/plan';
@@ -54,8 +54,8 @@ export function buildVan(): Van {
   }
   still.add(
     box([wide + 0.04, 0.05, long], [0, floor - 0.026, nose / 2], ply),
-    box([wide + 0.06, 0.12, long], [0, floor - 0.11, nose / 2], black),
-    box([wide, high, 0.03], [0, floor + high / 2, nose + 0.014], lining),
+    box([wide + 0.06, 0.12, long], [0, floor - 0.112, nose / 2], black),
+    box([wide - 0.006, high, 0.03], [0, floor + high / 2, nose + 0.014], lining),
     box([wide - 0.1, 0.85, 0.012], [0, floor + 0.43, nose + 0.036], ply),
   );
   // Battens across the floor, one every two squares, to judge by.
@@ -178,7 +178,9 @@ export function buildVan(): Van {
   const lid = joined(roof);
   const shell = joined(still);
   root.rotation.order = 'YXZ';
-  root.add(shell, lid, ...doors);
+  const shade = shadeUnder(wide + skin * 2, long + cab);
+  shade.position.z = -(long + cab) / 2;
+  root.add(shell, lid, ...doors, shade);
   const bay = new Group();
   bay.position.set(0, floor + 0.001, nose / 2);
   bay.rotation.y = -Math.PI / 2;
@@ -193,9 +195,28 @@ export function buildVan(): Van {
     cab: inside,
     swing: (open) => doors.forEach((leaf, i) => (leaf.rotation.y = (i ? 1 : -1) * open * Math.PI * 1.5)),
     seated: (sitting) => {
-      for (const part of [shell, bay, ...doors]) part.visible = !sitting;
+      for (const part of [shell, bay, shade, ...doors]) part.visible = !sitting;
       inside.root.visible = sitting;
     },
   };
 }
 
+/** The dark there always is underneath, sun or no sun. Without it, it looks as if it's floating. */
+function shadeUnder(wide: number, long: number): Mesh {
+  const [cols, rows, spill] = [48, 96, 0.5];
+  const data = new Uint8Array(cols * rows * 4);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const out = (at: number, count: number, size: number) => Math.max((Math.abs((at + 0.5) / count - 0.5) * (size + spill * 2) - size / 2 + 0.22) / (spill + 0.22), 0);
+      const away = Math.min(Math.hypot(out(i, cols, wide), out(j, rows, long)), 1);
+      data[(j * cols + i) * 4 + 3] = 150 * (1 - away) ** 1.6;
+    }
+  }
+  const map = new DataTexture(data, cols, rows);
+  map.magFilter = map.minFilter = LinearFilter;
+  map.needsUpdate = true;
+  const made = new Mesh(new PlaneGeometry(wide + spill * 2, long + spill * 2), new MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  made.rotation.x = -Math.PI / 2;
+  made.position.y = 0.012;
+  return made;
+}

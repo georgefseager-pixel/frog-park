@@ -1,13 +1,12 @@
 /** Things that grow: hedges, shrubs, long grass and trees. */
-import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, type Material, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, type Material, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
 import { YARD } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
 import { matt } from './kit';
 
-/** Overgrown, with a ragged top. */
-export function hedge(x0: number, x1: number, z0: number, z1: number, height: number, seed: number, material: Material): Mesh {
+/** Overgrown, with a ragged top. `step` is how finely it's made: coarser for one you'll never get near. */
+export function hedge(x0: number, x1: number, z0: number, z1: number, height: number, seed: number, material: Material, step = 0.13): Mesh {
   const [w, d] = [x1 - x0, z1 - z0];
-  const step = 0.13;
   const geometry = new BoxGeometry(w, height, d, Math.max(2, Math.round(w / step)), Math.round(height / step), Math.max(2, Math.round(d / step)));
   const p = geometry.getAttribute('position');
   const uv = geometry.getAttribute('uv');
@@ -72,7 +71,10 @@ export function tufts(rng: Rng, areas: readonly (readonly [x0: number, x1: numbe
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
   geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3));
   geometry.setAttribute('color', new BufferAttribute(new Float32Array(colour), 3));
-  const mesh = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 1 }));
+  // Both ways round, and lit like the ground from either, or half of them would be black.
+  const count = position.length / 3;
+  geometry.setIndex(Array.from({ length: count * 2 }, (_, i) => (i < count ? i : count - 1 - (i - count))));
+  const mesh = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
   mesh.receiveShadow = true;
   return mesh;
 }

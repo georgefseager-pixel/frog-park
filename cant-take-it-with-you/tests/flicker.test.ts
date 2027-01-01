@@ -1,9 +1,14 @@
 import './canvas';
-import { Group, Mesh } from 'three';
+import { Group, Mesh, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { solidOf } from '../src/art/shapes';
+import { HOME, LUMPS } from '../src/house/plan';
 import { restsOf, TYPE_KEYS, typeOf } from '../src/items/catalogue';
+import { drawLump } from '../src/scene/lumps';
 import { swing, UNITS } from '../src/scene/units';
+import { buildVan } from '../src/scene/van';
+import { buildYard } from '../src/scene/yard';
+import { streetFrom } from '../src/street/street';
 import { clashes } from './flicker';
 
 const OPENS = TYPE_KEYS.filter((type) => typeOf(type).drawers);
@@ -30,5 +35,29 @@ describe('surfaces in the same place, which flicker', () => {
       }),
     );
     expect(wrong).toEqual([]);
+  });
+
+  it('there are none on the van, shut or open, or in its cab', () => {
+    const van = buildVan();
+    // One or the other is drawn, and never both.
+    van.cab.root.removeFromParent();
+    van.swing(0);
+    expect(clashes(van.root)).toEqual([]);
+    van.swing(1);
+    expect(clashes(van.root)).toEqual([]);
+    expect(clashes(van.cab.root)).toEqual([]);
+  });
+
+  it.each(Object.keys(LUMPS) as (keyof typeof LUMPS)[])('there are none on the %s', (kind) => {
+    expect(clashes(drawLump({ kind, x: 0, z: 0, turn: 0, seed: 3 }, new MeshStandardMaterial()))).toEqual([]);
+  });
+
+  it.each([0, 7, 11, 23])('there are none out of doors, at home or in street %i', (seed) => {
+    const { root } = buildYard(seed ? streetFrom(seed).plan : HOME);
+    // Leaves go through each other all over the place, and it doesn't show.
+    const leaves: Mesh[] = [];
+    root.traverse((each) => each instanceof Mesh && (each.geometry.index ?? each.geometry.getAttribute('position')).count > 21000 && leaves.push(each));
+    for (const each of leaves) each.removeFromParent();
+    expect(clashes(root)).toEqual([]);
   });
 });

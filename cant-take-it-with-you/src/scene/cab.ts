@@ -15,8 +15,8 @@ export type Cab = {
   sway(dt: number, across: number, along: number): void;
   /** The windows at your side, with what has been done to them. 0 is whole, and 1 is gone. */
   hurt(side: -1 | 1, amount: number): void;
-  /** Hangs the mirror. `big` is how far it has come up for reversing. */
-  mirrorAt(big: number): void;
+  /** Hangs the mirror where you can see it, on a screen this shape. `big` is how far it has come up for reversing. */
+  mirrorAt(big: number, aspect: number): void;
   /** Draws what's behind, in the mirror. */
   reflect(renderer: WebGLRenderer, scene: Scene): void;
   free(): void;
@@ -37,6 +37,7 @@ export function buildCab(): Cab {
   const black = matt('#211f1b');
   const roofing = matt('#a39d8d');
   const white = gloss('#cfcabd');
+  const eye = new Vector3(CAB.seat, CAB.eye, nose - CAB.forward);
   const cloth = matt('#5a5f63');
   /** A bar from one place to another, square in section. */
   const bar = (from: Spot, to: Spot, thick: number, deep: number, material: Material) => {
@@ -59,7 +60,7 @@ export function buildCab(): Cab {
 
   // The dashboard, all the way across, and what's under it.
   solid([[0.92, 1.31], [0.6, 1.3], [0.53, 1.22], [0.56, 1.02], [0.66, 0.9], [0.95, 0.9]], wide - 0.02, 0, dark);
-  solid([[0.66, 1.34], [0.5, 1.33], [0.47, 1.25], [0.5, 1.14], [0.66, 1.14]], 0.46, CAB.seat, black);
+  solid([[0.68, 1.37], [0.52, 1.405], [0.475, 1.39], [0.49, 1.16], [0.68, 1.16]], 0.42, CAB.seat, black);
   still.add(
     // A shelf with somebody's map on it, a radio, and the heater.
     box([0.52, 0.012, 0.2], [-0.56, 1.318, nose - 0.77], matt('#8d8674')),
@@ -87,7 +88,7 @@ export function buildCab(): Cab {
   still.add(box([wide, 0.04, 1.2], [0, 0.6, nose - 0.5], black), box([wide, high, 0.03], [0, floor + high / 2, nose + 0.12], grey));
 
   // Roof, screen and pillars.
-  still.add(box([wide + 0.04, 0.03, 0.5], [0, top - 0.02, nose - 0.06], roofing), box([wide, 0.07, 0.06], [0, top - 0.035, nose - 0.31], roofing));
+  still.add(box([wide + 0.04, 0.03, 0.5], [0, top - 0.02, nose - 0.06], roofing), box([wide, 0.07, 0.06], [0, top - 0.035, nose - 0.314], roofing));
   for (const x of [CAB.seat, -CAB.seat]) still.add(box([0.52, 0.016, 0.15], [x, top - 0.062, nose - 0.24], roofing));
   for (const side of [-1, 1]) {
     bar([side * (half - 0.06), top - 0.02, nose - 0.32], [side * (half - 0.05), 1.32, nose - 0.94], 0.075, 0.06, grey);
@@ -117,13 +118,13 @@ export function buildCab(): Cab {
 
   // The wheel, tipped towards you.
   const wheel = new Group();
-  const rim = new Mesh(new TorusGeometry(0.2, 0.0145, 10, 40), black);
-  const hub = new Mesh(new CylinderGeometry(0.05, 0.06, 0.03, 20), dark);
+  const rim = new Mesh(new TorusGeometry(0.19, 0.0135, 10, 44), black);
+  const hub = new Mesh(new CylinderGeometry(0.036, 0.046, 0.03, 20), dark);
   hub.rotation.x = Math.PI / 2;
-  wheel.add(rim, hub, box([0.37, 0.03, 0.014], [0, 0.0, -0.006], dark), box([0.03, 0.19, 0.014], [0, -0.1, -0.006], dark));
+  wheel.add(rim, hub, box([0.36, 0.03, 0.014], [0, 0.0, -0.006], dark), box([0.03, 0.18, 0.014], [0, -0.1, -0.006], dark));
   const column = new Group();
-  column.position.set(CAB.seat, 1.235, nose - 0.43);
-  column.rotation.x = -0.92;
+  column.position.set(CAB.seat, 1.33, nose - 0.385);
+  column.rotation.x = -0.72;
   column.add(wheel);
   root.add(column);
   const stalk = new Mesh(new CylinderGeometry(0.022, 0.022, 0.2, 12), black);
@@ -133,15 +134,15 @@ export function buildCab(): Cab {
 
   // One dial that matters, with a needle.
   const face = new Mesh(new CylinderGeometry(0.052, 0.052, 0.006, 28), gloss('#d4cfc2'));
-  face.rotation.x = Math.PI / 2 - 0.3;
-  face.position.set(CAB.seat - 0.1, 1.265, nose - 0.462);
+  face.rotation.x = Math.PI / 2 - 0.1;
+  face.position.set(CAB.seat, 1.348, nose - 0.465);
   const needle = new Group();
   needle.add(box([0.004, 0.042, 0.002], [0, 0.018, 0], gloss('#8f2a1e')));
-  needle.position.set(CAB.seat - 0.1, 1.265, nose - 0.457);
+  needle.position.set(CAB.seat, 1.348, nose - 0.46);
   const glow = new MeshStandardMaterial({ color: '#2f1a12', roughness: 0.5, emissive: '#ff7a3a', emissiveIntensity: 0 });
   const lamp = new Mesh(new CylinderGeometry(0.008, 0.008, 0.006, 12), glow);
   lamp.rotation.x = Math.PI / 2;
-  lamp.position.set(CAB.seat + 0.06, 1.27, nose - 0.461);
+  lamp.position.set(CAB.seat + 0.1, 1.362, nose - 0.462);
   root.add(face, needle, lamp);
 
   // The side windows, which are all there is between you and anybody outside.
@@ -189,11 +190,10 @@ export function buildCab(): Cab {
   const tree = new Mesh(new ExtrudeGeometry(fir, { depth: 0.003, bevelEnabled: false }), matt('#566b48'));
   tree.position.y = -0.18;
   hanger.add(tree, box([0.0015, 0.13, 0.0015], [0, -0.063, 0.001], gloss('#b9b39f')));
-  hanger.position.set(-0.02, top - 0.1, nose - 0.34);
+  hanger.position.set(eye.x - 0.27, top - 0.09, nose - 0.5);
   root.add(hanger);
   const swing = { x: 0, z: 0, dx: 0, dz: 0 };
 
-  const eye = new Vector3(CAB.seat, CAB.eye, nose - CAB.forward);
   return {
     root,
     eye,
@@ -216,11 +216,14 @@ export function buildCab(): Cab {
       cracks.visible = amount > 0 && amount < 1;
       cracks.children.forEach((crack, i) => (crack.visible = i < 3 + amount * 13));
     },
-    mirrorAt: (big) => {
-      // It hangs in the middle, and comes up bigger and nearer the driver when you need it.
+    mirrorAt: (big, aspect) => {
+      // It hangs in the middle, as near as leaves it in view, and comes down bigger when you need it.
       const t = big * big * (3 - 2 * big);
-      mirror.position.set(0.02 + t * 0.16, top - 0.15 - t * 0.055, nose - 0.35 + t * 0.03);
-      mirror.scale.setScalar(1 + t * 0.55);
+      const tall = aspect < 1;
+      const [aside, up, size] = tall ? [0.03, 0.44 - t * 0.06, 0.44 + t * 0.28] : [-0.1 + t * 0.04, 0.38 - t * 0.05, 0.38 + t * 0.26];
+      const away = 0.4;
+      mirror.position.set(eye.x + Math.tan(aside) * away, eye.y + Math.tan(up) * away, eye.z - away);
+      mirror.scale.setScalar((Math.tan(size / 2) * 2 * Math.hypot(away, Math.tan(up) * away)) / 0.3);
       mirror.up.set(0, 1, 0);
       root.updateWorldMatrix(true, false);
       mirror.lookAt(root.localToWorld(eye.clone()));
