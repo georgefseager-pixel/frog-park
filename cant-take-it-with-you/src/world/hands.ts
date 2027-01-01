@@ -5,7 +5,7 @@ import { restsOf, typeOf } from '../items/catalogue';
 import type { Item } from '../items/store';
 import { clothMesh, relightCloth } from '../rummage/look';
 import { contactShadow } from '../scene/textures';
-import { PLACING } from '../tuning';
+import { BODY, PLACING } from '../tuning';
 import type { Aim, Spot } from './spot';
 import { FOLDED, isSpread, restCount, spreadAt, type World } from './world';
 
@@ -121,26 +121,27 @@ export class Hands {
     if (!item) return null;
     const spot = this.#spot;
     const rest = this.#rest;
-    if (isSpread(item.type, rest) || !spot) {
-      // Cloth is let go just above, and drapes itself. Anything with nowhere to go falls at your feet.
-      const at = spot ? spot.at.clone() : this.#dropPoint(aim);
-      if (spot) at.y += 0.045;
-      const turn = spot?.turn ?? new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), aim.yaw + this.#spin);
-      this.empty();
-      this.world.toss(item.id, at, turn, rest, new Vector3());
-      return item.id;
-    }
+    // Anything with nowhere to go falls at your feet.
+    if (!spot) return this.spill(aim.eye.clone().setY(aim.eye.y - BODY.eyeHeight), aim.yaw);
     this.empty();
-    this.world.place(item.id, spot, rest);
+    if (isSpread(item.type, rest)) {
+      // Cloth is let go just above, and drapes itself.
+      const at = spot.at.clone();
+      at.y += 0.045;
+      this.world.toss(item.id, at, spot.turn, rest, new Vector3());
+    } else this.world.place(item.id, spot, rest);
     return item.id;
   }
 
-  #dropPoint(aim: Aim): Vector3 {
-    const out = new Vector3(-Math.sin(aim.yaw), 0, -Math.cos(aim.yaw));
-    const chest = aim.eye.clone();
-    chest.y -= 0.5;
-    const clear = this.world.solids.ray(chest, out, 0.8)?.away ?? 0.8;
-    return chest.addScaledVector(out, Math.max(0, clear - 0.25));
+  /** Lets go of it wherever you happen to be standing, as when it's knocked out of your hands. */
+  spill({ x, y, z }: { readonly x: number; readonly y: number; readonly z: number }, yaw: number): string | null {
+    const item = this.#item;
+    if (!item) return null;
+    const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw + this.#spin);
+    const rest = this.#rest;
+    this.empty();
+    this.world.spill(item.id, rest, new Vector3(x, y, z), yaw, turn);
+    return item.id;
   }
 
   /** Follows where you're looking. */

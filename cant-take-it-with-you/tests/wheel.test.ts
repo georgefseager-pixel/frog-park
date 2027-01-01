@@ -1,7 +1,7 @@
 /** You at the wheel: what hears the van, what it runs into, what beats on it, and the gate at home. */
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Group } from 'three';
+import { Group, Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { linesOf, onVan, parkedAt, vanBlock, YARD } from '../src/house/plan';
 import { Journey } from '../src/journey';
@@ -239,6 +239,51 @@ describe('getting in and out', () => {
       expect(partOf(van, ...at(1.1, -3))).toBe('cab');
       expect(partOf(van, ...at(-1.1, -1.2))).toBe('side');
     }
+  });
+});
+
+describe('something in your arms at the back of the van', () => {
+  const UP = new Vector3(0, 1, 0);
+
+  it('lands at your feet when it’s knocked out of them, and never on the van', () => {
+    const { world } = street(RAPIER);
+    const { van, store } = world;
+    const feet = onVan(van, 0, 1.15);
+    for (const type of ['suitcase', 'cardboardBox', 'armchair', 'floorLamp', 'tin', 'jumper'] as const) {
+      for (let yaw = 0; yaw < 6.2; yaw += 0.9) {
+        const { id } = store.add(type, 0, { place: 'hands', rest: 0 });
+        world.spill(id, 0, new Vector3(feet.x, YARD.road, feet.z), yaw, new Quaternion().setFromAxisAngle(UP, yaw));
+        world.settleNow();
+        const { low, high } = world.boxOf(id);
+        const [x, z] = [(low.x + high.x) / 2, (low.z + high.z) / 2];
+        const say = `${type} ${yaw.toFixed(1)}`;
+        expect(low.y, say).toBeLessThan(YARD.ground + 0.1);
+        expect(Math.hypot(x - feet.x, z - feet.z), say).toBeLessThan(1.9);
+        expect(outOf(vanBlock(van), x, z).away, say).toBeGreaterThan(-0.05);
+        world.vanish(id);
+      }
+    }
+    world.free();
+  });
+
+  it('can’t be put down on the roof, even looking from above, and comes down if it’s up there', () => {
+    const { world } = street(RAPIER);
+    const { van, store } = world;
+    const { x, z } = onVan(van, 0, -1);
+    const item = store.add('suitcase', 0, { place: 'hands', rest: 0 });
+    for (const tilt of [0, 0.3, -0.3]) {
+      const spot = world.spotFor(item, 0, 0, { eye: new Vector3(x, 4.4, z), way: new Vector3(tilt, -1, 0).normalize(), yaw: van.yaw, reach: 3 });
+      if (spot) expect(spot.at.y).toBeLessThan(1);
+    }
+    world.toss(item.id, new Vector3(x, 2.6, z), new Quaternion(), 0, new Vector3());
+    world.settleNow();
+    expect(world.boxOf(item.id).low.y).toBeGreaterThan(1.5);
+    world.squareUp();
+    world.settleNow();
+    const { low, high } = world.boxOf(item.id);
+    expect(low.y).toBeLessThan(YARD.ground + 0.1);
+    expect(outOf(vanBlock(van), (low.x + high.x) / 2, (low.z + high.z) / 2).away).toBeGreaterThan(0);
+    world.free();
   });
 });
 

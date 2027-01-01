@@ -21,7 +21,7 @@ import type { Harm, Life } from './life/body';
 import { spendNight, type Night } from './life/night';
 import { Gauges } from './life/gauges';
 import { Thumbs } from './player/thumbs';
-import { floorAt, walkTo } from './player/walk';
+import { floorAt, pacesWith, walkTo } from './player/walk';
 import { frameFor, RUMMAGE_FOV, type Frame } from './rummage/frame';
 import { Rummage, type Thrown } from './rummage/rummage';
 import type { Journey } from './journey';
@@ -30,7 +30,7 @@ import { Daylight } from './scene/daylight';
 import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
-import { BODY, CAB, DRAWER, DRIVING, FIGHT, LAST, LEAVING, LIFE, NOISE_METRES, RENDER, SIEGE, STOW, TOUCH, WINDOWS, WORK, VAULT } from './tuning';
+import { BODY, CAB, DRAWER, DRIVING, FIGHT, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SIEGE, STOW, TOUCH, WINDOWS, WORK, VAULT } from './tuning';
 import { Buttons, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
 import { Ride } from './van/ride';
@@ -669,8 +669,9 @@ export class Game {
       this.#height = floor;
     }
     this.#lookUp(from);
-    // You need both hands for this. What was in them goes wherever it goes.
-    if (this.hands.item && !this.#weapon) this.#letGo();
+    // You need both hands for this. What was in them lands at your feet.
+    this.#syncHands();
+    if (this.hands.item && !this.#weapon) this.hands.spill(this.#at, this.#yaw);
     this.#buttons.hush();
   }
 
@@ -1292,9 +1293,10 @@ export class Game {
   }
 
   /** How fast you go with furniture in your arms. */
-  #carryPace({ id, type }: Item): number {
-    if (typeOf(type).wide) return BODY.shiftSpeed;
-    return BODY.walkSpeed / (1 + this.store.weightOf(id) / BODY.halvingKilograms);
+  #load({ id, type }: Item): { readonly walk: number; readonly run: number; readonly feels: number } {
+    const { wide, handle } = typeOf(type);
+    const load = pacesWith(this.store.weightOf(id), handle);
+    return wide ? { ...load, walk: BODY.shiftSpeed, run: 0 } : load;
   }
 
   take(id: string): void {
@@ -1805,17 +1807,18 @@ export class Game {
 
     const { stick } = this.#thumbs;
     const { item } = this.hands;
-    const laden = !!item && !packable(item.type);
-    const running = this.#thumbs.running && !laden && !breath.spent;
-    const pace = (item && laden ? this.#carryPace(item) : running ? BODY.runSpeed : BODY.walkSpeed) * (breath.spent ? FIGHT.stagger : 1);
+    const load = item && !packable(item.type) ? this.#load(item) : null;
+    const { walk, run, feels } = load ?? { walk: BODY.walkSpeed, run: BODY.runSpeed, feels: 0 };
+    const running = this.#thumbs.running && !breath.spent && run > walk;
+    const pace = (running ? run : walk) * (breath.spent ? FIGHT.stagger : 1);
     const sin = Math.sin(this.#yaw);
     const cos = Math.cos(this.#yaw);
     const wantX = (stick.x * cos - stick.y * sin) * pace;
     const wantZ = (-stick.x * sin - stick.y * cos) * pace;
     // Run straight at a garden wall and you go over it.
-    if (running && stick.y > 0.5 && this.#vault({ x: wantX, z: wantZ }, VAULT.from, VAULT.running)) return;
+    if (running && !load && stick.y > 0.5 && this.#vault({ x: wantX, z: wantZ }, VAULT.from, VAULT.running)) return;
     // Heavy things take some getting going, and some stopping.
-    const share = 1 - Math.exp((-11 * dt) / (laden ? 1 + this.store.weightOf(item.id) / 50 : 1));
+    const share = 1 - Math.exp((-11 * dt) / (1 + feels / 50));
     this.#speed.x += (wantX - this.#speed.x) * share;
     this.#speed.z += (wantZ - this.#speed.z) * share;
 
@@ -1843,11 +1846,11 @@ export class Game {
     const gone = Math.hypot(this.#at.x - x, this.#at.z - z);
     const speed = (this.#pace = dt > 0 ? gone / dt : 0);
     // There's nothing to run from at home.
-    if (running && speed > BODY.walkSpeed && this.world.site === 'street') breath.spend(FIGHT.run * dt);
+    if (running && speed > BODY.walkSpeed && this.world.site === 'street') breath.spend(FIGHT.run * (1 + feels / LOAD.tires) * dt);
     const steps = Math.floor(this.#stride / Math.PI);
     this.#stride += gone * (running ? 3.6 : 4.4);
     if (Math.floor(this.#stride / Math.PI) !== steps) {
-      const weight = item && laden ? this.store.weightOf(item.id) : null;
+      const weight = item && load ? this.store.weightOf(item.id) : null;
       this.sound.step(running, weight ?? 0);
       this.danger.noise(this.#at, stepNoise(speed, running, weight), 0.07);
     }
@@ -1859,9 +1862,11 @@ export class Game {
   }
 
   #aim(): Aim {
+    // From where you are. The camera might still be on its way back to you, from up above the van.
+    const { at, turn } = this.#goal();
     return {
-      eye: this.camera.position.clone(),
-      way: this.camera.getWorldDirection(new Vector3()),
+      eye: at,
+      way: new Vector3(0, 0, -1).applyQuaternion(turn),
       yaw: this.#yaw,
       reach: BODY.placeReach,
       within: this.hands.item && typeOf(this.hands.item.type).wide ? (this.world.plan.rooms[this.#heldRoom] ?? null) : null,

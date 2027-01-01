@@ -185,6 +185,8 @@ function rest(q: Questions, posed: Posed, from: Vector3, turn: Quaternion, away:
   if (drop >= 4) return null;
   at.y -= drop;
   solids.clearSkirting(posed, at, turn);
+  // Nothing's left up on the van.
+  if (solids.ray(new Vector3(at.x, at.y + 0.03, at.z), DOWN, 0.08)?.kind === 'van') return null;
   // It may have come down into something it was squashed against higher up.
   const end = solids.overlap(posed, at, turn, person, rug);
   return end && end.deep > allowed + 0.004 ? null : at;

@@ -1,4 +1,5 @@
 /** Walking about: where feet can go, with nothing here about thumbs or drawing. */
+import { BODY, LOAD } from '../tuning';
 
 /** An outline seen from above: corners as x, z, bulging outwards all the way round. */
 export type Block = readonly (readonly [x: number, z: number])[];
@@ -115,6 +116,12 @@ export function walkTo(ground: Ground, fromX: number, fromZ: number, toX: number
   const room = (px: number, pz: number) => Math.min(...blocks.map((block) => outOf(block, px, pz).away), radius);
   const left = room(x, z);
   return left < radius * 0.4 && room(fromX, fromZ) > left ? { x: fromX, z: fromZ } : { x, z };
+}
+
+/** How fast you go with something in your arms, walking and as quick as you can, and how heavy it feels. What has a handle feels lighter. */
+export function pacesWith(kilograms: number, handle = false): { readonly walk: number; readonly run: number; readonly feels: number } {
+  const feels = kilograms * (handle ? LOAD.handled : 1);
+  return { walk: BODY.walkSpeed / (1 + Math.max(feels - LOAD.free, 0) / LOAD.halves), run: LOAD.run - LOAD.runLess * feels, feels };
 }
 
 export function floorAt(ground: Ground, x: number, z: number): number {

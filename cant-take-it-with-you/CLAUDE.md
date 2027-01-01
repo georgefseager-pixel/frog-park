@@ -30,7 +30,8 @@ The project owner has asked for these. They win over `design.md`.
 - **Everything with a door, lid or drawer can be searched**, kitchen units included, in the same way as the chest of drawers.
 - **Most homes look lived in, not ransacked.** Things sit where someone would have put them, not all over the floor. Some have been broken into, though, with a smashed window, a busted door, or drawers left open and things gone “at least a bit” (`LEFT` in `tuning.ts`, `loot` in `street/furnish.ts`). Never the nearest house on a first trip.
 - **Opening a lid knocks off what’s on it.** Furniture on a lid is still in the way.
-- **Weight slows you down.** Every piece of furniture has a `weight`, and what’s inside it counts.
+- **Weight slows you down,** but only what’s really heavy. Every piece of furniture has a `weight`, and what’s inside it counts. A suitcase (`handle` in the catalogue), a box or a chair goes at a normal walk and can be run with. Past about 17 kg there’s no running, and a chest or a sofa gets you caught. Numbers are `LOAD`. It was too much at first: “it’s only a suitcase (made to be carried)”.
+- **What’s knocked out of your hands lands at your feet** (`World.spill`), and nothing’s ever left on top of the van.
 - **Big furniture comes apart.** A bed can be shifted about its room but not taken through a door. With the right tool in the backpack it becomes a set of flat boxes, and goes back together when they’re all nearby. Bookcases, wardrobes and tables can be too.
 - **Wired-in things need a tool first,** such as a cooker in somebody’s kitchen (`wired` in the catalogue).
 - **Things in the van take the room they really need,** not the squares they take in the backpack (`footprintOf`).
@@ -40,7 +41,7 @@ The project owner has asked for these. They win over `design.md`.
 - **Any noise is dangerous,** and heavier is louder. Moving heavy things and taking furniture apart can be heard.
 - **Weapons have to be got out** of the backpack and into your hands, which takes time and leaves you unable to carry anything else. “He can’t just spam crowbar and be fine.”
 - **Most food is rotten.** You sift through it for what’s still good. Practical supplies are scarce on purpose, so don’t make them easier to stock up on.
-- **Anyone who keeps walking gets away.** Zombies chase more slowly than you walk. Stopping, a dead end or full hands is what gets you caught. Don’t speed them up to add danger: add more of them, or fewer ways out.
+- **Anyone who keeps walking gets away.** Zombies chase more slowly than you walk. Stopping, a dead end or something heavy in your arms is what gets you caught. Don’t speed them up to add danger: add more of them, or fewer ways out.
 - **One trip a day.** You’re home no earlier than late afternoon (`LIFE.homeBy`), and can’t go again until the next morning (`Journey.rested`).
 - **Fresh food gets rarer with each trip** (`SPOILING`), and books are for finding, not filling shelves.
 - **No text can be selected,** anywhere. The pause button hides whenever the other buttons do.

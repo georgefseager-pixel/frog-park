@@ -472,15 +472,27 @@ export const BODY = {
   radius: 0.27,
   walkSpeed: 1.45,
   runSpeed: 3.1,
-  /** Carrying this many kilograms halves your speed, and twice as much cuts it to a third. Nobody runs with furniture. */
-  halvingKilograms: 42,
   /** Shifting something about a room that's too big to carry out of it. */
-  shiftSpeed: 0.5,
+  shiftSpeed: 0.7,
   /** How far your hand reaches, from your eyes. */
   reach: 2.3,
   /** How far away you can put something down. */
   placeReach: 2.7,
   bobHeight: 0.013,
+} as const;
+
+/** Carrying furniture, in kilograms and metres a second. Zombies come after you at `ZOMBIES.chase`, so anything really heavy gets you caught. */
+export const LOAD = {
+  /** This much makes no difference to walking, and as much again as `halves` cuts it to half. */
+  free: 9,
+  halves: 62,
+  /** What's made to be carried feels this share of what it weighs. */
+  handled: 0.5,
+  /** How fast you can run with something that weighs next to nothing, and what each kilogram takes off that. Past about 17 you can only walk. */
+  run: 2.75,
+  runLess: 0.078,
+  /** Running with this much wears you out twice as quickly. */
+  tires: 16,
 } as const;
 
 /** Thumbs. Distances are in CSS pixels. */

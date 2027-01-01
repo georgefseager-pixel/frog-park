@@ -4,7 +4,7 @@ import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { linesOf, plotAt } from '../src/house/plan';
 import { typeOf } from '../src/items/catalogue';
-import { walkTo } from '../src/player/walk';
+import { pacesWith, walkTo } from '../src/player/walk';
 import { makeRng } from '../src/rng';
 import { BODY, FIGHT, LIFE, NOISE_METRES, SIEGE, ZOMBIES } from '../src/tuning';
 import type { World } from '../src/world/world';
@@ -164,10 +164,26 @@ describe('chasing', () => {
     expect(chase(BODY.walkSpeed * FIGHT.stagger, 12, 1)).toMatchObject({ grabs: 0 });
   });
 
-  it('catches anyone who dawdles, and anyone with their arms full', () => {
+  it('catches anyone who dawdles, and anyone with something heavy in their arms', () => {
     expect(chase(BODY.walkSpeed * 0.6, 12).grabs).toBe(1);
-    const chair = BODY.walkSpeed / (1 + typeOf('armchair').weight / BODY.halvingKilograms);
-    expect(chase(chair, 12).grabs).toBe(1);
+    for (const type of ['chest', 'television'] as const) {
+      const { walk, run } = pacesWith(typeOf(type).weight + 8);
+      expect(run, type).toBeLessThan(walk);
+      expect(walk, type).toBeLessThan(ZOMBIES.chase);
+    }
+    expect(chase(pacesWith(typeOf('chest').weight + 8).walk, 14).grabs).toBe(1);
+  });
+
+  it('can be got away from with a full suitcase, a box or a chair', () => {
+    const packed = { suitcase: 6, cardboardBox: 7, chair: 0 };
+    for (const [type, inside] of Object.entries(packed) as [keyof typeof packed, number][]) {
+      const { weight, handle } = { handle: false, ...typeOf(type) };
+      const { walk, run } = pacesWith(weight + inside, handle);
+      expect(walk, type).toBeCloseTo(BODY.walkSpeed, 1);
+      expect(run, type).toBeGreaterThan(BODY.walkSpeed * 1.35);
+      expect(run, type).toBeLessThan(BODY.runSpeed);
+      expect(chase(walk, 12, 1).grabs, type).toBe(0);
+    }
   });
 
   it('can’t be run from for ever', () => {
@@ -176,7 +192,8 @@ describe('chasing', () => {
   });
 
   it('cannot be outrun carrying a sofa', () => {
-    const pace = BODY.walkSpeed / (1 + typeOf('sofa').weight / BODY.halvingKilograms);
+    const { walk: pace, run } = pacesWith(typeOf('sofa').weight);
+    expect(run).toBeLessThan(pace);
     expect(pace).toBeLessThan(ZOMBIES.chase);
     expect(chase(pace, 9).grabs).toBeGreaterThan(0);
   });

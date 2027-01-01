@@ -20,6 +20,8 @@ import { Windows } from './windows';
 export const SPREAD = 0;
 export const FOLDED = 1;
 const STILL = new Vector3();
+/** Which way something falls out of your hands, in radians round from the way you're facing, best first. */
+const ROUND_YOU = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI];
 const UP = new Vector3(0, 1, 0);
 
 /** Ways an item can be set down. Cloth is spread out or folded. */
@@ -198,6 +200,28 @@ export class World {
     this.store.move({ [id]: placed });
     this.solids.add(id, this.posedFor(item, rest), at, turn, { velocity, spin });
     this.onMoved(id);
+  }
+
+  /** Drops something beside whoever had it, wherever there's room for it. `yaw` is the way they're facing. */
+  spill(id: string, rest: number, feet: Vector3, yaw: number, turn: Quaternion): void {
+    this.toss(id, this.#besides(id, rest, feet, yaw, turn), turn, rest, STILL);
+  }
+
+  #besides(id: string, rest: number, feet: Vector3, yaw: number, turn: Quaternion): Vector3 {
+    const item = this.store.get(id);
+    const posed = this.posedFor(item, isSpread(item.type, rest) ? FOLDED : rest);
+    const half = Math.hypot(posed.high.x - posed.low.x, posed.high.z - posed.low.z) / 2;
+    // In front of you if there's space, then round to either side. Closer in, if there isn't any.
+    for (const near of [1, 0.6]) {
+      const away = (BODY.radius + half + 0.05) * near;
+      for (const round of ROUND_YOU) {
+        const way = new Vector3(-Math.sin(yaw + round), 0, -Math.cos(yaw + round));
+        const wall = [0.35, 1.1].some((up) => this.solids.ray(new Vector3(feet.x, feet.y + up, feet.z), way, away));
+        const at = feet.clone().addScaledVector(way, away).setY(feet.y + 0.6);
+        if (!wall && !this.solids.overlap(posed, at, turn, true)) return at;
+      }
+    }
+    return new Vector3(feet.x, feet.y + 0.6, feet.z);
   }
 
   // Picking up --------------------------------------------------------------------------
@@ -694,7 +718,10 @@ export class World {
   /** Home wasn't always laid out like this. Whatever was left outside before is set down in the yard as it is now. */
   squareUp(): void {
     const { fence } = this.plan;
-    if (!fence) return;
+    if (!fence) {
+      this.clearVan([this.#van], true);
+      return;
+    }
     for (const { id, type, location } of this.items()) {
       const [x, y, z] = location.at;
       if (roomAt(this.plan, x, z) >= 0) continue;
@@ -720,18 +747,19 @@ export class World {
     return null;
   }
 
-  /** Whatever's standing where the van is, or on top of it, gets stood beside it, on whichever side it's nearer to. */
-  clearVan(places: readonly VanPose[] = [this.#van]): void {
-    for (const van of places) this.#clearFrom(van);
+  /** Whatever's standing where the van is, or only what's on top of it, gets stood beside it, on whichever side it's nearer to. */
+  clearVan(places: readonly VanPose[] = [this.#van], onTop = false): void {
+    for (const van of places) this.#clearFrom(van, onTop);
   }
 
-  #clearFrom(van: VanPose): void {
+  #clearFrom(van: VanPose, onTop: boolean): void {
     const outline = vanBlock(van);
     const [cos, sin] = [Math.cos(van.yaw), Math.sin(van.yaw)];
     for (const { id, location } of this.items()) {
       const [x, y, z] = location.at;
       if (Math.hypot(x - van.x, z - van.z) > 7) continue;
       const { low, high } = this.boxOf(id);
+      if (onTop && low.y < VAN.floor + 0.5) continue;
       const [wide, deep] = [(high.x - low.x) / 2, (high.z - low.z) / 2];
       const [mx, mz] = [low.x + wide, low.z + deep];
       if (outOf(outline, mx, mz).away > Math.min(wide, deep)) continue;

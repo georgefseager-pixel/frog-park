@@ -86,6 +86,8 @@ export type ItemType = {
   readonly apart?: { readonly tool: ToolKey; readonly boxes: number };
   /** Too big for a doorway in one piece. It can be shifted about its room, and has to come apart to go further. */
   readonly wide?: true;
+  /** It has a handle, and was made to be carried. */
+  readonly handle?: true;
   /** What using it up does for you. */
   readonly use?: Use;
   /** How much it hurts, out of 1, and how far it knocks anyone back. Anything with this is held ready to swing. */
@@ -976,6 +978,7 @@ const FURNITURE = {
     footprint: { cols: 3, rows: 2 },
     size: [0.7, 0.23, 0.57],
     weight: 4,
+    handle: true,
     model: 'suitcase',
     drawers: 1,
     variations: [
