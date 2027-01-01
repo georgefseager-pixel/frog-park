@@ -224,10 +224,11 @@ export class Zombie {
     return 1 - ZOMBIES.varies + this.nature * ZOMBIES.varies * 2;
   }
 
-  /** Something made a noise, near enough to hear. `echo` is for noises the others make, which draw it in but don't keep it going. */
-  hear(at: Spot, echo = false): void {
+  /** Something made a noise, near enough to hear. `echo` is for noises the others make, which draw it in but don't keep it going. `hum` is for a low steady one, which it can't follow: it goes to where it first heard that. */
+  hear(at: Spot, echo = false, hum = false): void {
     if (!this.alive) return;
     if (echo && (this.#bored > 0 || (this.roused && this.mood !== 'looking'))) return;
+    if (hum && this.roused && this.mood !== 'looking') return;
     this.quiet = 0;
     this.#bored = 0;
     if (this.mood === 'clamber') return;

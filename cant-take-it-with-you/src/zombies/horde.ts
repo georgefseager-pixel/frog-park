@@ -169,7 +169,7 @@ export class Horde {
    * Something made a noise that carries this far. `share` is how much it counts towards bringing more of
    * them, for noises that go on. One of their own noises brings the others to where it's going.
    */
-  noise(at: Spot, metres: number, share = 1, by: Zombie | null = null): void {
+  noise(at: Spot, metres: number, share = 1, by: Zombie | null = null, hum = false): void {
     if (this.site === 'home') return;
     for (const zombie of this.zombies) {
       if (zombie === by || (by && zombie.hunting)) continue;
@@ -178,7 +178,7 @@ export class Horde {
       // The further off, the vaguer it is about where.
       const vague = Math.min(away * 0.12, 1.2);
       const where = by?.goal ?? at;
-      zombie.hear({ x: where.x + (this.rng() - 0.5) * vague, z: where.z + (this.rng() - 0.5) * vague, y: where.y ?? 0 }, !!by);
+      zombie.hear({ x: where.x + (this.rng() - 0.5) * vague, z: where.z + (this.rng() - 0.5) * vague, y: where.y ?? 0 }, !!by, hum);
     }
     if (metres < ZOMBIES.loud) return;
     // Walls keep some of it in.
@@ -486,8 +486,8 @@ export class Horde {
     this.#map();
     const around: Omit<Around, 'walk'> = {
       you,
-      // It's the engine that brings them. They don't know there's somebody in there until they're up against the glass.
-      sight: seated ? ZOMBIES.sightIntoVan : you.dark || this.#grace > 0 ? ZOMBIES.sightInDark : ZOMBIES.sight,
+      // It's the engine that brings them. They don't know there's somebody in there until it's stopped and they're up against the glass.
+      sight: seated ? (Math.abs(given.driving!) > RAMMING.beats ? 0 : ZOMBIES.sightIntoVan) : you.dark || this.#grace > 0 ? ZOMBIES.sightInDark : ZOMBIES.sight,
       busy: you.busy,
       held: you.held,
       clearTo: (from) => this.#clearTo(from),

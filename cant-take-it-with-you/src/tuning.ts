@@ -44,7 +44,7 @@ export const NOISE_METRES = {
   forceDoorByHand: 25,
   startVan: 30,
   /** The engine, ticking over, creeping along and flat out. It's let out every so often, and a second of it is worth this much of anything else for bringing more of them. */
-  drive: { idle: 13, crawl: 15, flatOut: 38, every: 0.5, share: 0.05 },
+  drive: { idle: 9, crawl: 11, flatOut: 38, every: 0.5, share: 0.05 },
   /** Getting in or out, and opening the back. */
   cabDoor: 7,
   vanDoors: 6,

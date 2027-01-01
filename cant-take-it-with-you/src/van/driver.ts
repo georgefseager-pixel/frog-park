@@ -119,17 +119,22 @@ export class Driver {
     return crawl + ((flatOut - crawl) * (speed - DRIVING.crawl)) / (DRIVING.top - DRIVING.crawl);
   }
 
+  /** Creeping along, it's too low to tell where it's got to. */
+  get humming(): boolean {
+    return Math.abs(this.drive.speed) < DRIVING.crawl * 1.15;
+  }
+
   #rumble(dt: number): void {
     if (!this.running) return;
     this.#hum += dt;
     const { every, share } = NOISE_METRES.drive;
     if (this.#hum < every) return;
     this.#hum = 0;
-    this.#noise(this.loud, share * every);
+    this.#noise(this.loud, share * every, this.humming);
   }
 
-  #noise(metres: number, share = 1): void {
-    this.horde?.noise(this.engineAt, metres, share);
+  #noise(metres: number, share = 1, hum = false): void {
+    this.horde?.noise(this.engineAt, metres, share, null, hum);
   }
 
   get engineAt(): { x: number; z: number } {

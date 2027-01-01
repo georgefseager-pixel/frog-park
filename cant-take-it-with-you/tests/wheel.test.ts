@@ -10,7 +10,7 @@ import type { Thumbs } from '../src/player/thumbs';
 import { makeRng } from '../src/rng';
 import type { House } from '../src/scene/house';
 import { buildVan } from '../src/scene/van';
-import { NOISE_METRES, RAMMING } from '../src/tuning';
+import { DRIVING, NOISE_METRES, RAMMING } from '../src/tuning';
 import { besideVan, Driver, partOf } from '../src/van/driver';
 import { Ride } from '../src/van/ride';
 import type { World } from '../src/world/world';
@@ -153,15 +153,34 @@ describe('the van and them', () => {
     world.free();
   });
 
-  it('hides you from any that aren’t right up against it', () => {
-    for (const [off, found] of [[7, false], [3, true]] as const) {
+  it('can be followed by ear at speed, but not creeping along', () => {
+    for (const [go, follows] of [[0.2, false], [1, true]] as const) {
+      const world = open();
+      const { horde } = among(world);
+      const driver = new Driver(world, horde);
+      driver.run();
+      const from = world.van;
+      const zombie = put(horde, driver.engineAt.x, driver.engineAt.z - 6);
+      const gone = () => Math.hypot(driver.drive.x - from.x, driver.drive.z - from.z);
+      const goes = () => Math.hypot(zombie.goal!.x - driver.engineAt.x, zombie.goal!.z - driver.engineAt.z);
+      for (let t = 0; t < 20 && gone() < 9; t += STEP) driver.step(STEP, { go, turn: 0 });
+      expect(gone(), `${go}`).toBeGreaterThan(8.9);
+      expect(driver.humming, `${go}`).toBe(!follows);
+      expect(zombie.roused, `${go}`).toBe(true);
+      expect(goes() < 5, `${go}`).toBe(follows);
+      world.free();
+    }
+  });
+
+  it('hides you from any that aren’t right up against it, and from all of them while it’s going', () => {
+    for (const [off, driving, found] of [[7, 0, false], [3, 0, true], [3, DRIVING.crawl, false]] as const) {
       const { world } = street(RAPIER);
       const { horde } = among(world);
       const seat = onVan(world.van, 0.42, -2.95);
       const { x, z } = onVan(world.van, off, -3.1);
       const zombie = put(horde, x, z, Math.atan2(seat.x - x, seat.z - z));
-      for (let t = 0; t < 5; t += STEP) horde.step(STEP, { ...seat, dark: false, busy: false, held: false, driving: 0 });
-      expect(zombie.hunting, `${off}`).toBe(found);
+      for (let t = 0; t < 5; t += STEP) horde.step(STEP, { ...seat, dark: false, busy: false, held: false, driving });
+      expect(zombie.hunting, `${off} ${driving}`).toBe(found);
       world.free();
     }
   });

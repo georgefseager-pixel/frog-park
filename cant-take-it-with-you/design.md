@@ -138,12 +138,12 @@ You drive the van yourself, from the driver’s seat, into every area and out ag
 
 - **Stop far away,** and nobody hears you, but it’s a long way back with a wardrobe.
 - **Drive right up to the house,** and loading is quick, but the engine brings them with you.
-- **The engine is one of the loudest things you own.** Creeping along is quieter than driving fast, and turning it off matters.
+- **The engine is one of the loudest things you own.** Creeping along is quieter than driving fast, and too low for them to follow: they only go to where they first heard it. At speed they can follow it all the way. Turning it off matters.
 - **The van is wherever you left it.** You load it there, and you have to get back to it. Which way it’s pointing and how much room there is behind it both matter when you’re in a hurry.
 - **Streets are built to be driven:** parked cars, things in the road, and at least one way in and out.
 - **It can’t get stuck for good.** From anywhere it will go, there’s a way to drive it out again. It bumps to a stop against anything solid, and pushes small things aside.
 - **Reversing is done by the mirror,** which gets bigger while you’re going backwards.
-- **Sitting in it isn’t safe.** They come to the noise, and beat on it once they see you in there. The side windows crack, then go, and then they can reach you. Driving off is the answer.
+- **Sitting in it isn’t safe.** They come to the noise, and beat on it once it’s stopped and they see you in there. The side windows crack, then go, and then they can reach you. Driving off is the answer.
 - **Hitting one knocks it down,** and doesn’t kill it. Slowly, it’s like hitting a post: the van stops dead. There’s no gore.
 - **Leaving means driving out,** the way you came in. At home, the van always goes back to its place at the end of the drive: once you’re through the gate, it’s parked for you.
 
@@ -514,7 +514,7 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 | A zombie banging on a door | 12 m, so one brings others |
 | A door coming down | 17 m |
 | Starting the van | 30 m |
-| Driving | 13 m with the engine ticking over, 15 m at a crawl, 35 m or more at speed |
+| Driving | 9 m with the engine ticking over, 11 m at a crawl, 35 m or more at speed |
 | Running into something | 8 m for a scrape, 24 m for a zombie, 30 m for a crash |
 | Getting in or out of the van | 7 m |
 | Running a generator | 20 m, for as long as it’s on. Only out on a trip: at home, noise does nothing |

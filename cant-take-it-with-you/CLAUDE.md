@@ -44,7 +44,7 @@ The project owner has asked for these. They win over `design.md`.
 - **One trip a day.** You’re home no earlier than late afternoon (`LIFE.homeBy`), and can’t go again until the next morning (`Journey.rested`).
 - **Fresh food gets rarer with each trip** (`SPOILING`), and books are for finding, not filling shelves.
 - **No text can be selected,** anywhere. The pause button hides whenever the other buttons do.
-- **The van is driven by hand,** in and out of every area, and parked wherever it fits. Close is quick to load but the engine brings zombies, far is a long carry. Creeping has to beat speeding.
+- **The van is driven by hand,** in and out of every area, and parked wherever it fits. Close is quick to load but the engine brings zombies, far is a long carry. Creeping has to beat speeding, so a low engine is a `hum` they can’t follow. On trips 5 and 9 a pretend player should come off best parking far off, then creeping up, then speeding.
 - **Home is safe, and should feel it.** A chain-link fence and a gate, with no zombies at all: not at the fence, not in the distance, not heard. Noise there does nothing. Need, or wanting more, is what sends you out.
 - **The van’s looks matter.** It’s what the player sees most of on a trip, inside and out, so don’t simplify it.
 - **There’s always a pause button,** and the save can be reset from the pause screen, after asking. That stops the `Keeper` first, as dying does. It isn’t offered when nothing’s being saved.
