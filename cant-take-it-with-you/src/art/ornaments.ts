@@ -89,6 +89,12 @@ const BOOKS: Record<string, { cover: string; ink: string; title: string; by: str
   green: { cover: '#41543f', ink: '#d8cfa6', title: 'BRITISH MOTHS', by: 'H. J. PELL' },
   navy: { cover: '#2f3a50', ink: '#cdbf95', title: 'TIDE TABLES', by: '1978' },
   cream: { cover: '#c3b593', ink: '#5b4632', title: 'PLAIN COOKING', by: 'E. MARSH' },
+  black: { cover: '#26272a', ink: '#c9a24e', title: 'MURDER AT LOW WATER', by: 'D. STRAND' },
+  rust: { cover: '#9a5a2c', ink: '#efdcb0', title: 'THE SALT ROAD', by: 'T. ARKLEY' },
+  violet: { cover: '#46384f', ink: '#c8c0cf', title: 'THE COLD NURSERY', by: 'I. VANE' },
+  teal: { cover: '#2f5b5c', ink: '#dcd9c2', title: 'NINE MOONS OUT', by: 'R. CASK' },
+  rose: { cover: '#a56a6a', ink: '#f3e6d2', title: 'A SUMMER IN WHITBY', by: 'L. HART' },
+  olive: { cover: '#66643a', ink: '#e6dbb2', title: 'THE SIEGE OF HARFLEUR', by: 'G. TOLL' },
 };
 
 function book(look: string): Group {
@@ -110,7 +116,7 @@ function book(look: string): Group {
     ctx.lineWidth = 2.5;
     ctx.strokeRect(22, 22, 240, 380);
     ctx.font = 'bold 30px Georgia, serif';
-    title.split(' ').forEach((word, i, all) => ctx.fillText(word, 142, 150 + (i - (all.length - 1) / 2) * 38));
+    title.split(' ').forEach((word, i, all) => ctx.fillText(word, 142, 150 + (i - (all.length - 1) / 2) * 38, 224));
     ctx.font = '19px Georgia, serif';
     ctx.fillText(by, 142, 350);
   });
@@ -119,7 +125,7 @@ function book(look: string): Group {
     ctx.fillRect(401, 6, 3, 56);
     ctx.font = 'bold 26px Georgia, serif';
     ctx.textBaseline = 'middle';
-    ctx.fillText(title, 190, 35);
+    ctx.fillText(title, 176, 35, 290);
     ctx.font = '15px Georgia, serif';
     ctx.fillText(by, 356, 35);
   });
@@ -491,6 +497,9 @@ const SLEEVES: Record<string, { ground: string; ink: string; title: string; unde
   brass: { ground: '#8a4c34', ink: '#e4d3a4', title: 'BRASS AT THE BATHS', under: 'Colliery Band' },
   piano: { ground: '#3f4d57', ink: '#d8d2be', title: 'NOCTURNES', under: 'for piano' },
   choir: { ground: '#6b6a4c', ink: '#e6dcbb', title: 'EVENSONG', under: 'Cathedral Choir' },
+  folk: { ground: '#a5793f', ink: '#3a2b1c', title: 'SONGS FROM THE FOLD', under: 'The Arkley Sisters' },
+  jazz: { ground: '#2d3350', ink: '#d9a95a', title: 'LATE AT THE MITRE', under: 'The Cask Quartet' },
+  rock: { ground: '#1f1f22', ink: '#c4513a', title: 'LOUD WEATHER', under: 'Strand' },
 };
 
 function record(look: string): Group {
@@ -514,6 +523,30 @@ function record(look: string): Group {
       for (let i = 0; i < 14; i++) ctx.fillRect(40 + i * 40, 250, 36, 300);
       ctx.fillStyle = '#262a2e';
       for (const i of [0, 1, 3, 4, 5, 7, 8, 10, 11, 12]) ctx.fillRect(66 + i * 40, 250, 24, 180);
+    } else if (look === 'folk') {
+      // Hills, one behind another, and a low sun.
+      ctx.beginPath();
+      ctx.arc(430, 300, 62, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 4; i++) {
+        ctx.globalAlpha = 0.35 + i * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(40, 560);
+        for (let x = 40; x <= 600; x += 10) ctx.lineTo(x, 330 + i * 56 + Math.sin(x / (62 + i * 17) + i * 1.9) * (34 - i * 5));
+        ctx.lineTo(600, 560);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (look === 'jazz') {
+      for (let i = 0; i < 9; i++) {
+        ctx.globalAlpha = 0.45 + ((i * 7) % 5) * 0.13;
+        ctx.fillRect(60 + i * 59, 230 + ((i * 53) % 140), 40, 330 - ((i * 53) % 140) - ((i * 31) % 90));
+      }
+      ctx.globalAlpha = 1;
+    } else if (look === 'rock') {
+      ctx.beginPath();
+      for (const [x, y] of [[372, 210], [214, 410], [310, 410], [262, 570], [438, 350], [338, 350]] as const) ctx.lineTo(x, y);
+      ctx.fill();
     } else {
       for (let i = 0; i < 5; i++) {
         const x = 90 + i * 115;

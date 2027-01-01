@@ -34,6 +34,10 @@ The project owner has asked for these. They win over `design.md`.
 - **Big furniture comes apart.** A bed can be shifted about its room but not taken through a door. With the right tool in the backpack it becomes a set of flat boxes, and goes back together when they’re all nearby. Bookcases, wardrobes and tables can be too.
 - **Wired-in things need a tool first,** such as a cooker in somebody’s kitchen (`wired` in the catalogue).
 - **Things in the van take the room they really need,** not the squares they take in the backpack (`footprintOf`).
+- **Hard things never go into each other in a drawer,** and only cloth squashes. A drawer or box fills up, and then refuses more (`hasRoomFor` in `pile.ts`). `tests/heaps.test.ts` measures it with the real shapes.
+- **Everything has a weight,** small things too, so a full box is slow to carry.
+- **Books, records and the like show a title and genre,** “The Salt Road (Adventure)”, never just a colour. Titles are made up.
+- **Any noise is dangerous,** and heavier is louder. Moving heavy things and taking furniture apart can be heard.
 - **Skirting boards hold nothing up.** What’s put against a wall goes down to the floor in front of them (`clearSkirting` in `solids.ts`).
 
 ## For later phases

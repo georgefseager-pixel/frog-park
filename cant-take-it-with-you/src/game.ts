@@ -182,6 +182,7 @@ export class Game {
       room: (from, way, reach) => world.solids.ray(from, way, reach, ({ id, kind }) => kind === 'guard' || (id !== null && id === this.#live?.id))?.away ?? reach,
       takenOut: () => this.#go('walk'),
       heapChanged: () => outside.changed(),
+      noRoom: () => this.#buttons.tell('No room left in here'),
     });
     this.stow = new Stow(world.store, camera, house.van, {
       touched: (id) => (this.#touched = id),
@@ -850,6 +851,13 @@ export class Game {
         this.#grumbled = 3.5;
         this.#buttons.tell('It won’t go through there in one piece');
       }
+    }
+    const { left, right, kerb, pavement } = linesOf(this.world.plan);
+    const past = Math.min(this.#at.x - left, right - this.#at.x);
+    // The pavement goes on, but the player doesn't.
+    if (past < 0.25 + BODY.radius + 0.02 && this.#at.z > kerb && this.#at.z < pavement && Math.abs(wantX) > 0.5 && wantX > 0 === this.#at.x > this.world.plan.gate && this.#grumbled <= 0) {
+      this.#grumbled = 3.5;
+      this.#buttons.tell(this.journey.site === 'home' ? 'Too far from home' : 'Too far from the van');
     }
     const gone = Math.hypot(this.#at.x - x, this.#at.z - z);
     if (gone > 0.0005 || turn.x || turn.y) this.outside.walked();

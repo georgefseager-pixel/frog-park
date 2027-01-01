@@ -349,8 +349,8 @@ export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Me
     lampPost(gate + 3.4, kerb + 0.35, -1),
     lampPost(gate - 17, kerb + 0.35, -1),
     lampPost(gate - 6, far - 0.4, 1),
-    barrier(left, far, pavement, kerb, 1),
-    barrier(right, far, pavement, kerb, -1),
+    barrier(left, far, kerb, kerb, 1),
+    barrier(right, far, kerb, kerb, -1),
   );
   const poles = matt('#6b5a48');
   for (const x of [gate - 14, gate + 12]) root.add(box([0.2, 7, 0.2], [x, 3.4, far - 1.6], poles), box([1.3, 0.1, 0.1], [x, 6.5, far - 1.6], poles));

@@ -6,13 +6,17 @@ export type Profile = {
   /** -Infinity where there's nothing. */
   readonly top: Float32Array;
   readonly bottom: Float32Array;
-  /** The same, grown by a square each way, so thin ends still count when things are stacked. */
+  /** The same, grown by a square each way, so thin ends and edges still count when things are stacked. */
   readonly high: Float32Array;
   readonly low: Float32Array;
   /** Half extents, and the radius that covers everything. */
   readonly halfX: number;
   readonly halfZ: number;
   readonly radius: number;
+  /** How tall it is, and where its weight is: roughly the middle of what's there. */
+  readonly tall: number;
+  readonly weightX: number;
+  readonly weightZ: number;
 };
 
 /** Reads a profile off a mesh, so a new item needs no hand-drawn outline. Positions are x, y, z triples. */
@@ -23,8 +27,9 @@ export function profileOf(positions: ArrayLike<number>, index: ArrayLike<number>
     halfX = Math.max(halfX, Math.abs(positions[i]!));
     halfZ = Math.max(halfZ, Math.abs(positions[i + 2]!));
   }
-  const nx = Math.max(1, Math.ceil((halfX * 2) / cell));
-  const nz = Math.max(1, Math.ceil((halfZ * 2) / cell));
+  // With a square to spare all round, to grow into.
+  const nx = Math.max(1, Math.ceil((halfX * 2) / cell)) + 2;
+  const nz = Math.max(1, Math.ceil((halfZ * 2) / cell)) + 2;
   const top = new Float32Array(nx * nz).fill(-Infinity);
   const bottom = new Float32Array(nx * nz).fill(Infinity);
   const mark = (col: number, row: number, y: number) => {
@@ -76,5 +81,13 @@ export function profileOf(positions: ArrayLike<number>, index: ArrayLike<number>
       }
     }
   }
-  return { cell, nx, nz, top, bottom, high, low, halfX, halfZ, radius: Math.hypot(halfX, halfZ) };
+  let [tall, sumX, sumZ, squares] = [0, 0, 0, 0];
+  for (let at = 0; at < top.length; at++) {
+    if (top[at] === -Infinity) continue;
+    tall = Math.max(tall, top[at]!);
+    sumX += ((at % nx) + 0.5 - nx / 2) * cell;
+    sumZ += (Math.floor(at / nx) + 0.5 - nz / 2) * cell;
+    squares++;
+  }
+  return { cell, nx, nz, top, bottom, high, low, halfX, halfZ, radius: Math.hypot(halfX, halfZ), tall, weightX: sumX / Math.max(squares, 1), weightZ: sumZ / Math.max(squares, 1) };
 }

@@ -92,6 +92,8 @@ export type Hooks = {
   /** Something came out of the backpack and is now in your hands. */
   readonly takenOut: () => void;
   readonly heapChanged: () => void;
+  /** Something solid was let go of over a drawer that's full. */
+  readonly noRoom: () => void;
 };
 
 type Region = 'bag' | 'heap' | 'out';
@@ -599,6 +601,13 @@ export class Rummage {
       return;
     }
     if (region === 'heap') {
+      // No room left for anything that can't be squashed.
+      if (grip.from.place !== 'container' && !this.#pile!.hasRoomFor(look.body)) {
+        this.#putBack(grip);
+        this.#shaking.set(id, 0.3);
+        this.hooks.noRoom();
+        return;
+      }
       this.store.move({ [id]: { place: 'container', container: this.#open!.container } });
       this.#layIn(look, grip.vx * 0.3, grip.vz * 0.3);
       return;
@@ -606,7 +615,10 @@ export class Rummage {
     // Its squares might be the ones something is only just leaving.
     for (const leaving of this.#leaving.splice(0)) this.#throw(leaving);
     const { plan } = grip;
-    if (!plan || plan.kind === 'refuse') {
+    // What it would swap with has to fit in the drawer instead.
+    const stuck = plan?.kind === 'swap' && !plan.otherSpot && grip.from.place === 'container' && !this.#pile!.hasRoomFor(this.#look(plan.other).body);
+    if (stuck) this.hooks.noRoom();
+    if (!plan || plan.kind === 'refuse' || stuck) {
       this.#putBack(grip);
       this.#shaking.set(id, 0.3);
       return;

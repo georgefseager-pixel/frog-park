@@ -12,12 +12,18 @@ type State = {
   /** Radians from shut. Below zero is opened the wrong way, when the right way was blocked. */
   angle: number;
   goal: number;
+  locked: boolean;
 };
+
+/** A door that isn't open, for anything trying to get through it. */
+export type Shut = { readonly index: number; readonly plan: DoorPlan; readonly locked: boolean; readonly blocked: boolean };
 
 /** Where a door's hinge is and how far round it's turned, for drawing it. */
 export type Hung = { readonly at: Vector3; readonly turn: number };
 
 const UP = new Vector3(0, 1, 0);
+/** What's stopping a door, when it's the lock. */
+export const LOCKED = 'locked';
 const THICK = 0.04;
 
 export class Doors {
@@ -31,14 +37,89 @@ export class Doors {
     plans: readonly DoorPlan[],
     /** How they were left. */
     angles: readonly number[] = [],
+    locked: readonly number[] = [],
   ) {
-    this.#states = plans.map((plan, i) => ({ plan, name: `door-${i}`, angle: angles[i] ?? 0, goal: angles[i] ?? 0 }));
+    this.#states = plans.map((plan, i) => ({ plan, name: `door-${i}`, angle: angles[i] ?? 0, goal: angles[i] ?? 0, locked: locked.includes(i) && !angles[i] }));
     for (const state of this.#states) this.#stand(state);
   }
 
   /** For saving. */
   get angles(): number[] {
     return this.#states.map(({ goal }) => Math.round(goal * 1000) / 1000);
+  }
+
+  /** Which are locked, for saving. */
+  get locked(): number[] {
+    return this.#states.flatMap(({ locked }, i) => (locked ? [i] : []));
+  }
+
+  isLocked(index: number): boolean {
+    return this.#states[index]!.locked;
+  }
+
+  lock(index: number): void {
+    const state = this.#states[index]!;
+    if (state.angle === 0 && state.goal === 0) state.locked = true;
+  }
+
+  /** Whatever was holding it shut has given way. It swings open by itself, away from `at`. */
+  force(index: number, at: { x: number; z: number }): boolean {
+    this.#states[index]!.locked = false;
+    return this.push(index, at);
+  }
+
+  /** Opens a shut door from one side or the other. Returns whether it would. */
+  push(index: number, at: { x: number; z: number }): boolean {
+    const state = this.#states[index]!;
+    if (state.locked || state.angle !== 0 || state.goal !== 0) return false;
+    const [to] = this.#opening(state, at);
+    if (to === 0) return false;
+    this.#swing(state, to);
+    return true;
+  }
+
+  /** Whether an open one could be shut: nothing standing in the way of it. */
+  canShut(index: number): boolean {
+    const { plan, angle, goal } = this.#states[index]!;
+    if (angle === 0 || angle !== goal) return false;
+    const leaf = leafFor(plan);
+    const name = this.#states[index]!.name;
+    this.solids.prop(name, null);
+    let clear = true;
+    for (let next = angle; Math.abs(next) > 0.15; next -= Math.sign(angle) * 0.12) {
+      const { at, turn } = hang(plan, next);
+      const facing = new Quaternion().setFromAxisAngle(UP, turn);
+      const hit = this.solids.overlap(leaf, new Vector3(plan.width / 2 + 0.03, 0.014, 0).applyQuaternion(facing).add(at), facing, true);
+      if (hit && hit.deep > 0.012) clear = false;
+    }
+    this.#put(this.#states[index]!);
+    return clear;
+  }
+
+  /** Pulls an open door to. */
+  shut(index: number): boolean {
+    if (!this.canShut(index)) return false;
+    this.#swing(this.#states[index]!, 0);
+    return true;
+  }
+
+  /** Every door that's shut, and whether anything is stopping it from opening. */
+  get shutOnes(): Shut[] {
+    return this.#states.flatMap((state, index) => {
+      const { plan, angle, goal, locked } = state;
+      if (angle !== 0 || goal !== 0) return [];
+      const ways = [1, -1].map((way) => {
+        this.solids.prop(state.name, null);
+        return this.#limit(plan, way).angle >= DOORS.least;
+      });
+      this.#put(state);
+      return [{ index, plan, locked, blocked: !ways.includes(true) }];
+    });
+  }
+
+  /** Which door a solid belongs to, by its name. */
+  indexOf(name: string | null): number {
+    return this.#states.findIndex((state) => state.name === name);
   }
 
   isOpen(index: number): boolean {
@@ -63,18 +144,26 @@ export class Doors {
         continue;
       }
       if (angle !== 0 || !this.#wanted(state.plan, at, going)) continue;
+      if (state.locked) {
+        blocker = LOCKED;
+        continue;
+      }
       const [to, what] = this.#opening(state, at);
       if (to === 0) {
         blocker = what;
         continue;
       }
-      state.goal = to;
-      this.solids.prop(state.name, null);
-      this.#outlines = null;
-      this.onMoved();
+      this.#swing(state, to);
       moved = true;
     }
     return { moved, blocker };
+  }
+
+  #swing(state: State, to: number): void {
+    state.goal = to;
+    this.solids.prop(state.name, null);
+    this.#outlines = null;
+    this.onMoved();
   }
 
   /** Whether you're close to a door and walking at it. */
@@ -104,7 +193,7 @@ export class Doors {
       }
       what ??= blocker;
     }
-    if (found === 0) this.#stand(state);
+    if (found === 0) this.#put(state);
     return [found, what];
   }
 
@@ -125,7 +214,12 @@ export class Doors {
 
   /** Makes a door solid where it is. */
   #stand(state: State): void {
-    const { plan, angle, name } = state;
+    this.#put(state);
+    this.#outlines = null;
+    this.onMoved();
+  }
+
+  #put({ plan, angle, name }: State): void {
     const { at, turn } = hang(plan, angle);
     this.solids.prop(
       name,
@@ -133,8 +227,6 @@ export class Doors {
       at,
       new Quaternion().setFromAxisAngle(UP, turn),
     );
-    this.#outlines = null;
-    this.onMoved();
   }
 
   hung(index: number): Hung {
@@ -144,8 +236,17 @@ export class Doors {
 
   /** What doors stop you walking through. One that's moving stops nobody. */
   get blocks(): Block[] {
-    return (this.#outlines ??= this.#states
-      .filter(({ angle, goal }) => angle === goal)
+    return (this.#outlines ??= this.#blocksOf(({ angle, goal }) => angle === goal));
+  }
+
+  /** The same, for doors that are standing open. */
+  get openBlocks(): Block[] {
+    return this.#blocksOf(({ angle, goal }) => angle === goal && angle !== 0);
+  }
+
+  #blocksOf(which: (state: State) => boolean): Block[] {
+    return this.#states
+      .filter(which)
       .map(({ plan, angle }) => {
         const { at, turn } = hang(plan, angle);
         return [
@@ -157,7 +258,7 @@ export class Doors {
           const p = new Vector3(along, 0, across).applyAxisAngle(UP, turn).add(at);
           return [p.x, p.z] as const;
         });
-      }));
+      });
   }
 }
 

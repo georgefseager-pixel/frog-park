@@ -206,7 +206,7 @@ group('items', () => {
     const chest = drawer.split('/')[0]!;
     const empty = store.weightOf(chest);
     for (let i = 0; i < 10; i++) store.add('tin', 0, { place: 'container', container: drawer });
-    expect(store.weightOf(chest)).toBeCloseTo(empty + 4);
+    expect(store.weightOf(chest)).toBeCloseTo(empty + 10 * typeOf('tin').weight);
     for (const type of TYPE_KEYS) if (!packable(type) && !typeOf(type).fixed) expect(typeOf(type).weight, type).toBeGreaterThan(0);
   });
 

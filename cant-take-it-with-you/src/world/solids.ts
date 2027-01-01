@@ -16,12 +16,14 @@ export type Hit = {
   /** The thing, or null for the house itself. */
   readonly id: string | null;
   readonly kind: Solid['kind'] | 'thing' | 'guard';
+  /** Which moving part of the house, such as a door. */
+  readonly prop?: string;
 };
 
 /** One convex piece of the room as flat faces: a direction out and how far along it, four numbers each. */
 export type Part = { readonly low: Vector3; readonly high: Vector3; readonly faces: Float32Array };
 
-type Tag = { readonly id: string | null; readonly kind: Solid['kind'] | 'thing' | 'guard' };
+type Tag = { readonly id: string | null; readonly kind: Solid['kind'] | 'thing' | 'guard'; readonly prop?: string };
 export type Box = { readonly low: Vector3; readonly high: Vector3 };
 type Entry = {
   readonly body: RAPIER.RigidBody;
@@ -90,7 +92,7 @@ export class Solids {
     this.#stale = true;
   }
 
-  #turnedBox({ low, high }: Box, at: Vector3, turn: Quaternion, kind: Tag['kind']): { readonly collider: RAPIER.Collider; readonly part: Part } {
+  #turnedBox({ low, high }: Box, at: Vector3, turn: Quaternion, kind: Tag['kind'], prop?: string): { readonly collider: RAPIER.Collider; readonly part: Part } {
     const n = new Vector3();
     const half = high.clone().sub(low).multiplyScalar(0.5);
     const middle = low.clone().add(half).applyQuaternion(turn).add(at);
@@ -101,7 +103,7 @@ export class Solids {
         .setFriction(0.2)
         .setCollisionGroups(THINGS),
     );
-    this.#tags.set(collider.handle, { id: null, kind });
+    this.#tags.set(collider.handle, { id: null, kind, prop });
     const faces = boxFaces(low, high);
     const part = { low: new Vector3(Infinity, Infinity, Infinity), high: new Vector3(-Infinity, -Infinity, -Infinity), faces };
     for (let i = 0; i < 8; i++) {
@@ -124,7 +126,7 @@ export class Solids {
       this.#world.removeCollider(was.collider, false);
       this.#props.delete(name);
     }
-    if (box) this.#props.set(name, this.#turnedBox(box, at, turn, 'fixture'));
+    if (box) this.#props.set(name, this.#turnedBox(box, at, turn, 'fixture', name));
     this.#stale = true;
   }
 

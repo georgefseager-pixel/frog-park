@@ -103,8 +103,8 @@ export class ItemStore {
   /** In kilograms, with everything that's in it. */
   weightOf(id: string): number {
     const { type, part } = this.get(id);
-    const { weight = 0.4, drawers = 0 } = typeOf(type);
-    const own = part ? (typeOf(part.of).weight ?? 0) / part.count + weight : weight;
+    const { weight, drawers = 0 } = typeOf(type);
+    const own = part ? typeOf(part.of).weight / part.count + weight : weight;
     if (!drawers) return own;
     return this.all().reduce((sum, { id: other, location }) => (location.place === 'container' && location.container.startsWith(`${id}/`) ? sum + this.weightOf(other) : sum), own);
   }

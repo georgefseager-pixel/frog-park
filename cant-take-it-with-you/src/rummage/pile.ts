@@ -1,7 +1,9 @@
 /**
  * A heap of things in a drawer. It's worked out from above as a height map: things
  * are laid down from the bottom up, cloth drapes over whatever is under it, and
- * solid things tilt to rest on it. Pull one out and the rest settle.
+ * solid things tilt to rest on it. Pull one out and the rest settle. Only cloth can
+ * be pressed flatter: solid things never go into each other, and lie elsewhere if
+ * there's no room on top.
  */
 import type { Rng } from '../rng';
 import { between } from '../rng';
@@ -14,6 +16,24 @@ const SETTLE_EVERY = 0.028;
 /** The drawer's front stands a little taller than its sides. */
 const RIM = 0.014;
 const RIM_SLOPE = 1.6;
+/** Nothing solid stands higher than this share of the drawer, or it wouldn't shut. Cloth stops a little lower. */
+const FULL = 0.96;
+const CLOTH_FULL = 0.9;
+/** The flattest cloth can be pressed. */
+const PRESSED = 0.12;
+/** Nobody can stuff any more in once it's this full, all over, with cloth pressed as flat as a hand can press it. */
+const STUFFED = 0.7;
+const BY_HAND = 0.55;
+/** The steepest anything leans, and how far over the top of it may go. Something tall has to stay all but upright. */
+const LEAN = 0.32;
+const LEAN_OVER = 0.007;
+/** Anything narrower than this has nothing to balance on sideways. */
+const NARROW = 0.018;
+/** Gaps smaller than this count as touching. */
+const TOUCH = 0.0006;
+/** How far apart to look for somewhere with room, and ways round to try: as it was, then square to the sides. */
+const LOOK_EVERY = 0.022;
+const WAYS_ROUND = [null, 0, Math.PI / 2, Math.PI, -Math.PI / 2] as const;
 
 export class Pile {
   readonly nx: number;
@@ -29,8 +49,11 @@ export class Pile {
   #cells: Int32Array;
   #tops: Float32Array;
   #bottoms: Float32Array;
-  /** Heights of the cloth being laid, before the heap is pressed down. */
-  #raised = new Float32Array(0);
+  /** How thick cloth is at the moment, from 1 down to pressed flat. */
+  #loft = 1;
+  #overfull = false;
+  /** How hard to look for room for something, as square metres of trying, before giving up. */
+  patience = Infinity;
   #restless = true;
   #sinceSettled = SETTLE_EVERY;
 
@@ -119,16 +142,122 @@ export class Pile {
     return moving;
   }
 
+  /** Whether something solid has nowhere to go but out of the top. */
+  get overfull(): boolean {
+    return this.#overfull;
+  }
+
   /** Works out where everything rests, bottom of the heap first. */
   settle(): void {
-    this.field.fill(0);
-    for (const body of this.bodies) {
-      this.#keepInside(body);
-      const count = this.#cover(body);
-      if (body.cloth) this.#drape(body, count);
-      else this.#rest(body, count);
+    // Loose if there's room, and otherwise pressed down just enough to shut the drawer on it.
+    const full = this.height * CLOTH_FULL;
+    this.#loft = 1;
+    if (this.bodies.some(({ cloth }) => cloth)) {
+      const loose = this.#layAll(false);
+      if (loose > full) {
+        this.#loft = PRESSED;
+        const flat = this.#layAll(false);
+        this.#loft = loose > flat ? Math.min(Math.max(PRESSED + ((1 - PRESSED) * (full - flat)) / (loose - flat), PRESSED), 1) : PRESSED;
+      }
     }
+    this.#layAll(true);
     this.#blur(this.field, this.around, 4);
+  }
+
+  /** Lays everything down in turn. Returns how high it comes. */
+  #layAll(move: boolean): number {
+    this.field.fill(0);
+    this.#overfull = false;
+    let high = 0;
+    for (const body of this.bodies) high = Math.max(high, this.#lay(body, move));
+    return high;
+  }
+
+  /** Lays one thing on top of what's there. Solid things move over to where there's room, if they may. */
+  #lay(body: Body, move: boolean): number {
+    this.#keepInside(body);
+    if (body.cloth) return this.#drape(body, this.#cover(body));
+    let rest = this.#rest(body);
+    if (!rest.fits && move) {
+      rest = this.#findRoom(body, rest);
+      if (!rest.fits) this.#overfull = true;
+    }
+    const { target } = body;
+    target.y = rest.y;
+    target.slopeX = rest.slopeX;
+    target.slopeZ = rest.slopeZ;
+    const count = this.#cover(body);
+    for (let i = 0; i < count; i++) {
+      const at = this.#cells[i]!;
+      this.field[at] = Math.max(this.field[at]!, rest.y + this.#leanAt(at, target) + this.#tops[i]!);
+    }
+    return rest.top;
+  }
+
+  /** The closest place it can lie without sticking out of the drawer or leaning over. */
+  #findRoom(body: Body, was: Rest): Rest {
+    const { target } = body;
+    const { x, z, angle } = target;
+    let best = { rest: was, x, z, angle };
+    const reach = Math.hypot(this.width, this.depth);
+    let tries = this.patience;
+    for (let out = 0; out < reach; out += LOOK_EVERY) {
+      const around = Math.max(1, Math.round((Math.PI * 2 * out) / LOOK_EVERY));
+      for (let i = 0; i < around; i++) {
+        const way = (i / around) * Math.PI * 2 + out * 40;
+        const [tryX, tryZ] = [x + Math.cos(way) * out, z + Math.sin(way) * out];
+        if (Math.abs(tryX) > this.width / 2 || Math.abs(tryZ) > this.depth / 2) continue;
+        for (const round of WAYS_ROUND) {
+          Object.assign(target, { x: tryX, z: tryZ, angle: round === null ? angle : angle + Math.atan2(Math.sin(round - angle), Math.cos(round - angle)) });
+          this.#keepInside(body);
+          if (!this.#mightFit(body)) continue;
+          const rest = this.#rest(body);
+          if (rest.fits) return rest;
+          // Small things are quicker to try, so they get more goes.
+          tries -= body.profile.halfX * body.profile.halfZ;
+          if (tries < 0) out = reach;
+          if (rest.top < best.rest.top) best = { rest, x: target.x, z: target.z, angle: target.angle };
+        }
+      }
+    }
+    Object.assign(target, { x: best.x, z: best.z, angle: best.angle });
+    return best.rest;
+  }
+
+  /** A quick look that rules out most places: whether anything under it is so high that it couldn't fit on top. */
+  #mightFit({ profile, target }: Body): boolean {
+    const { field, nx, nz } = this;
+    const most = this.height * FULL - profile.tall + Math.min(LEAN, LEAN_OVER / profile.tall) * profile.radius * 2;
+    const [cos, sin] = [Math.cos(target.angle), Math.sin(target.angle)];
+    for (let row = 2; row < profile.nz; row += 4) {
+      for (let col = 2; col < profile.nx; col += 4) {
+        const at = row * profile.nx + col;
+        if (profile.top[at] === -Infinity) continue;
+        const [x, z] = [(col + 0.5 - profile.nx / 2) * profile.cell, (row + 0.5 - profile.nz / 2) * profile.cell];
+        const c = Math.floor((target.x + x * cos + z * sin + this.width / 2) / CELL);
+        const r = Math.floor((target.z - x * sin + z * cos + this.depth / 2) / CELL);
+        if (c >= 0 && r >= 0 && c < nx && r < nz && field[r * nx + c]! - profile.bottom[at]! > most) return false;
+      }
+    }
+    return true;
+  }
+
+  /** Whether something else would go in. */
+  hasRoomFor(body: Body): boolean {
+    const { bodies } = this;
+    const before = [...bodies, body].map(({ target }) => ({ ...target }));
+    const was = { overfull: this.#overfull };
+    bodies.push(body);
+    this.settle();
+    // Solid things need somewhere to lie, and cloth can only be squashed in so far.
+    const lies = !this.#overfull || was.overfull;
+    this.#loft = BY_HAND;
+    this.#layAll(false);
+    const room = lies && this.field.reduce((sum, y) => sum + y, 0) / this.field.length < this.height * STUFFED;
+    bodies.forEach(({ target }, i) => Object.assign(target, before[i]));
+    bodies.pop();
+    this.settle();
+    return room;
   }
 
   /** Everything in its place at once, for a drawer nobody has opened yet. */
@@ -165,7 +294,7 @@ export class Pile {
   }
 
   heightAt(x: number, z: number): number {
-    return squash(this.#sample(this.field, x, z), this.height);
+    return this.#sample(this.field, x, z);
   }
 
   /** Highest point under a circle: what a held thing must clear. */
@@ -176,7 +305,7 @@ export class Pile {
       const out = i === 8 ? 0 : radius;
       high = Math.max(high, this.#sample(this.field, x + Math.cos(angle) * out, z + Math.sin(angle) * out));
     }
-    return squash(high, this.height);
+    return high;
   }
 
   /**
@@ -221,7 +350,7 @@ export class Pile {
     const { profile, target } = body;
     const cos = Math.cos(target.angle);
     const sin = Math.sin(target.angle);
-    const reach = profile.radius + CELL;
+    const reach = profile.radius + CELL * 2;
     const from = (at: number, half: number) => Math.max(0, Math.floor((at - reach + half) / CELL));
     const to = (at: number, half: number, n: number) => Math.min(n - 1, Math.ceil((at + reach + half) / CELL));
     const maxCol = to(target.x, this.width / 2, this.nx);
@@ -260,65 +389,60 @@ export class Pile {
     }
   }
 
-  /** Finds the plane that best fits what's underneath, then lifts it clear. */
-  #rest(body: Body, count: number): void {
-    const { target } = body;
-    let sum = 0;
-    let sumX = 0;
-    let sumZ = 0;
-    let sumXX = 0;
-    let sumZZ = 0;
-    let slopeX = 0;
-    let slopeZ = 0;
-    const place = (i: number) => {
-      const at = this.#cells[i]!;
-      const dx = ((at % this.nx) + 0.5) * CELL - this.width / 2 - target.x;
-      const dz = (Math.floor(at / this.nx) + 0.5) * CELL - this.depth / 2 - target.z;
-      return { at, dx, dz };
-    };
-    for (let i = 0; i < count; i++) sum += this.field[this.#cells[i]!]!;
-    const mean = sum / Math.max(count, 1);
-    for (let i = 0; i < count; i++) {
-      const { at, dx, dz } = place(i);
-      const up = this.field[at]! - mean;
-      sumX += up * dx;
-      sumZ += up * dz;
-      sumXX += dx * dx;
-      sumZZ += dz * dz;
-    }
-    const limit = 0.32;
-    // Narrow things have nothing to measure a sideways slope against, so they stay level that way.
-    if (sumXX > count * 2e-4) slopeX = Math.min(Math.max(sumX / sumXX, -limit), limit);
-    if (sumZZ > count * 2e-4) slopeZ = Math.min(Math.max(sumZ / sumZZ, -limit), limit);
-    let lift = 0;
-    for (let i = 0; i < count; i++) {
-      const { at, dx, dz } = place(i);
-      lift = Math.max(lift, this.field[at]! - slopeX * dx - slopeZ * dz - this.#bottoms[i]!);
-    }
-    // Pressing the heap down flattens a tilt by as much as it squashes that height.
-    const flatten = squash(lift + 0.005, this.height) / 0.005 - squash(lift, this.height) / 0.005;
-    let y = Infinity;
-    for (let i = 0; i < count; i++) {
-      const { at, dx, dz } = place(i);
-      const tilt = slopeX * dx + slopeZ * dz;
-      const top = lift + tilt + this.#tops[i]!;
-      this.field[at] = Math.max(this.field[at]!, top);
-      // It can't be squashed itself, so go by its top and let it nestle into what's under it.
-      // Going by its base would push it up through whatever is lying on it.
-      y = Math.min(y, squash(top, this.height) - tilt * flatten - this.#tops[i]!);
-    }
-    target.y = Math.max(0, count ? y : squash(lift, this.height));
-    target.slopeX = slopeX * flatten;
-    target.slopeZ = slopeZ * flatten;
+  #leanAt(at: number, { x, z, slopeX, slopeZ }: { readonly x: number; readonly z: number; readonly slopeX: number; readonly slopeZ: number }): number {
+    return (((at % this.nx) + 0.5) * CELL - this.width / 2 - x) * slopeX + ((Math.floor(at / this.nx) + 0.5) * CELL - this.depth / 2 - z) * slopeZ;
   }
 
-  #drape(body: Body, count: number): void {
+  /**
+   * How something would come to rest where it is. It sinks as low as it can, which leaves it on
+   * three points with its weight somewhere between them, or two if it's long and narrow.
+   */
+  #rest(body: Body): Rest {
+    const { target, profile } = body;
+    const { nx, width, depth, field } = this;
+    const count = this.#cover(body);
+    const cos = Math.cos(target.angle);
+    const sin = Math.sin(target.angle);
+    // Everything from here on is measured from where its weight is.
+    const offX = profile.weightX * cos + profile.weightZ * sin;
+    const offZ = profile.weightZ * cos - profile.weightX * sin;
+    const [midX, midZ] = [target.x + offX, target.z + offZ];
+    if (this.#xs.length < count) [this.#xs, this.#zs, this.#needs] = [new Float32Array(count * 2), new Float32Array(count * 2), new Float32Array(count * 2)];
+    const [xs, zs, needs] = [this.#xs, this.#zs, this.#needs];
+    let most = 0;
+    for (let i = 0; i < count; i++) {
+      const at = this.#cells[i]!;
+      xs[i] = ((at % nx) + 0.5) * CELL - width / 2 - midX;
+      zs[i] = (Math.floor(at / nx) + 0.5) * CELL - depth / 2 - midZ;
+      needs[i] = field[at]! - this.#bottoms[i]!;
+      most = Math.max(most, needs[i]!);
+    }
+    const narrow = Math.min(profile.halfX, profile.halfZ) < NARROW;
+    const long = profile.halfX > profile.halfZ ? ([cos, -sin] as const) : ([sin, cos] as const);
+    let [slopeX, slopeZ] = most < TOUCH ? [0, 0] : narrow ? balance(xs, zs, needs, count, long) : settleOn(xs, zs, needs, count);
+    const lean = Math.hypot(slopeX, slopeZ);
+    const limit = Math.min(LEAN, LEAN_OVER / Math.max(profile.tall, 0.001));
+    if (lean > limit) [slopeX, slopeZ] = [(slopeX * limit) / lean, (slopeZ * limit) / lean];
+    let lift = 0;
+    for (let i = 0; i < count; i++) lift = Math.max(lift, needs[i]! - slopeX * xs[i]! - slopeZ * zs[i]!);
+    let top = 0;
+    for (let i = 0; i < count; i++) top = Math.max(top, lift + slopeX * xs[i]! + slopeZ * zs[i]! + this.#tops[i]!);
+    return { y: lift - slopeX * offX - slopeZ * offZ, slopeX, slopeZ, top, fits: top <= this.height * FULL && lean < limit * 1.25 + 0.01 };
+  }
+  #xs = new Float32Array(0);
+  #zs = new Float32Array(0);
+  #needs = new Float32Array(0);
+
+  /** Returns how high it comes. */
+  #drape(body: Body, count: number): number {
     const cloth = body.cloth!;
     const wanted = body.wanted!;
-    if (this.#raised.length < cloth.count) this.#raised = new Float32Array(cloth.count);
-    const raised = this.#raised;
     const { target, profile } = body;
-    const { drape, thickness } = cloth.spec;
+    const { drape } = cloth.spec;
+    const loft = this.#loft;
+    const thickness = cloth.spec.thickness * loft;
+    const ceiling = this.height - 0.002;
+    let high = 0;
     this.#pitchTent(target.x, target.z, profile.radius + 0.03, drape);
 
     const cos = Math.cos(target.angle);
@@ -334,15 +458,15 @@ export class Pile {
       const inZ = Math.min(Math.max(z, -limitZ), limitZ);
       // Whatever would poke through the side goes up it instead.
       const spare = Math.min(Math.abs(x - inX) + Math.abs(z - inZ), 0.07);
-      const own = cloth.edge[i] ? 0.0012 : thickness + cloth.crease[i]!;
+      const own = cloth.edge[i] ? 0.0012 : thickness + cloth.crease[i]! * loft;
       wanted[i * 3] = inX - Math.sign(x - inX) * spare * 0.12;
-      const y = this.#sample(this.#tent, inX, inZ) + own + spare * 0.6;
-      wanted[i * 3 + 1] = squash(y, this.height);
-      raised[i] = y;
+      const y = this.#sample(this.#tent, inX, inZ) + own + spare * 0.6 * loft;
+      high = Math.max(high, y);
+      wanted[i * 3 + 1] = Math.min(y, ceiling);
       wanted[i * 3 + 2] = inZ - Math.sign(z - inZ) * spare * 0.12;
     }
     body.follow!.fill(15);
-    target.y = squash(this.#sample(this.#tent, target.x, target.z), this.height);
+    target.y = Math.min(this.#sample(this.#tent, target.x, target.z), ceiling);
     target.slopeX = target.slopeZ = 0;
     for (let i = 0; i < count; i++) {
       const at = this.#cells[i]!;
@@ -353,8 +477,9 @@ export class Pile {
       const col = Math.min(Math.floor((wanted[i * 3]! + this.width / 2) / CELL), this.nx - 1);
       const row = Math.min(Math.floor((wanted[i * 3 + 2]! + this.depth / 2) / CELL), this.nz - 1);
       const at = Math.max(row, 0) * this.nx + Math.max(col, 0);
-      this.field[at] = Math.max(this.field[at]!, raised[i]!);
+      this.field[at] = Math.max(this.field[at]!, wanted[i * 3 + 1]!);
     }
+    return high;
   }
 
   /** Stretches a cover over the heap near a point, no steeper than `slope`. */
@@ -452,23 +577,105 @@ function covers({ profile, target }: Body, x: number, z: number): boolean {
 
 const sizeOf = ({ profile }: Body) => profile.halfX * profile.halfZ;
 
-/** An overfull drawer presses down rather than rising out of the top. */
-function squash(y: number, height: number): number {
-  const free = height * 0.5;
-  const rest = height * 0.38;
-  return y <= free ? y : free + rest * (1 - Math.exp(-(y - free) / rest));
+type Rest = { readonly y: number; readonly slopeX: number; readonly slopeZ: number; readonly top: number; readonly fits: boolean };
+
+/** The slopes of a narrow thing on the two points it balances on, one each side of its weight. */
+function balance(xs: Float32Array, zs: Float32Array, needs: Float32Array, count: number, [longX, longZ]: readonly [number, number]): [number, number] {
+  const along = (i: number) => xs[i]! * longX + zs[i]! * longZ;
+  let [low, high] = [0, 0];
+  for (let i = 1; i < count; i++) {
+    if (along(i) < along(low)) low = i;
+    if (along(i) > along(high)) high = i;
+  }
+  let slope = 0;
+  for (let turn = 0; turn < 16; turn++) {
+    const [a, b] = [along(low), along(high)];
+    if (b - a < CELL) return [0, 0];
+    slope = (needs[high]! - needs[low]!) / (b - a);
+    const middle = needs[low]! - slope * a;
+    let [worst, by] = [-1, TOUCH];
+    for (let i = 0; i < count; i++) {
+      const over = needs[i]! - middle - slope * along(i);
+      if (over > by) [worst, by] = [i, over];
+    }
+    if (worst < 0) break;
+    if (along(worst) < 0) low = worst;
+    else high = worst;
+  }
+  return [slope * longX, slope * longZ];
 }
+
+/**
+ * The slopes of something resting on three points. It starts from three at its edges. Wherever it
+ * would go into something, that becomes one of the three, as long as its weight stays between them.
+ */
+function settleOn(xs: Float32Array, zs: Float32Array, needs: Float32Array, count: number): [number, number] {
+  const cross = (a: number, b: number) => xs[a]! * zs[b]! - xs[b]! * zs[a]!;
+  /** Whether its weight, at 0, 0, is inside these three. */
+  const holds = (a: number, b: number, c: number) => {
+    const [p, q, r] = [cross(a, b), cross(b, c), cross(c, a)];
+    return (p >= -1e-9 && q >= -1e-9 && r >= -1e-9) || (p <= 1e-9 && q <= 1e-9 && r <= 1e-9);
+  };
+  const furthest = (way: number) => {
+    const [x, z] = [Math.cos(way), Math.sin(way)];
+    let best = 0;
+    for (let i = 1; i < count; i++) if (xs[i]! * x + zs[i]! * z > xs[best]! * x + zs[best]! * z) best = i;
+    return best;
+  };
+  let three: readonly [number, number, number] = [0, 0, 0];
+  for (let i = 0; i < 4 && three[1] === three[2]; i++) {
+    const [a, b, c] = [0, 1, 2].map((k) => furthest((i / 12 + k / 3) * Math.PI * 2)) as [number, number, number];
+    if (holds(a, b, c) && Math.abs(cross(a, b) + cross(b, c) + cross(c, a)) > 1e-4) three = [a, b, c];
+  }
+  if (three[1] === three[2]) return [0, 0];
+  let slopes: [number, number] = [0, 0];
+  for (let turn = 0; turn < 24; turn++) {
+    const [a, b, c]: readonly [number, number, number] = three;
+    const [abX, abZ, abY] = [xs[b]! - xs[a]!, zs[b]! - zs[a]!, needs[b]! - needs[a]!];
+    const [acX, acZ, acY] = [xs[c]! - xs[a]!, zs[c]! - zs[a]!, needs[c]! - needs[a]!];
+    const area = abX * acZ - acX * abZ;
+    if (Math.abs(area) < 1e-7) break;
+    const slopeX = (abY * acZ - acY * abZ) / area;
+    const slopeZ = (acY * abX - abY * acX) / area;
+    slopes = [slopeX, slopeZ];
+    const middle = needs[a]! - slopeX * xs[a]! - slopeZ * zs[a]!;
+    let [worst, by] = [-1, TOUCH];
+    for (let i = 0; i < count; i++) {
+      const over = needs[i]! - middle - slopeX * xs[i]! - slopeZ * zs[i]!;
+      if (over > by) [worst, by] = [i, over];
+    }
+    if (worst < 0) break;
+    const next: readonly [number, number, number] | undefined = ([[worst, a, b], [worst, b, c], [worst, c, a]] as const).find(([p, q, r]) => holds(p, q, r));
+    if (!next) break;
+    three = [next[0], next[1], next[2]];
+  }
+  return slopes;
+}
+
+/** How many times to throw it all in before packing it properly. */
+const ANYHOW = 3;
 
 /** Drops things in: finds anywhere, cloth spread about so it covers the drawer. */
 export function scatter(pile: Pile, bodies: readonly Body[], rng: Rng): void {
-  bodies.forEach((body, i) => {
-    // A golden-ratio walk spreads things evenly without looking arranged.
-    const u = (0.31 + i * 0.618034 + rng() * 0.18) % 1;
-    const v = (0.17 + i * 0.414214 + rng() * 0.22) % 1;
-    body.target.x = (u - 0.5) * pile.width * 0.86;
-    body.target.z = (v - 0.5) * pile.depth * 0.86;
-    body.target.angle = between(rng, -Math.PI, Math.PI);
-    pile.add(body);
-  });
-  pile.settleNow();
+  const already = pile.bodies.length;
+  // Most drawers go in any old how. A few are so full that it takes another go, or some care.
+  for (let go = 0; go < ANYHOW + 3; go++) {
+    const neatly = go >= ANYHOW;
+    pile.bodies.length = already;
+    pile.patience = neatly ? Infinity : 1.2;
+    const order = neatly ? [...bodies].sort((a, b) => Number(!!a.cloth) - Number(!!b.cloth) || sizeOf(b) * b.profile.tall - sizeOf(a) * a.profile.tall) : bodies;
+    order.forEach((body, i) => {
+      // A golden-ratio walk spreads things evenly without looking arranged.
+      const u = (0.31 + (i + go) * 0.618034 + rng() * 0.18) % 1;
+      const v = (0.17 + (i + go) * 0.414214 + rng() * 0.22) % 1;
+      body.target.x = ((neatly && !body.cloth ? 0 : u) - 0.5) * pile.width * 0.86;
+      body.target.z = ((neatly && !body.cloth ? 0 : v) - 0.5) * pile.depth * 0.86;
+      // Top to tail, and then all turned the other way.
+      body.target.angle = neatly && !body.cloth ? (i % 2) * Math.PI + ((go - ANYHOW) * Math.PI) / 2 : between(rng, -Math.PI, Math.PI);
+      pile.add(body);
+    });
+    pile.settleNow();
+    if (!pile.overfull) break;
+  }
+  pile.patience = Infinity;
 }

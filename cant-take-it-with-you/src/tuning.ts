@@ -17,17 +17,122 @@ export const GRIDS = {
 /** How big one square of a vehicle's floor is, in metres. Backpack squares are `DRAWER.square`. */
 export const VAN_SQUARE = 0.25;
 
-/** How far away, in metres, each action is heard. */
+/** How far away, in metres, each action is heard. Any noise is dangerous, and heavier is always louder. */
 export const NOISE_METRES = {
   walk: 4,
+  openDrawer: 3,
+  shove: 4,
+  swing: 6,
   forceDoorWithCrowbar: 8,
+  disconnect: 9,
   run: 10,
-  carryFurniture: 10,
-  dropHeavy: 15,
+  /** Taking furniture apart and putting it back together. */
+  dismantle: 12,
   runGenerator: 20,
   forceDoorByHand: 25,
   startVan: 30,
+  /** Furniture, by weight: so much to start with, more for every kilogram, and never more or less than this. */
+  carry: { from: 4, perKilogram: 0.17, least: 5, most: 14 },
+  drop: { from: 3, perKilogram: 0.3, least: 2, most: 18 },
 } as const;
+
+/** Your body and the passing of time. Food, water and health run from 0 to 1. */
+export const LIFE = {
+  /** Real seconds to an hour. A day out of doors, from light to dark, is about 20 minutes. */
+  secondsPerHour: 100,
+  firstHour: 8,
+  wakeHour: 7,
+  /** How long the drive takes, each way. */
+  driveHours: 1,
+  /** Hours from full to empty, and how much slower that is asleep. */
+  foodHours: 60,
+  waterHours: 40,
+  asleep: 0.6,
+  /** With either at nothing, health goes from full to none in this many hours: long enough for one more trip. */
+  starveHours: 24,
+  /** Health comes back, an hour at a time, if you're fed, watered and not bleeding. */
+  healPerHour: 0.03,
+  healsAbove: 0.25,
+  sleepHeals: 0.35,
+  /** Each open wound, an hour. It weakens you but never kills. */
+  bleedPerHour: 0.06,
+  bleedsDownTo: 0.12,
+  bandageHeals: 0.1,
+  /** What a hit takes. Above `lastLegs` no hit can kill, and hits never land closer together than `hitGap` seconds. */
+  hit: 0.19,
+  lastLegs: 0.25,
+  leftWith: 0.06,
+  hitGap: 1.1,
+  /** How likely a hit is to leave an open wound. */
+  wound: 0.6,
+  mostWounds: 3,
+  /** Shown as running low, and as nearly gone. */
+  low: 0.35,
+  empty: 0.12,
+} as const;
+
+/** Zombies. Distances in metres, speeds in metres a second, and times in seconds. */
+export const ZOMBIES = {
+  radius: 0.22,
+  eyes: 1.52,
+  /** Ambling about, going to see what that noise was, and coming for you. You walk at 1.45. */
+  amble: 0.42,
+  seek: 0.78,
+  chase: 1.04,
+  turnSpeed: 2.6,
+  /** How far they can see you by day and in the dark, and how wide, in radians either side. */
+  sight: 8,
+  sightInDark: 3.6,
+  sightSide: 1.05,
+  /** How long they have to look at you before they're sure, at the edge of their sight and right in front of them. */
+  noticeFar: 1.5,
+  noticeNear: 0.25,
+  /** How long it takes one to react to a noise. */
+  startle: [0.5, 1.2],
+  /** How long one keeps looking about where you were. */
+  lookAbout: 6,
+  /** An attack begins this close, and lands if you're still this close when it's done. */
+  reach: 0.95,
+  lands: 1.2,
+  /** Arms up, where you can see it. Longer if it has caught you with your head in a drawer. */
+  windUp: 0.95,
+  windUpSearching: 1.7,
+  recover: 1.3,
+  /** Shoving and swinging: how far you reach, how wide in radians either side, and how long between. */
+  shoveReach: 1.5,
+  swingReach: 1.65,
+  side: 0.85,
+  shoveEvery: 0.75,
+  swingEvery: 0.95,
+  /** How long it's off balance, and how fast it goes backwards to start with. */
+  shoved: 1.9,
+  struck: 1.3,
+  pushed: 2.3,
+  /** A shove catches up to this many at once. */
+  shoves: 2,
+  /** Thumps to get through a door that isn't locked or blocked, and seconds between them. */
+  thumps: 5,
+  thumpEvery: 0.95,
+  /** One that can't get through gives up after this long with nothing to hear. */
+  givesUp: 26,
+  /** How many are about when you get there: inside, and out on the street. More with every trip, up to the most. */
+  inside: [1, 2],
+  outside: [1, 3],
+  /** The most there can be at once, by day and after dark, away and at home. */
+  most: { street: [5, 8], home: [1, 2] },
+  /** How often another wanders in from the fog, by day and after dark, in seconds on average. */
+  strayEvery: { street: [260, 75], home: [1500, 420] },
+  /** A noise that carries further than this might bring another one. */
+  loud: 12,
+  /** Where the fog hides them, from the gate. */
+  fog: 24,
+} as const;
+
+/** How likely each trip's front door is to be locked, and one of the doors inside. */
+export const LOCKS = { front: 0.35, inside: 0.6 } as const;
+
+/** When the light changes, in hours. */
+export const SKY_HOURS = { dawn: 5.2, day: 7.2, evening: 17, dusk: 19.6, night: 21 } as const;
 
 /** Share of generated homes of each kind. Must add up to 1. */
 export const HOME_SHARES = {
@@ -193,7 +298,7 @@ export const CONTENTS = {
   clothes: { count: [4, 7], of: { shirt: 6, jumper: 6, sock: 1 } },
   smalls: { count: [9, 13], of: { sock: 10, shirt: 1, letter: 0.5, photo: 0.4 } },
   linen: { count: [4, 7], of: { towel: 6, teaTowel: 4 } },
-  shoes: { count: [2, 4], of: { shoes: 6, umbrella: 1, sock: 1 } },
+  shoes: { count: [2, 3], of: { shoes: 6, umbrella: 1, sock: 1 } },
   cutlery: { count: [9, 13], of: { cutlery: 10, tinOpener: 1, teaTowel: 0.7 } },
   crockery: { count: [3, 6], of: { plate: 5, mug: 4 } },
   pans: { count: [2, 3], of: { saucepan: 6, plate: 1 } },

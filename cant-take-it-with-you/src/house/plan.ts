@@ -92,7 +92,8 @@ export type Solid = {
   readonly size: readonly [number, number, number];
   readonly at: readonly [number, number, number];
   /** Walls are what pictures hang on. Skirting is in the way, but nothing can stand on it. */
-  readonly kind: 'floor' | 'wall' | 'fixture' | 'skirting' | 'van';
+  /** A limit is only as far as you can go. There's nothing there to see, and nobody else minds it. */
+  readonly kind: 'floor' | 'wall' | 'fixture' | 'skirting' | 'van' | 'limit';
   /** Skirting only: which way is out into the room, as x and z. Its top falls away to that side. */
   readonly out?: readonly [number, number];
 };
@@ -530,10 +531,14 @@ export function yardSolids(plan: Plan): Solid[] {
   box('fixture', garden.x1, garden.x1 + 0.7, ground, 1.4, wall - 0.4, front + 1);
   if (outer.x0 - garden.x0 > 0.05) box('fixture', garden.x0, outer.x0, ground, 1.75, front, front + 0.08);
   if (garden.x1 - outer.x1 > 0.05) box('fixture', outer.x1, garden.x1, ground, 1.75, front, front + 0.08);
-  // Neighbours' walls along the pavement, barriers across the road at each end, and the far kerb.
+  // Neighbours' walls along the pavement, barriers across the road at each end, and the far side.
   box('fixture', x0, garden.x0, ground, 0.9, pavement, wall);
   box('fixture', garden.x1, x1, ground, 0.9, pavement, wall);
-  for (const x of [left, right]) box('fixture', x - 0.25, x + 0.25, low, 0.95, far, pavement);
+  for (const x of [left, right]) {
+    box('fixture', x - 0.25, x + 0.25, low, 0.95, far, kerb);
+    // The pavement goes on into the fog.
+    box('limit', x - 0.25, x + 0.25, low, 2.2, kerb, pavement);
+  }
   box('fixture', x0, x1, low, 2.4, far - 1.9, far - 1.7);
   // The van is one solid lump: things only go in it by being packed.
   const { skin, floor, high, wide, long, cab } = VAN;
@@ -554,9 +559,9 @@ export function gardenOf({ outer }: Plan): { x0: number; x1: number } {
 }
 
 /** What stops you walking, with nothing in the house. */
-export function houseBlocks(plan: Plan): Block[] {
+export function houseBlocks(plan: Plan, limits = true): Block[] {
   return solids(plan)
-    .filter(({ kind, size, at }) => kind !== 'floor' && at[1] - size[1] / 2 < 1.5 && at[1] + size[1] / 2 > 0.2)
+    .filter(({ kind, size, at }) => kind !== 'floor' && (limits || kind !== 'limit') && at[1] - size[1] / 2 < 1.5 && at[1] + size[1] / 2 > 0.2)
     .map(({ size, at }) => rectangle(at[0] - size[0] / 2, at[0] + size[0] / 2, at[2] - size[2] / 2, at[2] + size[2] / 2));
 }
 

@@ -81,6 +81,11 @@ Everything has a footprint on a grid, like Resident Evil’s inventory. Items ca
 | Van | 11 × 8 | A sofa, a wardrobe and a grandfather clock, with gaps to fill |
 | Horsebox | 10 × 6, one space reserved for a large animal | A horse and its bucket |
 
+**Boxes and furniture can be packed too, and go in the van with whatever’s in them.** That’s a fair way to bring more home, within limits:
+
+- **They fill up.** Hard things need somewhere to lie and never go into each other. Clothes squash, but only so far. When there’s no room, the thing goes back where it came from.
+- **They get heavy.** Everything has a weight, so a full box is slower to carry and louder, and a box of tins is much worse than a box of socks.
+
 Starting footprints for common items:
 
 | Item | Footprint |
@@ -99,7 +104,7 @@ If an item doesn’t fit where it’s dropped, try the rotated version before re
 ### Hauling
 
 - Furniture is carried by hand to the vehicle. You move slowly, make noise and can’t defend yourself.
-- Containers keep their contents. You can empty the drawers, take the drawers full, or tip everything out and take only the drawers.
+- Containers keep their contents. You can empty the drawers by hand, or take them full.
 - Dropping your load is instant. “Do I let go of the wardrobe?” should be a regular question.
 
 ## Generated trips
@@ -176,7 +181,11 @@ Practical items keep you alive and let you do things. Fun items are there becaus
 | Animals | Cat, hen, goat, horse | Company that needs feeding; hens lay eggs |
 | Common things | Socks, letters, tea towels, cutlery, phone chargers | Fill the drawers; take them if you want them |
 
-Every item gets one line of dry, sincere description. Aim for about 60 item types in the first full version, plus the common things that fill drawers, with variations in colour and condition.
+Items say what they are, with a detail in brackets where it helps, such as “Jumper (Blue)”. No longer descriptions. Aim for about 60 item types in the first full version, plus the common things that fill drawers, with variations in colour and condition.
+
+### Titles and genres
+
+Books, records, films, games and anything like them each have a title and a genre, and show both when you look at one or pick one up: “The Salt Road (Adventure)”, not “Book (Red)”. Titles are made up. Cover enough genres that finding one you like means something.
 
 ### Using things
 
@@ -255,7 +264,7 @@ Once you’re back from a trip and have put everything where you want it, you ca
 | A mattress on the floor | A poor night’s sleep. A proper bed is better, and better still with pillows and blankets |
 | No toilet roll | Uncomfortable |
 | No toothbrush and toothpaste | A little uncomfortable, every day |
-| A book you haven’t read | Eases boredom. Rereading one does less each time |
+| A book you haven’t read | Eases boredom, most of all in a favourite genre. Rereading one does less each time |
 | Nothing to do | Boredom climbs |
 | A console, records or an arcade machine that works | Eases boredom, less so if it’s the same thing every night |
 | A collection that’s growing | Eases boredom |
@@ -264,6 +273,15 @@ Once you’re back from a trip and have put everything where you want it, you ca
 - **Lots of small things that add up.** Most effects are minor, and no single item makes or breaks a home. The more kinds of thing that count, the better.
 - **More of the same helps less.** A second sofa does much less than a first.
 - **It starts hard and gets better.** With a mattress and an empty house, your character struggles. Someone who survives long enough, and brings enough home, ends up very happy.
+
+### Your character’s tastes
+
+When you start a new game, you choose what your character likes: a favourite and a least favourite genre of book, music, film and game. Ask only about things that really turn up, and keep it to a minute or so.
+
+- **Favourites help most.** Reading a favourite genre eases boredom much more than an ordinary one. A least favourite helps only a little, but it’s still better than nothing.
+- **Your character picks favourites first.** At the end of the day they reach for something they love, then something new, then something they’ve had before, and only then something they dislike.
+- **The rundown shows it,** such as “Read *The Cold Nursery*. Hated it.”
+- **It changes what you bring home.** A shelf of crime novels should be a find for one player and easy to leave for another.
 
 ### Saying what’s missing
 
@@ -373,7 +391,7 @@ Play it straight. The game treats a stuffed bear and a bottle of water with the 
 
 ### Structure
 
-- **Items are data.** One definition per type holds its name, footprint, size, kind, description, surfaces, model, what it needs to work (power, fuel, batteries, a part or another item), what it uses up, and what it does for comfort and boredom. Adding an item should never need new game code.
+- **Items are data.** One definition per type holds its name, footprint, size, weight, kind, title and genre, surfaces, model, what it needs to work (power, fuel, batteries, a part or another item), what it uses up, and what it does for comfort and boredom. Adding an item should never need new game code.
 - **One record per object.** Each item has an id, a type, a variation and exactly one location: in the world, backpack, vehicle, hands or another container. This prevents duplicates and makes “take the drawers full” work without special handling.
 - **Trips come from a seed.** The same seed always builds the same street, which makes bugs repeatable. Keep the generator separate from rendering so it can be tested on its own.
 - **Two kinds of place.** Home is saved in full. A trip saves its seed plus what has changed, and is discarded on leaving.
@@ -464,7 +482,7 @@ Build one phase at a time, and play it on a real phone before starting the next.
 
 ### Phase 7: Days at home
 
-- **Build:** comfort and boredom, ending the day, the rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding and books with titles.
+- **Build:** comfort and boredom, ending the day, the rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help.
 - **Leave out:** anything that makes comfort or boredom a way to die.
 - **Done when:** the rundown matches what’s really in the home, at least 30 kinds of item affect it, and a well-filled home is clearly happier than a bare one.
 - **Play test:** does the rundown make you want to go and find something?

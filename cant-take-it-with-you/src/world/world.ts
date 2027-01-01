@@ -58,6 +58,7 @@ export class World {
   /** Where something was before it was let go, in case it never really moved. */
   readonly #before = new Map<string, Placed>();
   #ground: Ground | null = null;
+  #footprints: Block[] = [];
 
   constructor(
     rapier: Rapier,
@@ -66,12 +67,13 @@ export class World {
     readonly shapes: Map<string, Int16Array> = new Map(),
     readonly plan: Plan = HOME,
     doors: readonly number[] = [],
+    locked: readonly number[] = [],
   ) {
     this.solids = new Solids(rapier, houseSolids(plan));
     this.#houseBlocks = houseBlocks(plan);
     this.#floors = floorsOf(plan);
     this.#site = plan.name === 'home' ? {} : { site: plan.name };
-    this.doors = new Doors(this.solids, plan.doors, doors);
+    this.doors = new Doors(this.solids, plan.doors, doors, locked);
     this.doors.onMoved = () => (this.#ground = null);
     this.#questions = {
       solids: this.solids,
@@ -575,9 +577,15 @@ export class World {
   // Walking -----------------------------------------------------------------------------
 
   /** What's in your way and what you can step on, now. */
+  /** What furniture stops you walking, on its own. As up to date as `ground`. */
+  get footprints(): readonly Block[] {
+    void this.ground;
+    return this.#footprints;
+  }
+
   get ground(): Ground {
     if (this.#ground) return this.#ground;
-    const blocks = [...this.#houseBlocks, ...this.doors.blocks];
+    const blocks: Block[] = [];
     const steps: { outline: Block; height: number }[] = [];
     for (const id of this.solids.ids()) {
       const { type } = this.store.get(id);
@@ -591,7 +599,8 @@ export class World {
       if (walkOn && box.high.y < 0.45) steps.push({ outline: shape, height: Math.min(box.high.y, 0.18) });
       else blocks.push(shape);
     }
-    return (this.#ground = { blocks, steps, floors: this.#floors });
+    this.#footprints = blocks;
+    return (this.#ground = { blocks: [...this.#houseBlocks, ...this.doors.blocks, ...blocks], steps, floors: this.#floors });
   }
 
   /** Whether any of these drawers' owners would lose things by being moved. They don't: contents travel with them. */

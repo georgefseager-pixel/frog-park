@@ -71,8 +71,8 @@ export type ItemType = {
   readonly walkOn?: boolean;
   /** Has a back that belongs against a wall. */
   readonly backed?: boolean;
-  /** In kilograms, empty. Small things don't say, because they don't slow you down. */
-  readonly weight?: number;
+  /** In kilograms, empty. Small things only slow you down by the boxful. */
+  readonly weight: number;
   /** Comes apart into this many flat boxes with the right tool, and goes back together with it. */
   readonly apart?: { readonly tool: ToolKey; readonly boxes: number };
   /** Too big for a doorway in one piece. It can be shifted about its room, and has to come apart to go further. */
@@ -98,6 +98,7 @@ const DRAWER_THINGS = {
     kind: 'common',
     footprint: { cols: 1, rows: 1 },
     size: [0.17, 0.006, 0.25],
+    weight: 0.06,
     model: 'sock',
     cloth: {
       strips: [
@@ -131,6 +132,7 @@ const DRAWER_THINGS = {
     kind: 'common',
     footprint: { cols: 1, rows: 1 },
     size: [0.27, 0.003, 0.36],
+    weight: 0.08,
     model: 'teaTowel',
     cloth: { strips: sheet(0.27, 0.36), thickness: 0.003, drape: 1.1, crumple: 0.018 },
     variations: [
@@ -144,6 +146,7 @@ const DRAWER_THINGS = {
     kind: 'common',
     footprint: { cols: 1, rows: 1 },
     size: [0.15, 0.002, 0.108],
+    weight: 0.02,
     model: 'letter',
     cloth: { strips: sheet(0.15, 0.108), thickness: 0.002, drape: 0.35, crumple: 0.0015 },
     variations: [
@@ -157,6 +160,7 @@ const DRAWER_THINGS = {
     kind: 'common',
     footprint: { cols: 2, rows: 2 },
     size: [0.46, 0.009, 0.36],
+    weight: 0.5,
     model: 'jumper',
     cloth: {
       strips: [
@@ -209,6 +213,7 @@ const DRAWER_THINGS = {
     kind: 'common',
     footprint: { cols: 1, rows: 2 },
     size: [0.25, 0.004, 0.33],
+    weight: 0.2,
     model: 'newspaper',
     cloth: { strips: sheet(0.25, 0.33), thickness: 0.004, drape: 0.45, crumple: 0.004 },
     variations: [{ look: 'front', detail: 'The Morning Ledger' }],
@@ -218,6 +223,7 @@ const DRAWER_THINGS = {
     kind: 'common',
     footprint: { cols: 1, rows: 2 },
     size: [0.024, 0.012, 0.17],
+    weight: 0.05,
     model: 'cutlery',
     variations: [
       { look: 'fork' },
@@ -230,6 +236,7 @@ const DRAWER_THINGS = {
     kind: 'common',
     footprint: { cols: 1, rows: 1 },
     size: [0.082, 0.03, 0.082],
+    weight: 0.1,
     model: 'charger',
     variations: [{ look: 'white', detail: 'White' }, { look: 'black', detail: 'Black' }],
   },
@@ -238,6 +245,7 @@ const DRAWER_THINGS = {
     kind: 'common',
     footprint: { cols: 1, rows: 2 },
     size: [0.052, 0.022, 0.135],
+    weight: 0.04,
     model: 'glasses',
     variations: [{ look: 'tortoiseshell', detail: 'Tortoiseshell' }, { look: 'black', detail: 'Black' }],
   },
@@ -246,6 +254,7 @@ const DRAWER_THINGS = {
     kind: 'supply',
     footprint: { cols: 1, rows: 1 },
     size: [0.074, 0.074, 0.082],
+    weight: 0.5,
     model: 'tin',
     rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [
@@ -259,6 +268,7 @@ const DRAWER_THINGS = {
     kind: 'supply',
     footprint: { cols: 1, rows: 1 },
     size: [0.062, 0.017, 0.074],
+    weight: 0.1,
     model: 'batteries',
     variations: [{ look: 'aa', detail: 'Four AA' }],
   },
@@ -267,6 +277,7 @@ const DRAWER_THINGS = {
     kind: 'supply',
     footprint: { cols: 1, rows: 1 },
     size: [0.048, 0.048, 0.076],
+    weight: 0.05,
     model: 'bandage',
     rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [{ look: 'crepe' }],
@@ -276,6 +287,7 @@ const DRAWER_THINGS = {
     kind: 'tool',
     footprint: { cols: 1, rows: 2 },
     size: [0.056, 0.036, 0.168],
+    weight: 0.15,
     model: 'tinOpener',
     variations: [{ look: 'green', detail: 'Green' }, { look: 'red', detail: 'Red' }],
   },
@@ -284,6 +296,7 @@ const DRAWER_THINGS = {
     kind: 'tool',
     footprint: { cols: 1, rows: 4 },
     size: [0.07, 0.02, 0.345],
+    weight: 1.2,
     model: 'crowbar',
     variations: [{ look: 'blue', detail: 'Blue' }],
   },
@@ -292,6 +305,7 @@ const DRAWER_THINGS = {
     kind: 'tool',
     footprint: { cols: 1, rows: 3 },
     size: [0.032, 0.032, 0.215],
+    weight: 0.15,
     model: 'screwdriver',
     variations: [{ look: 'red', detail: 'Red' }, { look: 'yellow', detail: 'Yellow' }],
   },
@@ -300,6 +314,7 @@ const DRAWER_THINGS = {
     kind: 'tool',
     footprint: { cols: 1, rows: 3 },
     size: [0.056, 0.014, 0.225],
+    weight: 0.3,
     model: 'spanner',
     variations: [{ look: 'steel' }],
   },
@@ -308,6 +323,7 @@ const DRAWER_THINGS = {
     kind: 'fun',
     footprint: { cols: 1, rows: 1 },
     size: [0.056, 0.026, 0.084],
+    weight: 0.15,
     model: 'figure',
     rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [
@@ -320,6 +336,7 @@ const DRAWER_THINGS = {
     kind: 'fun',
     footprint: { cols: 2, rows: 2 },
     size: [0.138, 0.016, 0.172],
+    weight: 0.35,
     model: 'photo',
     rests: [{ turn: [78, 0, 0], model: 'photoStanding' }, { turn: [0, 0, 0] }],
     hangs: [90, 0, 0],
@@ -330,6 +347,7 @@ const DRAWER_THINGS = {
     kind: 'fun',
     footprint: { cols: 2, rows: 2 },
     size: [0.166, 0.075, 0.172],
+    weight: 0.3,
     model: 'bear',
     rests: [{ turn: [0, 0, 0], model: 'bearSitting', label: 'Sit up' }, { turn: [0, 0, 0] }],
     variations: [{ look: 'honey', detail: 'Honey' }, { look: 'brown', detail: 'Brown' }],
@@ -345,6 +363,7 @@ const HOUSEHOLD = {
     kind: 'common',
     footprint: { cols: 2, rows: 2 },
     size: [0.46, 0.005, 0.36],
+    weight: 0.2,
     model: 'shirt',
     cloth: { ...DRAWER_THINGS.jumper.cloth, thickness: 0.005, drape: 1.05, crumple: 0.015 },
     variations: [
@@ -358,6 +377,7 @@ const HOUSEHOLD = {
     kind: 'common',
     footprint: { cols: 2, rows: 2 },
     size: [0.34, 0.008, 0.5],
+    weight: 0.5,
     model: 'towel',
     cloth: { strips: sheet(0.34, 0.5), thickness: 0.008, drape: 1, crumple: 0.015 },
     variations: [
@@ -371,6 +391,7 @@ const HOUSEHOLD = {
     kind: 'common',
     footprint: { cols: 3, rows: 3 },
     size: [0.25, 0.022, 0.25],
+    weight: 0.6,
     model: 'plate',
     rests: [{ turn: [0, 0, 0] }, { turn: [80, 0, 0] }],
     variations: [
@@ -383,6 +404,7 @@ const HOUSEHOLD = {
     kind: 'common',
     footprint: { cols: 2, rows: 4 },
     size: [0.172, 0.108, 0.343],
+    weight: 1.1,
     model: 'saucepan',
     variations: [
       { look: 'steel', detail: 'Steel' },
@@ -394,6 +416,7 @@ const HOUSEHOLD = {
     kind: 'supply',
     footprint: { cols: 2, rows: 3 },
     size: [0.17, 0.057, 0.252],
+    weight: 0.6,
     model: 'packet',
     rests: STANDING,
     variations: [
@@ -407,6 +430,7 @@ const HOUSEHOLD = {
     kind: 'common',
     footprint: { cols: 1, rows: 1 },
     size: [0.085, 0.085, 0.088],
+    weight: 0.1,
     model: 'toiletRoll',
     rests: STANDING,
     variations: [{ look: 'white' }],
@@ -416,6 +440,7 @@ const HOUSEHOLD = {
     kind: 'common',
     footprint: { cols: 3, rows: 4 },
     size: [0.19, 0.09, 0.28],
+    weight: 0.9,
     model: 'shoes',
     variations: [
       { look: 'brown', detail: 'Brown' },
@@ -427,6 +452,7 @@ const HOUSEHOLD = {
     kind: 'common',
     footprint: { cols: 1, rows: 5 },
     size: [0.065, 0.05, 0.43],
+    weight: 0.5,
     model: 'umbrella',
     variations: [
       { look: 'black', detail: 'Black' },
@@ -443,6 +469,7 @@ const ORNAMENTS = {
     // The handle needs the second square.
     footprint: { cols: 2, rows: 1 },
     size: [0.112, 0.092, 0.084],
+    weight: 0.35,
     model: 'mug',
     variations: [
       { look: 'blue', detail: 'Blue' },
@@ -455,14 +482,21 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 2, rows: 3 },
     size: [0.142, 0.034, 0.212],
+    weight: 0.6,
     model: 'book',
     // Flat, or standing with its spine out.
     rests: [{ turn: [0, 0, 0] }, { turn: [90, 0, 0] }, { turn: [90, 90, 0], label: 'Spine out' }],
     variations: [
-      { look: 'red', detail: 'Red' },
-      { look: 'green', detail: 'Green' },
-      { look: 'navy', detail: 'Navy' },
-      { look: 'cream', detail: 'Cream' },
+      { look: 'red', name: 'The Long Field', detail: 'Drama' },
+      { look: 'green', name: 'British Moths', detail: 'Nature' },
+      { look: 'navy', name: 'Tide Tables', detail: 'Reference' },
+      { look: 'cream', name: 'Plain Cooking', detail: 'Cookery' },
+      { look: 'black', name: 'Murder at Low Water', detail: 'Crime' },
+      { look: 'rust', name: 'The Salt Road', detail: 'Adventure' },
+      { look: 'violet', name: 'The Cold Nursery', detail: 'Horror' },
+      { look: 'teal', name: 'Nine Moons Out', detail: 'Science fiction' },
+      { look: 'rose', name: 'A Summer in Whitby', detail: 'Romance' },
+      { look: 'olive', name: 'The Siege of Harfleur', detail: 'History' },
     ],
   },
   gnome: {
@@ -470,6 +504,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 2, rows: 3 },
     size: [0.135, 0.12, 0.26],
+    weight: 1.4,
     model: 'gnome',
     rests: STANDING,
     variations: [
@@ -483,6 +518,7 @@ const ORNAMENTS = {
     kind: 'supply',
     footprint: { cols: 1, rows: 3 },
     size: [0.078, 0.078, 0.26],
+    weight: 1.05,
     model: 'bottle',
     rests: STANDING,
     variations: [{ look: 'still', detail: '1 litre' }],
@@ -492,6 +528,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 2, rows: 3 },
     size: [0.14, 0.14, 0.25],
+    weight: 0.8,
     model: 'vase',
     rests: STANDING,
     variations: [
@@ -504,6 +541,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 3, rows: 5 },
     size: [0.26, 0.26, 0.44],
+    weight: 2,
     model: 'plant',
     rests: STANDING,
     variations: [{ look: 'dead', detail: 'Dead' }],
@@ -513,6 +551,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 3, rows: 5 },
     size: [0.26, 0.26, 0.43],
+    weight: 1.6,
     model: 'tableLamp',
     rests: STANDING,
     variations: [
@@ -525,6 +564,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 3, rows: 4 },
     size: [0.27, 0.25, 0.36],
+    weight: 1.5,
     model: 'globe',
     rests: STANDING,
     variations: [{ look: 'old' }],
@@ -534,6 +574,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 3, rows: 2 },
     size: [0.25, 0.085, 0.17],
+    weight: 1.6,
     model: 'radio',
     rests: STANDING,
     variations: [
@@ -546,12 +587,16 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 4, rows: 4 },
     size: [0.315, 0.007, 0.315],
+    weight: 0.3,
     model: 'record',
     rests: [{ turn: [0, 0, 0] }, { turn: [82, 0, 0] }],
     variations: [
-      { look: 'brass', detail: 'Brass band' },
-      { look: 'piano', detail: 'Piano' },
-      { look: 'choir', detail: 'Choir' },
+      { look: 'brass', name: 'Brass at the Baths', detail: 'Brass band' },
+      { look: 'piano', name: 'Nocturnes', detail: 'Classical' },
+      { look: 'choir', name: 'Evensong', detail: 'Choral' },
+      { look: 'folk', name: 'Songs from the Fold', detail: 'Folk' },
+      { look: 'jazz', name: 'Late at the Mitre', detail: 'Jazz' },
+      { look: 'rock', name: 'Loud Weather', detail: 'Rock' },
     ],
   },
   recordPlayer: {
@@ -559,6 +604,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 5, rows: 4 },
     size: [0.43, 0.15, 0.35],
+    weight: 6,
     model: 'recordPlayer',
     variations: [{ look: 'teak', detail: 'Teak' }],
   },
@@ -567,6 +613,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 3, rows: 2 },
     size: [0.225, 0.215, 0.165],
+    weight: 1,
     model: 'kettle',
     variations: [{ look: 'steel', detail: 'Steel' }],
   },
@@ -575,6 +622,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 4, rows: 4 },
     size: [0.36, 0.14, 0.36],
+    weight: 0.5,
     model: 'cushion',
     rests: [{ turn: [70, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [
@@ -588,6 +636,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 4, rows: 5 },
     size: [0.29, 0.29, 0.45],
+    weight: 2,
     model: 'cone',
     rests: STANDING,
     variations: [{ look: 'orange', detail: 'Orange' }],
@@ -597,6 +646,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 5, rows: 4 },
     size: [0.44, 0.022, 0.35],
+    weight: 1.5,
     model: 'picture',
     rests: [{ turn: [80, 0, 0] }, { turn: [0, 0, 0] }],
     hangs: [90, 0, 0],
@@ -611,6 +661,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 5, rows: 5 },
     size: [0.44, 0.03, 0.44],
+    weight: 4,
     model: 'mirror',
     rests: [{ turn: [80, 0, 0] }, { turn: [0, 0, 0] }],
     hangs: [90, 0, 0],
@@ -621,6 +672,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 3, rows: 3 },
     size: [0.26, 0.04, 0.26],
+    weight: 1,
     model: 'wallClock',
     rests: [{ turn: [80, 0, 0] }, { turn: [0, 0, 0] }],
     hangs: [90, 0, 0],
@@ -634,6 +686,7 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 6, rows: 5 },
     size: [0.5, 0.012, 0.44],
+    weight: 4,
     model: 'roadSign',
     rests: [{ turn: [80, 0, 0] }, { turn: [0, 0, 0] }],
     hangs: [90, 0, 0],
@@ -933,6 +986,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 8 },
     size: [0.68, 2.02, 0.6],
+    weight: 60,
     model: 'larder',
     drawers: 5,
     fixed: true,
@@ -946,6 +1000,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 3 },
     size: [0.68, 0.864, 0.6],
+    weight: 35,
     model: 'kitchenDrawers',
     drawers: 3,
     fixed: true,
@@ -959,6 +1014,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 3 },
     size: [0.68, 0.864, 0.6],
+    weight: 30,
     model: 'kitchenCupboard',
     drawers: 2,
     fixed: true,
@@ -972,6 +1028,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 3 },
     size: [0.68, 0.864, 0.6],
+    weight: 35,
     model: 'sinkUnit',
     drawers: 1,
     fixed: true,
