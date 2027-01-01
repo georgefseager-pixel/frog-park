@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { between, makeRng } from '../rng';
 import { dull, Parts, pieces, plate, shiny, tube, type XYZ } from './build';
 import { FIND_MODELS } from './finds';
+import { MACHINE_MODELS } from './machines';
 import { FOOD_MODELS } from './food';
 import { FURNITURE_MODELS } from './furniture';
 import { HOUSEHOLD_MODELS } from './household';
@@ -879,4 +880,5 @@ export const MODELS: Record<string, (look: string, ajar?: readonly number[]) => 
   ...HOUSEHOLD_MODELS,
   ...FOOD_MODELS,
   ...FIND_MODELS,
+  ...MACHINE_MODELS,
 };

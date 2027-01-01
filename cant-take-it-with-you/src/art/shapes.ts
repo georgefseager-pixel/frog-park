@@ -102,7 +102,7 @@ const positionsOf = (group: Group): Float32Array[] =>
   (group.children as Mesh[]).map((child) => child.geometry.getAttribute('position').array as Float32Array);
 
 const solids = new Map<string, Solid>();
-/** `model` picks a different shape for the same thing, such as a bear sitting up, and `ajar` is how its drawers were left. */
+/** `model` picks a different shape for the same thing, such as a bear sitting up, and `ajar` is how its drawers were left, or its `State`. */
 export function solidOf(type: TypeKey, variation: number, model = typeOf(type).model, ajar: readonly number[] = []): Solid {
   const { variations, kind, size, model: usual } = typeOf(type);
   const { look } = variations[variation] ?? variations[0]!;

@@ -100,6 +100,16 @@ export function setShine(share: number): void {
   }
 }
 
+/** The same paint with a light behind it. It's the same kind of material, so nothing has to be got ready for it. */
+export function alight(material: MeshStandardMaterial, colour: string, strength = 1): MeshStandardMaterial {
+  material.emissive.set(colour);
+  material.emissiveIntensity = strength;
+  return material;
+}
+
+/** What a thing's doing just now: 1 first if it's on, then the look of whatever's in each of its slots, counting from 1, or 0 for nothing. */
+export type State = readonly number[];
+
 let quality = 1;
 /** Builds a rougher version of a model, for seeing from across a room. */
 export function atQuality<T>(level: number, build: () => T): T {

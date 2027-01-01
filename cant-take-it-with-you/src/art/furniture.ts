@@ -15,7 +15,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { between, makeRng } from '../rng';
 import { ajarOf, behind, swing, UNITS } from '../scene/units';
 import { blanketCheck, ticking } from '../scene/textures';
-import { dull, Parts, pieces, shiny, type XYZ } from './build';
+import { alight, dull, Parts, pieces, shiny, type State, type XYZ } from './build';
 import { once, paint, single, speckle, tiled } from './paint';
 import { inMetres, pad, plank, upholstery, wood } from './surfaces';
 
@@ -170,10 +170,15 @@ function coffeeTable(): Group {
   return parts.solid([0.98, 0.026, 0.5], [0, 0.396, 0]).solid([0.8, 0.014, 0.34], [0, 0.16, 0]).build();
 }
 
-function floorLamp(): Group {
+function floorLamp(_look: string, [on = 0]: State = []): Group {
   const brass = shiny('#8d7443', 0.38, 0.75, 0.7);
   const shade = upholstery('#c9b88f');
   shade.side = DoubleSide;
+  const bulb = shiny('#d8d4c8', 0.2);
+  if (on) {
+    alight(shade, '#e08a34', 0.85);
+    alight(bulb, '#ffdf9e', 2.4);
+  }
   const parts = new Parts();
   parts.turned(
     [
@@ -197,7 +202,7 @@ function floorLamp(): Group {
   ] as const) {
     parts.add(new TorusGeometry(r, 0.004, pieces(6, 4), pieces(40, 10)), trim, [0, y, 0], [Math.PI / 2, 0, 0]);
   }
-  parts.ball([0.03, 0.04, 0.03], shiny('#d8d4c8', 0.2), [0, 1.35, 0], undefined, 14);
+  parts.ball([0.03, 0.04, 0.03], bulb, [0, 1.35, 0], undefined, 14);
   return parts
     .solid([0.27, 0.03, 0.27], [0, 0.015, 0])
     .solid([0.03, 1.25, 0.03], [0, 0.65, 0])
@@ -205,7 +210,7 @@ function floorLamp(): Group {
     .build();
 }
 
-function longcase(): Group {
+function longcase(_look: string, [going = 0]: State = []): Group {
   const board = wood('mahogany');
   const brass = shiny('#b0904e', 0.3, 0.85, 1);
   const parts = new Parts();
@@ -227,7 +232,7 @@ function longcase(): Group {
   parts.box([0.13, 0.5, 0.004], dull('#17100c', 0.4), [0, 0.97, 0.115]);
   parts.rod(0.004, 0.36, brass, [0, 1.02, 0.119], undefined, 6);
   parts.add(new CylinderGeometry(0.043, 0.043, 0.008, pieces(28, 8)), brass, [0.006, 0.81, 0.121], [Math.PI / 2, 0, 0]);
-  const dial = once('longcase-dial', () =>
+  const dial = once(`longcase-dial-${going}`, () =>
     single(
       paint(512, 512, (ctx) => {
         ctx.fillStyle = '#cbbd95';
@@ -267,12 +272,12 @@ function longcase(): Group {
           ctx.fillText(mark, 0, -168);
           ctx.restore();
         });
-        // Stopped at twenty past seven.
+        // Stopped at twenty past seven. Once it's going, its hands are real ones.
         ctx.lineCap = 'round';
-        for (const [turn, long, wide] of [
+        for (const [turn, long, wide] of going ? [] : ([
           [7.33 / 12, 96, 11],
           [20 / 60, 150, 7],
-        ] as const) {
+        ] as const)) {
           ctx.lineWidth = wide;
           ctx.beginPath();
           ctx.moveTo(256, 256);

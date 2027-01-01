@@ -2,7 +2,7 @@
 import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, type Group, type MeshStandardMaterial, MeshStandardMaterial as Standard, PlaneGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { between, makeRng } from '../rng';
-import { dull, Parts, pieces, plate, shiny, tube, type XYZ } from './build';
+import { dull, Parts, pieces, plate, shiny, type State, tube, type XYZ } from './build';
 import { lying, settled, picture } from './ornaments';
 import { speckle } from './paint';
 import { inMetres, plank, wood } from './surfaces';
@@ -14,7 +14,7 @@ const FACE: XYZ = [Math.PI / 2, 0, 0];
 
 // Clocks ------------------------------------------------------------------------------
 
-function dial(key: string, ground: string, ink: string, roman: boolean, hour: number, minute: number): MeshStandardMaterial {
+function dial(key: string, ground: string, ink: string, roman: boolean, hour: number, minute: number, hands = true): MeshStandardMaterial {
   const map = picture(`dial-${key}`, 256, 256, (ctx) => {
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, 256, 256);
@@ -36,7 +36,8 @@ function dial(key: string, ground: string, ink: string, roman: boolean, hour: nu
       ctx.lineTo(Math.sin(a) * 118, -Math.cos(a) * 118);
       ctx.stroke();
     }
-    for (const [turn, long, wide] of [[(hour + minute / 60) / 12, 54, 8], [minute / 60, 86, 5]] as const) {
+    // Once a clock's going, its hands are real ones.
+    for (const [turn, long, wide] of hands ? ([[(hour + minute / 60) / 12, 54, 8], [minute / 60, 86, 5]] as const) : []) {
       ctx.save();
       ctx.rotate(turn * Math.PI * 2);
       ctx.fillRect(-wide / 2, -long, wide, long + 12);
@@ -56,7 +57,7 @@ function face(parts: Parts, r: number, material: MeshStandardMaterial, at: XYZ):
   parts.add(disc, material, at, FACE);
 }
 
-function mantelClock(look: string): Group {
+function mantelClock(look: string, [going = 0]: State = []): Group {
   const slate = look === 'slate';
   const timber = slate ? shiny('#2c2d31', 0.35, 0, 0.4) : wood('mahogany');
   const parts = new Parts();
@@ -79,7 +80,7 @@ function mantelClock(look: string): Group {
   }
   const y = slate ? 0.085 : 0.104;
   parts.add(new TorusGeometry(0.0475, 0.0045, pieces(8, 4), pieces(40, 12)), brass(), [0, y, 0.0495]);
-  face(parts, 0.0468, dial(`mantel-${look}`, '#d9d0b6', '#2a231c', true, slate ? 2 : 9, slate ? 20 : 41), [0, y, 0.0487]);
+  face(parts, 0.0468, dial(`mantel-${look}-${going}`, '#d9d0b6', '#2a231c', true, slate ? 2 : 9, slate ? 20 : 41, !going), [0, y, 0.0487]);
   return lying(parts.build());
 }
 
@@ -712,7 +713,7 @@ function railway(): Group {
   return parts.build();
 }
 
-export const FIND_MODELS: Record<string, (look: string) => Group> = {
+export const FIND_MODELS: Record<string, (look: string, state?: State) => Group> = {
   mantelClock,
   alarmClock,
   stuffedFox,

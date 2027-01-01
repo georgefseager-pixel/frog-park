@@ -15,7 +15,7 @@ import {
   TorusGeometry,
 } from 'three';
 import { between, makeRng } from '../rng';
-import { dull, Parts, pieces, plate, shiny, tube, type XYZ } from './build';
+import { alight, dull, Parts, pieces, plate, shiny, type State, tube, type XYZ } from './build';
 import { once, paint, single, soft, speckle, type Ctx } from './paint';
 import { pad, plank, upholstery, wood } from './surfaces';
 
@@ -361,11 +361,14 @@ function plant(): Group {
   return lying(parts.solid([0.15, 0.15, 0.15], [0, 0.075, 0]).solid([0.17, 0.26, 0.17], [0, 0.28, 0]).build());
 }
 
-function tableLamp(look: string): Group {
+function tableLamp(look: string, [on = 0]: State = []): Group {
   const base = look === 'brass' ? shiny('#93783f', 0.32, 0.8, 0.8) : shiny('#4c6353', 0.25, 0, 0.6);
   const brass = shiny('#93783f', 0.32, 0.8, 0.8);
   const shade = upholstery(look === 'brass' ? '#b7a583' : '#cbbd99');
   shade.side = DoubleSide;
+  if (on) alight(shade, '#e08a34', 0.85);
+  const bulb = shiny('#d8d4c8', 0.2);
+  if (on) alight(bulb, '#ffdf9e', 2.4);
   const parts = new Parts();
   parts.turned(
     [
@@ -386,7 +389,7 @@ function tableLamp(look: string): Group {
   );
   parts.rod(0.006, 0.1, brass, [0, 0.23, 0], undefined, 10);
   parts.rod(0.0135, 0.04, dull('#d8d2c2', 0.5), [0, 0.262, 0], undefined, 14);
-  parts.ball([0.024, 0.032, 0.024], shiny('#d8d4c8', 0.2), [0, 0.305, 0], undefined, 14);
+  parts.ball([0.024, 0.032, 0.024], bulb, [0, 0.305, 0], undefined, 14);
   parts.add(new CylinderGeometry(0.076, 0.13, 0.165, pieces(40, 10), 1, true), shade, [0, 0.348, 0]);
   const trim = dull('#7d6a43');
   parts.add(new TorusGeometry(0.13, 0.0024, pieces(6, 4), pieces(44, 10)), trim, [0, 0.2655, 0], [Math.PI / 2, 0, 0]);
@@ -455,7 +458,7 @@ function globe(): Group {
   return lying(parts.solid([0.13, 0.08, 0.13], [0, 0.04, 0]).solid([0.19, 0.2, 0.19], middle).build());
 }
 
-function radio(look: string): Group {
+function radio(look: string, [on = 0]: State = []): Group {
   const shell = shiny(look === 'cream' ? '#c3b897' : '#7e3a2f', 0.45, 0, 0.45);
   const dark = shiny('#26221e', 0.6, 0, 0.3);
   const silver = shiny('#a39d8f', 0.35, 0.8, 0.8);
@@ -479,7 +482,7 @@ function radio(look: string): Group {
     ctx.fillStyle = '#a63c2c';
     ctx.fillRect(206, 12, 5, 136);
   });
-  parts.add(new PlaneGeometry(0.096, 0.04), new MeshStandardMaterial({ map: dial, roughness: 0.35 }), [0.062, 0.11, 0.0345]);
+  parts.add(new PlaneGeometry(0.096, 0.04), on ? alight(new MeshStandardMaterial({ map: dial, roughness: 0.35 }), '#c98a3a', 0.55) : new MeshStandardMaterial({ map: dial, roughness: 0.35 }), [0.062, 0.11, 0.0345]);
   for (const x of [0.034, 0.09]) parts.add(new CylinderGeometry(0.0145, 0.0155, 0.014, pieces(24, 8)), silver, [x, 0.052, 0.04], [Math.PI / 2, 0, 0]);
   parts.add(
     tube(
@@ -588,16 +591,10 @@ function record(look: string): Group {
   return parts.build();
 }
 
-function recordPlayer(): Group {
-  const board = wood('teak');
-  const deck = shiny('#34312d', 0.45, 0, 0.4);
-  const silver = shiny('#a8a294', 0.28, 0.85, 0.9);
-  const parts = new Parts();
-  plank(parts, [0.43, 0.085, 0.35], board, [0, 0.055, 0]);
-  for (const x of [-0.18, 0.18]) for (const z of [-0.14, 0.14]) parts.rod(0.014, 0.014, deck, [x, 0.007, z], undefined, 12);
-  parts.box([0.41, 0.004, 0.33], deck, [0, 0.0985, 0]);
-  parts.add(new CylinderGeometry(0.148, 0.148, 0.012, pieces(56, 12)), silver, [-0.045, 0.108, 0]);
-  const grooves = picture('grooves', 512, 512, (ctx) => {
+/** A record on the platter. `which` is its place among the sleeves, from 1. */
+function spinning(parts: Parts, which: number): void {
+  const sleeve = Object.values(SLEEVES)[which - 1] ?? SLEEVES.folk!;
+  const grooves = picture(`grooves-${which}`, 512, 512, (ctx) => {
     ctx.fillStyle = '#151517';
     ctx.fillRect(0, 0, 512, 512);
     for (let r = 88; r < 250; r += 2.4) {
@@ -607,20 +604,33 @@ function recordPlayer(): Group {
       ctx.arc(256, 256, r, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.fillStyle = '#9a4636';
+    ctx.fillStyle = sleeve.ground;
     ctx.beginPath();
     ctx.arc(256, 256, 80, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#e0d2ab';
+    ctx.fillStyle = sleeve.ink;
     ctx.font = 'bold 20px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('SIDE TWO', 256, 226);
+    ctx.fillText('SIDE TWO', 256, 226, 120);
   });
   const vinyl = shiny('#ffffff', 0.3, 0, 0.55);
   vinyl.map = grooves;
-  parts.add(new CylinderGeometry(0.145, 0.145, 0.0018, pieces(56, 12)), shiny('#151517', 0.3, 0, 0.5), [-0.045, 0.115, 0]);
-  parts.add(new PlaneGeometry(0.29, 0.29).scale(0.7071, 0.7071, 1), vinyl, [-0.045, 0.1162, 0], [-Math.PI / 2, 0, 0]);
+  parts.add(new CylinderGeometry(0.145, 0.145, 0.0018, pieces(56, 12)), shiny('#151517', 0.3, 0, 0.5), [-0.045, 0.1165, 0]);
+  parts.add(new PlaneGeometry(0.29, 0.29).scale(0.7071, 0.7071, 1), vinyl, [-0.045, 0.1177, 0], [-Math.PI / 2, 0, 0]);
+}
+
+function recordPlayer(_look: string, [, playing = 0]: State = []): Group {
+  const board = wood('teak');
+  const deck = shiny('#34312d', 0.45, 0, 0.4);
+  const silver = shiny('#a8a294', 0.28, 0.85, 0.9);
+  const parts = new Parts();
+  plank(parts, [0.43, 0.085, 0.35], board, [0, 0.055, 0]);
+  for (const x of [-0.18, 0.18]) for (const z of [-0.14, 0.14]) parts.rod(0.014, 0.014, deck, [x, 0.007, z], undefined, 12);
+  parts.box([0.41, 0.004, 0.33], deck, [0, 0.0985, 0]);
+  parts.add(new CylinderGeometry(0.148, 0.148, 0.012, pieces(56, 12)), silver, [-0.045, 0.108, 0]);
+  parts.add(new CylinderGeometry(0.142, 0.142, 0.002, pieces(56, 12)), dull('#26262a', 0.95), [-0.045, 0.1146, 0]);
   parts.rod(0.003, 0.012, silver, [-0.045, 0.121, 0], undefined, 8);
+  if (playing) spinning(parts, playing);
   parts.rod(0.018, 0.03, silver, [0.16, 0.113, -0.11], undefined, 20);
   parts.add(
     tube(
@@ -1164,7 +1174,7 @@ function stagHead(): Group {
   return lying(parts.build());
 }
 
-export const ORNAMENT_MODELS: Record<string, (look: string) => Group> = {
+export const ORNAMENT_MODELS: Record<string, (look: string, state?: State) => Group> = {
   mug,
   book,
   gnome,
