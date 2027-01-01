@@ -102,6 +102,11 @@ export const ZOMBIES = {
   recover: 1.3,
   /** Shoving and swinging: how far you reach, how wide in radians either side, and how long between. */
   shoveReach: 1.5,
+  /** The button to do it shows with one that's on to you this close, or any at all this close in front. */
+  menace: 2.6,
+  fightable: 1.9,
+  /** With one coming this close, the button for your hands says Drop. */
+  closing: 6,
   swingReach: 1.65,
   side: 0.85,
   shoveEvery: 0.75,
@@ -255,6 +260,12 @@ export const PLACING = {
 export const WORK = {
   /** Undoing something wired to the wall. */
   disconnect: 4,
+  /** Getting through a locked door, with your shoulder or with a crowbar. */
+  forceByHand: 7,
+  forceWithCrowbar: 3.2,
+  /** How often each can be heard while you're at it. */
+  heave: 1.35,
+  turn: 0.9,
   /** Taking furniture apart, and putting it back together, for each box it makes. */
   apart: 1.6,
   together: 2,
@@ -287,6 +298,8 @@ export const LIGHT = {
   fadeSeconds: 0.35,
   ambient: 1.3,
   ambientOutside: 2.3,
+  /** The least light there is to search a drawer by, as a share of daylight. */
+  closeInDark: 0.55,
 } as const;
 
 /**
@@ -332,6 +345,16 @@ export const STOW = {
   closeSeconds: 0.5,
   /** How close you have to be to the van to use it. */
   reach: 2.6,
+} as const;
+
+/** When it's over: falling, and then one slow look round each room at home. Seconds. */
+export const LAST = {
+  fall: 2.1,
+  look: 9.5,
+  /** How far round it turns, in radians, and the hour it always is. */
+  turn: 0.95,
+  hour: 18.3,
+  dark: 1.4,
 } as const;
 
 /** Cutting from one place to the other, in seconds each way. */

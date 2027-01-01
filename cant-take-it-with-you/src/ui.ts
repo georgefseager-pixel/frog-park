@@ -11,19 +11,22 @@ export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part'>): strin
   return detail ? `${name} (${detail})` : name;
 }
 
-export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close';
+export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close' | 'use';
 
 export type Shown = {
   /** Beside the buttons: what they would act on. */
   readonly label?: string | null;
   readonly main?: string | null;
-  /** The main button is bigger while your hands are full. */
+  /** The main button is bigger while your hands are full, and red when something's after you. */
   readonly big?: boolean;
+  readonly urgent?: boolean;
   readonly other?: string | null;
   readonly turn?: boolean;
   readonly tip?: string | null;
   readonly bag?: string | null;
   readonly close?: string | null;
+  /** Eating or drinking something while you're searching. */
+  readonly use?: string | null;
   /** Along the top, while searching. */
   readonly words?: string | null;
 };
@@ -36,6 +39,7 @@ export class Buttons {
   readonly #tip = find('#tip');
   readonly #bag = find('#bag');
   readonly #close = find('#close');
+  readonly #use = find('#use');
   readonly #words = find('#words');
   readonly #zone = find('#zone');
   #now = '';
@@ -47,6 +51,7 @@ export class Buttons {
     wire(this.#tip, 'tip');
     wire(this.#bag, 'bag');
     wire(this.#close, 'close');
+    wire(this.#use, 'use');
 
     // A tap turns it a step. Dragging sideways on the button turns it as far as you like.
     const turn = this.#turn;
@@ -86,9 +91,11 @@ export class Buttons {
     set(this.#tip, shown.tip);
     set(this.#bag, shown.bag);
     set(this.#close, shown.close);
+    set(this.#use, shown.use);
     set(this.#words, shown.words);
     this.#turn.hidden = !shown.turn;
     this.#main.classList.toggle('big', !!shown.big);
+    this.#main.classList.toggle('urgent', !!shown.urgent);
   }
 
   /** How far along a job is, from 0 to 1, or null when there isn't one. */

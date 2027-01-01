@@ -769,6 +769,21 @@ export class Rummage {
     this.hooks.takenOut();
   }
 
+  /** Something in here is about to be used up. Takes it out of the heap or the backpack, and stops drawing it. */
+  lose(id: string): void {
+    this.finish();
+    const look = this.#looks.get(id);
+    if (!look) return;
+    const { location } = this.store.get(id);
+    if (location.place === 'container') {
+      this.#pileIn(location.container).remove(look.body);
+      this.#noteHeap(location.container);
+    }
+    if (this.#held === id) this.#held = null;
+    this.#forget(id);
+    this.#unsettled = true;
+  }
+
   /** Stops drawing something that isn't here any more. */
   #forget(id: string): void {
     const look = this.#looks.get(id);

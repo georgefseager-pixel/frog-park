@@ -232,6 +232,7 @@ export function furnishStreet(world: World, rng: Rng): void {
   keep(box2, 0, 'spanner');
   const box3 = stand('cardboardBox', 0, spare, 'left', 6.55, { turn: -7, out: 0.08 });
   fill(box3, ['linen']);
+  on(box3, 'cricketBat', 0, 0, 0, 78);
   put('mattress', 0, 3.75, 6.35, 91);
   put('cone', 0, 5.2, 7.55, 10);
   hang('roadSign', 0, spare, 'front', 3.35, 1.5);

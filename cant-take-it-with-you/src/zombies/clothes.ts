@@ -239,7 +239,22 @@ export const PEOPLE: readonly Person[] = [
       collar(ctx, '#d6cfbb', 60, 34);
     },
   },
+  // You. Only your arms are ever seen.
+  {
+    hair: '#3a2c22', skin: '#c99f83', length: 0.3, line: 0.7, parting: 0, hem: 0.84, tall: 1, wide: 1, legs: '#45423f', shoes: '#39302a', sole: '#1d1917', brow: '#33281f', stubble: 0, lips: '#a06a5c',
+    sleeves: (ctx) => {
+      fill(ctx, '#4f5b50', 0, 0, 500, 240);
+      for (let i = 0; i < 500; i += 5) fill(ctx, 'rgba(20,16,10,0.08)', i, 0, 2, 240);
+      for (let i = 0; i < 240; i += 5) fill(ctx, 'rgba(255,246,226,0.03)', 0, i, 500, 2);
+      fill(ctx, '#434e44', 0, 204, 500, 36);
+      line(ctx, 'rgba(12,10,8,0.5)', 2.5, [[0, 205], [500, 205]]);
+      dot(ctx, '#8a8472', 250, 221, 7);
+    },
+    torso: (ctx) => fill(ctx, '#4f5b50'),
+  },
 ];
+/** Which of them is you. Everyone before this is one of the neighbours. */
+export const YOU = PEOPLE.length - 1;
 
 function posies(ctx: Ctx, rng: Rng, x: number, y: number, w: number, h: number, count: number): void {
   for (let i = 0; i < count; i++) {

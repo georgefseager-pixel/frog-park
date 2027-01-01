@@ -314,19 +314,19 @@ function cricketBat(): Group {
   });
   const grip = dull('#2c2b2e', 0.8);
   const parts = new Parts();
-  // Flat on its face, with the spine down the back.
-  const half = 0.17;
-  const outline: [number, number][] = [[-0.03, -half], [0.03, -half], [0.042, -half + 0.03], [0.042, half - 0.02], [0.03, half], [-0.03, half], [-0.042, half - 0.02], [-0.042, -half + 0.03]];
+  // Flat on its face, with the spine along the top.
+  const half = 0.142;
+  const outline: [number, number][] = [[-0.027, -half], [0.027, -half], [0.038, -half + 0.026], [0.038, half - 0.018], [0.027, half], [-0.027, half], [-0.038, half - 0.018], [-0.038, -half + 0.026]];
   const body = slab(outline, 0.018, 0.002);
   const at = body.getAttribute('position');
   const uv = body.getAttribute('uv');
-  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / 0.084 + 0.5, 0.5 - at.getZ(i) / (half * 2));
-  parts.add(body, blade, [0, 0.016, 0.095]);
+  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / 0.076 + 0.5, 0.5 - at.getZ(i) / (half * 2));
+  parts.add(body, blade, [0, 0, 0.076]);
   const spine = new CylinderGeometry(0.02, 0.026, half * 1.8, 3, 1);
-  parts.add(spine, dull('#b8935f', 0.7), [0, 0.0135, 0.1], [Math.PI / 2, Math.PI / 6, 0]);
-  parts.rod(0.0125, 0.17, grip, [0, 0.024, -0.155], [Math.PI / 2, 0, 0], 12);
-  for (let i = 0; i < 7; i++) parts.rod(0.0134, 0.004, grip, [0, 0.024, -0.225 + i * 0.022], [Math.PI / 2, 0, 0], 12);
-  parts.ball([0.0145, 0.0145, 0.006], grip, [0, 0.024, -0.241], undefined, 12);
+  parts.add(spine, dull('#b8935f', 0.7), [0, 0.0205, 0.08], [-Math.PI / 2, Math.PI / 6, 0]);
+  parts.rod(0.0125, 0.145, grip, [0, 0.0155, -0.135], [Math.PI / 2, 0, 0], 12);
+  for (let i = 0; i < 6; i++) parts.rod(0.0134, 0.004, grip, [0, 0.0155, -0.195 + i * 0.022], [Math.PI / 2, 0, 0], 12);
+  parts.ball([0.0145, 0.0145, 0.006], grip, [0, 0.0155, -0.208], undefined, 12);
   return parts.build();
 }
 

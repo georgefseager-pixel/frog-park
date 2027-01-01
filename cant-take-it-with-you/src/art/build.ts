@@ -37,8 +37,26 @@ export function prepareReflections(renderer: WebGLRenderer): void {
 export const dull = (color: string, roughness = 0.85, map: Texture | null = null) =>
   new MeshStandardMaterial({ color, roughness, map });
 
-export const shiny = (color: string, roughness = 0.3, metalness = 0, strength = 0.7) =>
-  new MeshStandardMaterial({ color, roughness, metalness, envMap: reflections, envMapIntensity: strength });
+/** Everything with a shine on it, and how much, so that it can be dimmed as it gets dark. */
+const shining = new Set<WeakRef<MeshStandardMaterial>>();
+let shine = 1;
+export function shiny(color: string, roughness = 0.3, metalness = 0, strength = 0.7): MeshStandardMaterial {
+  const material = new MeshStandardMaterial({ color, roughness, metalness, envMap: reflections, envMapIntensity: strength * shine });
+  material.userData.shine = strength;
+  shining.add(new WeakRef(material));
+  return material;
+}
+
+/** How much light there is to be reflected, as a share of daylight. */
+export function setShine(share: number): void {
+  if (Math.abs(share - shine) < 0.01) return;
+  shine = share;
+  for (const ref of shining) {
+    const material = ref.deref();
+    if (material) material.envMapIntensity = (material.userData.shine as number) * share;
+    else shining.delete(ref);
+  }
+}
 
 let quality = 1;
 /** Builds a rougher version of a model, for seeing from across a room. */

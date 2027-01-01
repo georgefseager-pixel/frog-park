@@ -5,8 +5,10 @@ import { PLANS } from './house/plan';
 import { Journey } from './journey';
 import { forget, homeFromText, Keeper, readHome, type Home, type Shelf } from './save';
 import { buildHouse } from './scene/house';
+import { paintedLight } from './scene/yard';
+import { Sound } from './sound';
 import { makeStats } from './stats';
-import { CUT_SECONDS, HAZE, RENDER } from './tuning';
+import { CUT_SECONDS, HAZE, LAST, RENDER } from './tuning';
 import testHome from './world/test-home.json?url';
 import { watchForUpdates } from './update';
 
@@ -76,9 +78,10 @@ async function start() {
   prepareReflections(renderer);
 
   const scene = new Scene();
-  const background = new Color(HAZE.colour);
+  const haze = new Color(HAZE.colour);
+  const background = haze.clone();
   scene.background = background;
-  scene.fog = new Fog(HAZE.colour, HAZE.near, HAZE.far);
+  const fog = (scene.fog = new Fog(HAZE.colour, HAZE.near, HAZE.far));
   /** What's past the walls, when you're looking down over the tops of them. */
   const dark = new Color('#14110e');
   const front = new Group();
@@ -89,15 +92,43 @@ async function start() {
   const journey = home ? Journey.from(home) : Journey.begin(seed);
   if (query.has('street') && !home) journey.leave(journey.arrive(rapier));
 
+  const sound = new Sound();
+  let painted: (tint: Color) => void = () => {};
+
   /** Puts up the place you're in, with you in it. */
   const arrive = (): Game => {
     const world = journey.arrive(rapier);
     const house = buildHouse(PLANS[journey.site]);
-    const here = new Game(canvas, camera, scene, front, house, world, journey, {
-      changed: () => keeper?.touch(),
-      walked: () => keeper?.touchPerson(),
-      drive,
-    });
+    painted = paintedLight(house.root);
+    const here = new Game(
+      canvas,
+      camera,
+      scene,
+      front,
+      house,
+      world,
+      journey,
+      {
+        changed: () => keeper?.touch(),
+        walked: () => keeper?.touchPerson(),
+        saveNow: () => keeper?.now(),
+        drive,
+        sleep: () =>
+          cutTo(() => {
+            game.wake();
+            keeper?.write();
+            return `Day ${journey.life.day}`;
+          }),
+        died: () => {
+          // At once, so that closing the game now changes nothing.
+          keeper?.stop();
+          if (shelf) forget(shelf);
+        },
+        gone: () => void lastLook(),
+        calm: query.has('calm'),
+      },
+      sound,
+    );
     // Get every shader ready now, so opening the first drawer doesn't stutter.
     here.view.update(camera, canvas.clientHeight || 1);
     const drawings = here.rummage.drawings(journey.oneOfEach());
@@ -108,12 +139,33 @@ async function start() {
   };
 
   const cut = document.querySelector<HTMLElement>('#cut')!;
+  const wait = (seconds: number) => new Promise<void>((done) => setTimeout(done, seconds * 1000));
+  /** Long enough for a picture to have been drawn. */
+  const drawn = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
   let cutting = false;
+  /** Nothing happens while it goes dark: you're in the van by then, or in bed. */
+  let still = false;
+  /** Goes dark, changes everything, and comes back. It can say something while it's dark. */
+  const cutTo = (change: () => string | void) => {
+    if (cutting) return;
+    cutting = still = true;
+    cut.classList.add('shut');
+    void (async () => {
+      await wait(CUT_SECONDS);
+      const words = change();
+      still = false;
+      const said = cut.querySelector('p')!;
+      said.textContent = words ?? '';
+      await drawn();
+      if (words) await wait(1.5);
+      cut.classList.remove('shut');
+      cutting = false;
+    })();
+  };
   const drive = () => {
     if (cutting) return;
-    cutting = true;
-    cut.classList.add('shut');
-    setTimeout(() => {
+    sound.van();
+    cutTo(() => {
       // All in one go, so there's never a moment when half of it could be saved.
       game.interrupt();
       const { world } = game;
@@ -122,17 +174,51 @@ async function start() {
       game = arrive();
       resize();
       keeper?.write();
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          cut.classList.remove('shut');
-          cutting = false;
-        }),
-      );
-    }, CUT_SECONDS * 1000);
+    });
+  };
+
+  /** One slow, silent look round, and then it's over. By now there's nothing left to save. */
+  const lastLook = async () => {
+    cutting = true;
+    document.body.classList.add('over');
+    cut.classList.add('shut');
+    await wait(LAST.dark);
+    sound.hush(true);
+    if (journey.site === 'street') {
+      game.interrupt();
+      journey.leave(game.world);
+      game.free();
+      game = arrive();
+      resize();
+    }
+    const views = game.lookBack();
+    for (let i = 0; i < views; i++) {
+      game.lookFrom(i);
+      await drawn();
+      await wait(0.5);
+      cut.classList.remove('shut');
+      await wait(LAST.look);
+      cut.classList.add('shut');
+      await wait(LAST.dark);
+    }
+    const title = document.querySelector<HTMLElement>('#title')!;
+    title.hidden = false;
+    renderer.setAnimationLoop(null);
+    await wait(4);
+    title.addEventListener('click', () => location.reload(), { once: true });
   };
 
   const keeper: Keeper | null =
-    shelf && new Keeper(shelf, { main: () => journey.save(game.world, game.person), shapes: journey.shapes, heaps: journey.heaps }, home);
+    shelf && new Keeper(
+      shelf,
+      {
+        main: () => journey.save(game.world, game.person, game.zombies),
+        lately: () => journey.lately(game.person, game.zombies),
+        shapes: journey.shapes,
+        heaps: journey.heaps,
+      },
+      home,
+    );
   let game = arrive();
   if (keeper) {
     keeper.onTrouble = (trouble) => {
@@ -147,6 +233,35 @@ async function start() {
     document.addEventListener('visibilitychange', () => document.hidden && leaving());
     window.addEventListener('pagehide', leaving);
   }
+
+  // Nothing moves while you're away, and with anyone about you say when it starts again.
+  const cover = document.querySelector<HTMLElement>('#pause')!;
+  let paused = false;
+  const over = () => document.body.classList.contains('over');
+  const alone = () => journey.site === 'home' && !game.zombies.length;
+  const pause = () => {
+    if (paused || over()) return;
+    sound.hush(true);
+    if (alone()) return;
+    paused = true;
+    cover.hidden = false;
+  };
+  const carryOn = () => {
+    paused = false;
+    cover.hidden = true;
+    sound.hush(false);
+  };
+  const listen = () => {
+    if (!paused && !over()) sound.hush(false);
+  };
+  cover.addEventListener('click', carryOn);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+    else listen();
+  });
+  window.addEventListener('blur', pause);
+  for (const heard of ['focus', 'pointerdown', 'pointerup', 'click'] as const) window.addEventListener(heard, listen, { capture: true });
+  if (home && !alone()) pause();
 
   let scale = 1;
   const resize = () => {
@@ -182,10 +297,16 @@ async function start() {
     pace(now - last);
     last = now;
     renderer.info.reset();
-    game.step(dt);
-    keeper?.step(dt);
+    if (!paused && !still) {
+      game.step(dt);
+      keeper?.step(dt);
+    }
     const { house, view } = game;
-    house.update(now / 1000);
+    const { sky } = game.light;
+    house.update(now / 1000, sky.dust);
+    painted(sky.tint);
+    background.copy(haze).multiply(sky.tint);
+    fog.color.copy(background);
     if (game.lookingDown) scene.background = dark;
     renderer.render(scene, camera);
     game.drawOnTop(() => {

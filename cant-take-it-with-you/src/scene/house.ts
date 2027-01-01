@@ -544,7 +544,7 @@ function bareBulb(x: number, z: number, plastic: Material): Group {
 }
 
 /** Dust hanging in the sun, drifting. Only the motes inside the beams are worth drawing. */
-function dust(plan: Plan): { points: Points; drift: (seconds: number) => void } {
+function dust(plan: Plan): { points: Points; drift: (seconds: number, share: number) => void } {
   const rng = makeRng(97);
   const home = plan.rooms.flatMap((room) => {
     const window = room.openings.front?.find(({ kind }) => kind === 'window');
@@ -557,19 +557,19 @@ function dust(plan: Plan): { points: Points; drift: (seconds: number) => void } 
   }).filter(({ at }) => at.y > 0.05);
   const position = new BufferAttribute(new Float32Array(home.length * 3), 3);
   const geometry = new BufferGeometry().setAttribute('position', position);
-  const points = new Points(
-    geometry,
-    new PointsMaterial({ color: '#ffe9c4', size: 0.004, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }),
-  );
+  const specks = new PointsMaterial({ color: '#ffe9c4', size: 0.004, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false });
+  const points = new Points(geometry, specks);
   points.frustumCulled = false;
-  const drift = (seconds: number) => {
+  const drift = (seconds: number, share: number) => {
+    specks.opacity = 0.5 * share;
+    points.visible = share > 0.02;
     home.forEach(({ at, phase, pace }, i) => {
       const t = seconds * pace + phase;
       position.setXYZ(i, at.x + Math.sin(t) * 0.09, at.y + Math.sin(t * 0.7 + 2) * 0.07, at.z + Math.cos(t * 0.8) * 0.09);
     });
     position.needsUpdate = true;
   };
-  drift(0);
+  drift(0, 1);
   return { points, drift };
 }
 
@@ -586,7 +586,8 @@ export type House = {
   readonly backdrops: Group;
   readonly dome: Mesh;
   readonly van: Van;
-  update(seconds: number): void;
+  /** `sun` is how strong the sun is, as a share of noon. */
+  update(seconds: number, sun: number): void;
 };
 
 const built = new Map<Plan, House>();

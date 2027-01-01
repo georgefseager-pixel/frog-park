@@ -309,6 +309,8 @@ describe('doors', () => {
 
   it('they find the way to every room from the street', () => {
     const { world } = street();
+    for (const i of world.doors.locked) world.doors.force(i, { x: 0, ...OUT });
+    for (let i = 0; i < 60; i++) world.doors.step(1 / 60, { x: 0, ...OUT }, { x: 0, z: 0 });
     const { horde: h } = horde(world);
     for (const { x0, x1, z0, z1, name } of world.plan.rooms) {
       expect(h.walkingDistance({ x: world.plan.gate, z: OUT.z }, { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }), name).toBeLessThan(25);

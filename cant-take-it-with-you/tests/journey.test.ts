@@ -62,7 +62,7 @@ class Box implements Shelf {
 }
 const person: Person = { x: 0.7, z: 1.2, yaw: 0.4, pitch: -0.1 };
 const write = (journey: Journey, world: World, shelf: Shelf, at = person) =>
-  new Keeper(shelf, { main: () => journey.save(world, at), shapes: journey.shapes, heaps: journey.heaps }).write();
+  new Keeper(shelf, { main: () => journey.save(world, at), lately: () => journey.lately(at, []), shapes: journey.shapes, heaps: journey.heaps }).write();
 
 describe('home on the first day', () => {
   it('is empty but for a mattress and the kitchen', () => {
@@ -120,6 +120,8 @@ describe('the other house', () => {
   it('has a way to walk to every room and up to everything that opens', () => {
     const { journey, world } = setOut();
     const { plan } = world;
+    // Somebody has to get through the locked ones first.
+    for (const i of world.doors.locked) world.doors.force(i, { x: plan.doors[i]!.x, z: plan.doors[i]!.z - 1 });
     // Open every door by walking at it, from outside or the hall, as you'd have to.
     for (const { x, z, along, into } of plan.doors) {
       const [dx, dz] = along === 'x' ? [0, into] : [into, 0];
@@ -384,7 +386,7 @@ describe('saving a trip', () => {
     // And then home, which leaves nothing of the street in storage.
     again.leave(back);
     const home = again.arrive(RAPIER);
-    const keeper = new Keeper(shelf, { main: () => again.save(home, person), shapes: again.shapes, heaps: again.heaps }, readHome(shelf));
+    const keeper = new Keeper(shelf, { main: () => again.save(home, person), lately: () => again.lately(person, []), shapes: again.shapes, heaps: again.heaps }, readHome(shelf));
     keeper.write();
     const names = [...shelf.things.keys()];
     expect(names.filter((name) => name.includes('/shape/')).every((name) => again.store.has(name.split('/').pop()!))).toBe(true);
@@ -399,7 +401,7 @@ describe('saving a trip', () => {
     const world = journey.arrive(RAPIER);
     const shelf = new Box();
     const at = { x: 1, z: 1, yaw: 0, pitch: 0 };
-    const keeper = new Keeper(shelf, { main: () => journey.save(world, at), shapes: journey.shapes, heaps: journey.heaps });
+    const keeper = new Keeper(shelf, { main: () => journey.save(world, at), lately: () => journey.lately(at, []), shapes: journey.shapes, heaps: journey.heaps });
     keeper.write();
     const main = shelf.getItem('cant-take-it-with-you/save');
     at.x = 1.8;

@@ -119,8 +119,8 @@ export class Horde {
 
   // Noise -------------------------------------------------------------------------------
 
-  /** Something made a noise that carries this far. */
-  noise(at: Spot, metres: number): void {
+  /** Something made a noise that carries this far. `share` is how much it counts towards bringing another one, for noises that go on. */
+  noise(at: Spot, metres: number, share = 1): void {
     for (const zombie of this.zombies) {
       const away = awayFrom(zombie, at);
       if (away > metres) continue;
@@ -132,7 +132,7 @@ export class Horde {
     // Only what gets as far as the street is heard out there.
     const reach = metres - Math.max(0, at.z - this.plan.outer.z0);
     if (reach <= 0) return;
-    this.#drawn += (reach / 30) * (this.site === 'home' ? 0.3 : 0.45);
+    this.#drawn += (reach / 30) * (this.site === 'home' ? 0.3 : 0.45) * share;
     if (this.#drawn >= 1) {
       this.#drawn = 0;
       this.stray(at);

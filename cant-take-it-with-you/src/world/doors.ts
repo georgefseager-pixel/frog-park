@@ -30,6 +30,8 @@ export class Doors {
   readonly #states: State[];
   /** Told when a door has finished moving, or started. */
   onMoved: () => void = () => {};
+  /** Told when one starts to swing, and whether that was your doing. */
+  onSwing: (index: number, yours: boolean) => void = () => {};
   #outlines: Block[] | null = null;
 
   constructor(
@@ -67,7 +69,7 @@ export class Doors {
     const state = this.#states[index]!;
     state.locked = false;
     const [to] = this.#opening(state, at);
-    if (to !== 0) this.#swing(state, to);
+    if (to !== 0) this.#swing(state, to, true);
     return to !== 0;
   }
 
@@ -81,7 +83,7 @@ export class Doors {
     const { angle: far } = this.#limit(plan, way);
     this.#put(state);
     if (far < DOORS.least) return false;
-    this.#swing(state, way * far);
+    this.#swing(state, way * far, false);
     return true;
   }
 
@@ -106,7 +108,7 @@ export class Doors {
   /** Pulls an open door to. */
   shut(index: number): boolean {
     if (!this.canShut(index)) return false;
-    this.#swing(this.#states[index]!, 0);
+    this.#swing(this.#states[index]!, 0, true);
     return true;
   }
 
@@ -160,14 +162,15 @@ export class Doors {
         blocker = what;
         continue;
       }
-      this.#swing(state, to);
+      this.#swing(state, to, true);
       moved = true;
     }
     return { moved, blocker };
   }
 
-  #swing(state: State, to: number): void {
+  #swing(state: State, to: number, yours: boolean): void {
     state.goal = to;
+    this.onSwing(this.#states.indexOf(state), yours);
     this.solids.prop(state.name, null);
     this.#outlines = null;
     this.onMoved();

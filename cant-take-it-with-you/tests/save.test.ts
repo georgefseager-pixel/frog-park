@@ -34,6 +34,7 @@ const person = { x: 0.31, z: 1.7, yaw: 0.6123, pitch: -0.2 };
 function keep(world: World, shelf: Shelf) {
   return new Keeper(shelf, {
     main: () => ({ seed: 7, person, store: world.store.save(), falling: world.falling() }),
+    lately: () => ({ person }),
     shapes: world.shapes,
     heaps: new Map(),
   });

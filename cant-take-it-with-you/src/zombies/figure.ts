@@ -19,11 +19,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { between, makeRng, type Rng } from '../rng';
 import { contactShadow } from '../scene/textures';
 import { ZOMBIES } from '../tuning';
-import { clothesFor, FACE, PARTS, PEOPLE, SHEET, TORSO, type PartName, type Person } from './clothes';
+import { clothesFor, FACE, PARTS, PEOPLE, SHEET, TORSO, YOU, type PartName, type Person } from './clothes';
 import type { Mood } from './mind';
 
-const BONES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'] as const;
-type BoneName = (typeof BONES)[number];
+export const BONES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'] as const;
+export type BoneName = (typeof BONES)[number];
 type At = readonly [x: number, y: number, z: number];
 
 /** Where each bone starts, standing straight with its arms by its sides. */
@@ -196,6 +196,71 @@ const bump = (x: number, y: number, cx: number, cy: number, wide: number, tall: 
 const HEAD_SIZE = 1.07;
 const HEAD: At = [0, 1.62, 0.008];
 
+/** What a closed right hand is closed round: where the middle of it goes, and how thick it is. */
+export const GRASP = { x: -0.2105, y: 0.806, z: 0.022, radius: 0.0135 } as const;
+
+/** Arms that come off the shoulder, with the cuffs pushed about, and hands. The right one can be closed round something. */
+function addArms(skin: Skin, wide: number, fist = false): void {
+  for (const side of [1, -1]) {
+    const [arm, fore, hand] = side > 0 ? (['armL', 'foreL', 'handL'] as const) : (['armR', 'foreR', 'handR'] as const);
+    const out = 0.4 + wide * 0.6;
+    const sleeve: Ring[] = [
+      { at: [side * 0.075, 1.385, -0.014], x: 0.05, z: 0.082, tilt: side * 1.35, bones: [['chest', 1]] },
+      { at: [side * 0.128 * out, 1.384, -0.014], x: 0.053, z: 0.078, tilt: side * 1.1, bones: mix('chest', arm, 0.3) },
+      { at: [side * 0.17 * out, 1.362, -0.014], x: 0.053, z: 0.072, tilt: side * 0.72, bones: mix('chest', arm, 0.68) },
+      { at: [side * 0.193 * out, 1.315, -0.015], x: 0.052, z: 0.066, tilt: side * 0.34, bones: [[arm, 1]] },
+      { at: [side * 0.206 * out, 1.24, -0.018], x: 0.05, z: 0.058, tilt: side * 0.12, bones: [[arm, 1]] },
+      { at: [side * 0.217 * out, 1.165, -0.021], x: 0.048, z: 0.053, bones: mix(arm, fore, 0.25) },
+      { at: [side * 0.221, 1.125, -0.022], x: 0.047, z: 0.052, bones: mix(arm, fore, 0.5) },
+      { at: [side * 0.226, 1.08, -0.019], x: 0.045, z: 0.05, bones: mix(arm, fore, 0.78) },
+      { at: [side * 0.235, 1.0, -0.008], x: 0.043, z: 0.047, bones: [[fore, 1]] },
+      { at: [side * 0.241, 0.93, 0.0], x: 0.041, z: 0.044, bones: [[fore, 1]] },
+      { at: [side * 0.243, 0.905, 0.003], x: 0.042, z: 0.045, bones: mix(fore, hand, 0.1) },
+    ];
+    skin.loft(sleeve, 14, ([, y], across) => ['sleeve', across, (1.42 - y) / 0.52]);
+    const skinAt = ([, y, z]: At, across: number): Place => ['skin', across, clamp((1 - y) * 2.2 + z, 0, 1)];
+    const palm: Ring[] = [
+      { at: [side * 0.241, 0.94, 0.002], x: 0.025, z: 0.029, bones: mix(fore, hand, 0.2) },
+      { at: [side * 0.243, 0.885, 0.01], x: 0.021, z: 0.029, bones: mix(fore, hand, 0.6) },
+      { at: [side * 0.243, 0.85, 0.016], x: 0.019, z: 0.041, bones: [[hand, 1]] },
+      { at: [side * 0.241, 0.805, 0.022], x: 0.018, z: 0.043, bones: [[hand, 1]] },
+      { at: [side * 0.238, 0.788, 0.024], x: 0.014, z: 0.039, bones: [[hand, 1]] },
+    ];
+    skin.loft(palm, 10, skinAt, ([, y]) => (y > 0.88 ? 0.6 : 0.95));
+    if (fist && side < 0) {
+      const round = (thick: number, a: number, z: number, from: number): Ring => {
+        const r = GRASP.radius + thick * 0.9;
+        return { at: [GRASP.x + side * r * Math.cos(a), GRASP.y - r * Math.sin(a), z], x: thick, z: thick * 1.04, tilt: -side * (a + from), bones: [[hand, 1]] };
+      };
+      for (let f = 0; f < 4; f++) {
+        skin.loft([-0.5, 0.25, 0.85, 1.45, 2.05, 2.7, 3.3, 3.8].map((a, i) => round(0.0108 - i * 0.0004, a, 0.052 - f * 0.0198, 0)), 7, skinAt, () => 0.9 - f * 0.03);
+      }
+      // The thumb comes round the other way, over the fingers.
+      const thumb: [At, number][] = [[[side * 0.24, 0.872, 0.04], 0.5], [[side * 0.225, 0.848, 0.05], 0.9], [[side * 0.203, 0.834, 0.053], 1.35], [[side * 0.184, 0.823, 0.05], 1.15], [[side * 0.176, 0.806, 0.046], 0.5]];
+      skin.loft(thumb.map(([at, lean], i) => ({ at, x: 0.0125 - i * 0.0008, z: 0.0125 - i * 0.0008, tilt: -side * lean, bones: [[hand, 1]] as [BoneName, number][] })), 7, skinAt, () => 0.88);
+      continue;
+    }
+    for (let f = 0; f < 4; f++) {
+      const z = 0.052 - f * 0.0195;
+      const reach = [0.066, 0.078, 0.074, 0.057][f]!;
+      const curl = 0.016 + f * 0.005;
+      const at = (t: number): At => [side * (0.238 - curl * t * t * 1.6), 0.797 - reach * t * (1 - t * 0.12), z + 0.004 * t];
+      skin.loft(
+        [0, 0.4, 0.75, 1].map((t) => ({ at: at(t), x: 0.0104 - t * 0.0026, z: 0.0104 - t * 0.0028, bones: [[hand, 1]] as [BoneName, number][] })),
+        6,
+        skinAt,
+        ([, y]) => 0.95 - (0.8 - y) * 3.4,
+      );
+    }
+    skin.loft(
+      [0, 0.5, 1].map((t) => ({ at: [side * (0.236 - t * 0.012), 0.86 - t * 0.062, 0.046 + t * 0.03] as At, x: 0.012 - t * 0.003, z: 0.0125 - t * 0.003, bones: [[hand, 1]] as [BoneName, number][] })),
+      6,
+      skinAt,
+      () => 0.85,
+    );
+  }
+}
+
 function bodyOf(look: Person, rng: Rng): BufferGeometry {
   const skin = new Skin();
   const { wide } = look;
@@ -250,52 +315,7 @@ function bodyOf(look: Person, rng: Rng): BufferGeometry {
   ];
   skin.loft(torso, 24, ([, y], across) => ['torso', across, (TORSO.high - y) / (TORSO.high - TORSO.low)], ([, y]) => (y < look.hem + 0.01 ? 0.55 : 1));
 
-  // Arms that come off the shoulder, with the cuffs pushed about, and hands that don't do much.
-  for (const side of [1, -1]) {
-    const [arm, fore, hand] = side > 0 ? (['armL', 'foreL', 'handL'] as const) : (['armR', 'foreR', 'handR'] as const);
-    const out = 0.4 + wide * 0.6;
-    const sleeve: Ring[] = [
-      { at: [side * 0.075, 1.385, -0.014], x: 0.05, z: 0.082, tilt: side * 1.35, bones: [['chest', 1]] },
-      { at: [side * 0.128 * out, 1.384, -0.014], x: 0.053, z: 0.078, tilt: side * 1.1, bones: mix('chest', arm, 0.3) },
-      { at: [side * 0.17 * out, 1.362, -0.014], x: 0.053, z: 0.072, tilt: side * 0.72, bones: mix('chest', arm, 0.68) },
-      { at: [side * 0.193 * out, 1.315, -0.015], x: 0.052, z: 0.066, tilt: side * 0.34, bones: [[arm, 1]] },
-      { at: [side * 0.206 * out, 1.24, -0.018], x: 0.05, z: 0.058, tilt: side * 0.12, bones: [[arm, 1]] },
-      { at: [side * 0.217 * out, 1.165, -0.021], x: 0.048, z: 0.053, bones: mix(arm, fore, 0.25) },
-      { at: [side * 0.221, 1.125, -0.022], x: 0.047, z: 0.052, bones: mix(arm, fore, 0.5) },
-      { at: [side * 0.226, 1.08, -0.019], x: 0.045, z: 0.05, bones: mix(arm, fore, 0.78) },
-      { at: [side * 0.235, 1.0, -0.008], x: 0.043, z: 0.047, bones: [[fore, 1]] },
-      { at: [side * 0.241, 0.93, 0.0], x: 0.041, z: 0.044, bones: [[fore, 1]] },
-      { at: [side * 0.243, 0.905, 0.003], x: 0.042, z: 0.045, bones: mix(fore, hand, 0.1) },
-    ];
-    skin.loft(sleeve, 14, ([, y], across) => ['sleeve', across, (1.42 - y) / 0.52]);
-    const skinAt = ([, y, z]: At, across: number): Place => ['skin', across, clamp((1 - y) * 2.2 + z, 0, 1)];
-    const palm: Ring[] = [
-      { at: [side * 0.241, 0.94, 0.002], x: 0.025, z: 0.029, bones: mix(fore, hand, 0.2) },
-      { at: [side * 0.243, 0.885, 0.01], x: 0.021, z: 0.029, bones: mix(fore, hand, 0.6) },
-      { at: [side * 0.243, 0.85, 0.016], x: 0.019, z: 0.041, bones: [[hand, 1]] },
-      { at: [side * 0.241, 0.805, 0.022], x: 0.018, z: 0.043, bones: [[hand, 1]] },
-      { at: [side * 0.238, 0.788, 0.024], x: 0.014, z: 0.039, bones: [[hand, 1]] },
-    ];
-    skin.loft(palm, 10, skinAt, ([, y]) => (y > 0.88 ? 0.6 : 0.95));
-    for (let f = 0; f < 4; f++) {
-      const z = 0.052 - f * 0.0195;
-      const reach = [0.066, 0.078, 0.074, 0.057][f]!;
-      const curl = 0.016 + f * 0.005;
-      const at = (t: number): At => [side * (0.238 - curl * t * t * 1.6), 0.797 - reach * t * (1 - t * 0.12), z + 0.004 * t];
-      skin.loft(
-        [0, 0.4, 0.75, 1].map((t) => ({ at: at(t), x: 0.0104 - t * 0.0026, z: 0.0104 - t * 0.0028, bones: [[hand, 1]] as [BoneName, number][] })),
-        6,
-        skinAt,
-        ([, y]) => 0.95 - (0.8 - y) * 3.4,
-      );
-    }
-    skin.loft(
-      [0, 0.5, 1].map((t) => ({ at: [side * (0.236 - t * 0.012), 0.86 - t * 0.062, 0.046 + t * 0.03] as At, x: 0.012 - t * 0.003, z: 0.0125 - t * 0.003, bones: [[hand, 1]] as [BoneName, number][] })),
-      6,
-      skinAt,
-      () => 0.85,
-    );
-  }
+  addArms(skin, wide);
 
   // Neck and head. Everything about the face is pushed out of, or into, one ball.
   skin.loft(
@@ -386,6 +406,45 @@ function bodyOf(look: Person, rng: Rng): BufferGeometry {
 
 const shapes = new Map<number, BufferGeometry>();
 const clothes = new Map<number, MeshStandardMaterial>();
+function clothFor(which: number): MeshStandardMaterial {
+  let cloth = clothes.get(which);
+  if (!cloth) clothes.set(which, (cloth = new MeshStandardMaterial({ map: clothesFor(which), vertexColors: true, roughness: 0.93 })));
+  return cloth;
+}
+
+/** Bones, and a skin that moves with them. */
+function boned(shape: BufferGeometry, which: number): { readonly mesh: SkinnedMesh; readonly bones: Map<BoneName, Bone> } {
+  const bones = new Map<BoneName, Bone>();
+  for (const name of BONES) {
+    const bone = new Bone();
+    bone.name = name;
+    const { at, on } = REST[name];
+    const from = on ? REST[on].at : ([0, 0, 0] as const);
+    bone.position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]);
+    bones.set(name, bone);
+    if (on) bones.get(on)!.add(bone);
+  }
+  const mesh = new SkinnedMesh(shape, clothFor(which));
+  mesh.add(bones.get('root')!);
+  mesh.updateMatrixWorld(true);
+  mesh.bind(new Skeleton([...bones.values()]));
+  mesh.receiveShadow = true;
+  // Its bounds are for standing still, and there are only ever a few.
+  mesh.frustumCulled = false;
+  return { mesh, bones };
+}
+
+const yours = new Map<boolean, BufferGeometry>();
+/** Your own arms, hanging where they'd be if you were standing at 0, 0 facing along z. `fist` closes the right hand. */
+export function yourArms(fist: boolean): { readonly mesh: SkinnedMesh; readonly bones: Map<BoneName, Bone> } {
+  let shape = yours.get(fist);
+  if (!shape) {
+    const skin = new Skin();
+    addArms(skin, 1, fist);
+    yours.set(fist, (shape = skin.build()));
+  }
+  return boned(shape, YOU);
+}
 let blob: MeshBasicMaterial | null = null;
 const spotOnFloor = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
@@ -488,8 +547,7 @@ function stanceFor(mood: Mood, time: number, phase: number, pace: number, second
 export class Figure {
   readonly root = new Group();
   readonly #tilt = new Group();
-  readonly #bones = new Map<BoneName, Bone>();
-  readonly #mesh: SkinnedMesh;
+  readonly #bones: Map<BoneName, Bone>;
   readonly #shade: Mesh;
   /** Its own way of holding itself, from -1 to 1. */
   readonly #droop: number;
@@ -497,32 +555,18 @@ export class Figure {
   #back = 0;
   #speed = 0;
   #new = true;
+  /** Whether it has just put a foot down. */
+  stepped = false;
 
   constructor(readonly look: number) {
-    const which = look % PEOPLE.length;
+    const which = look % YOU;
     const person = PEOPLE[which]!;
     let shape = shapes.get(which);
     if (!shape) shapes.set(which, (shape = bodyOf(person, makeRng(900 + which * 17))));
-    let cloth = clothes.get(which);
-    if (!cloth) clothes.set(which, (cloth = new MeshStandardMaterial({ map: clothesFor(which), vertexColors: true, roughness: 0.93 })));
     blob ??= new MeshBasicMaterial({ map: contactShadow(), transparent: true, opacity: 0.6, depthWrite: false });
-    for (const name of BONES) {
-      const bone = new Bone();
-      bone.name = name;
-      const { at, on } = REST[name];
-      const from = on ? REST[on].at : ([0, 0, 0] as const);
-      bone.position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]);
-      this.#bones.set(name, bone);
-      if (on) this.#bones.get(on)!.add(bone);
-    }
-    this.#mesh = new SkinnedMesh(shape, cloth);
-    this.#mesh.add(this.#bones.get('root')!);
-    this.#mesh.updateMatrixWorld(true);
-    this.#mesh.bind(new Skeleton([...this.#bones.values()]));
-    this.#mesh.receiveShadow = true;
-    // Its bounds are for standing still, and it's only ever one of a few.
-    this.#mesh.frustumCulled = false;
-    this.#tilt.add(this.#mesh);
+    const { mesh, bones } = boned(shape, which);
+    this.#bones = bones;
+    this.#tilt.add(mesh);
     this.#shade = new Mesh(spotOnFloor, blob);
     this.#shade.renderOrder = 1;
     this.root.add(this.#tilt, this.#shade);
@@ -533,7 +577,9 @@ export class Figure {
 
   /** Moves it along. `seconds` is any clock that keeps going. */
   step(dt: number, seconds: number, mood: Mood, time: number, pace: number, hunting: boolean): void {
+    const was = Math.floor(this.#phase / Math.PI);
     this.#phase += pace * dt * 5.4;
+    this.stepped = Math.floor(this.#phase / Math.PI) !== was;
     const stance = stanceFor(mood, time, this.#phase, pace, seconds, hunting, this.#droop);
     const quick = mood === 'recover' || mood === 'stagger' || mood === 'thump' ? 20 : mood === 'windup' ? 13 : mood === 'down' ? 5 : 9;
     const share = this.#new ? 1 : 1 - Math.exp(-quick * dt);

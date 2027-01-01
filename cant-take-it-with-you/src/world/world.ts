@@ -294,6 +294,14 @@ export class World {
     this.onMoved(id);
   }
 
+  /** It's been eaten, or used up. */
+  useUp(id: string): void {
+    const { low, high } = this.boxOf(id);
+    this.#forget(id);
+    this.discard(id);
+    this.#disturb(low, high);
+  }
+
   /** For building the test scene: a thing that never found a place. */
   discard(id: string): void {
     this.#cloths.delete(id);

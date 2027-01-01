@@ -4,11 +4,14 @@
  */
 import { PLANS } from './house/plan';
 import { ItemStore, type Item, type Placed, type Site } from './items/store';
+import { Life } from './life/body';
 import { makeRng } from './rng';
 import type { Heap, Home, Person } from './save';
+import { LIFE, LOCKS } from './tuning';
 import { fit, furnishHome, furnishStreet } from './world/furnish';
 import type { Rapier } from './world/solids';
 import { World } from './world/world';
+import type { SavedZombie } from './zombies/mind';
 
 /** By the mattress, on the first day. */
 const FIRST: Person = { x: 0.35, z: 1.75, yaw: 0.35, pitch: -0.16 };
@@ -18,11 +21,15 @@ export class Journey {
   readonly seed: number;
   readonly shapes: Map<string, Int16Array>;
   readonly heaps: Map<string, Heap>;
+  /** You. */
+  readonly life: Life;
   #site: Site;
   #trips: number;
   #doors: Partial<Record<Site, readonly number[]>>;
+  #locked: Partial<Record<Site, readonly number[]>>;
   /** Null when you've only just arrived. */
   #person: Person | null;
+  #zombies: readonly SavedZombie[] | null;
   #falling: readonly string[];
   /** Nothing has been put in this place yet. */
   #bare: boolean;
@@ -37,6 +44,10 @@ export class Journey {
     this.#site = home?.site ?? 'home';
     this.#trips = home?.trips ?? 0;
     this.#doors = { ...home?.doors };
+    this.#locked = { ...home?.locked };
+    this.life = new Life(home?.body);
+    // A street from before there was anyone else in it stays that way until the next one.
+    this.#zombies = home ? (home.zombies ?? []) : null;
     this.#person = home?.person ?? FIRST;
     this.#falling = home?.falling ?? [];
     this.#bare = !home;
@@ -64,14 +75,20 @@ export class Journey {
     return this.#person;
   }
 
+  /** Who was about when you were last here, or null if you've only just arrived. */
+  get zombies(): readonly SavedZombie[] | null {
+    return this.#zombies;
+  }
+
   /** Makes the place you're in real, with everything where it was. */
   arrive(rapier: Rapier): World {
     const { store, shapes } = this;
-    const world = new World(rapier, store, shapes, PLANS[this.#site], this.#doors[this.#site]);
+    const world = new World(rapier, store, shapes, PLANS[this.#site], this.#doors[this.#site], this.#locked[this.#site]);
     if (this.#bare) {
       if (this.#site === 'home') furnishHome(world);
       else furnishStreet(world, makeRng(this.seed * 31 + this.#trips * 7919));
       world.settleNow();
+      if (this.#site === 'street') this.#lockUp(world);
       this.#bare = false;
       const out = world.items().filter(({ location }) => location.at[2] < world.plan.outer.z0);
       this.#found = Object.fromEntries(out.map(({ id, location }) => [id, location.at]));
@@ -84,6 +101,14 @@ export class Journey {
     }
     this.#falling = [];
     return world;
+  }
+
+  /** Somebody locked up when they left, or locked themselves in. Never the front door on your first time out. */
+  #lockUp({ doors, plan }: World): void {
+    const rng = makeRng(this.seed * 53 + this.#trips * 977);
+    const inside = plan.doors.flatMap(({ front }, i) => (front ? [] : [i]));
+    if (rng() < LOCKS.front && this.#trips > 1) doors.lock(plan.doors.findIndex(({ front }) => front));
+    if (rng() < LOCKS.inside) doors.lock(inside[Math.floor(rng() * inside.length)]!);
   }
 
   /** Whether something out at the front hasn't been touched. */
@@ -108,25 +133,36 @@ export class Journey {
     for (const container of [...this.heaps.keys()]) if (!this.store.has(container.split('/')[0]!)) this.heaps.delete(container);
     if (from === 'street') {
       delete this.#doors.street;
+      delete this.#locked.street;
       this.#site = 'home';
     } else {
       this.#doors.home = world.doors.angles;
+      this.#locked.home = world.doors.locked;
       this.#site = 'street';
       this.#trips++;
       this.#bare = true;
     }
     this.#person = null;
+    this.#zombies = null;
+    // It takes a while to get there, but nobody starves at the wheel.
+    const { health } = this.life;
+    this.life.pass(LIFE.driveHours);
+    this.life.health = Math.max(this.life.health, Math.min(health, LIFE.leftWith));
     return gone;
   }
 
+  /** The part that changes all the time. */
+  lately(person: Person, zombies: readonly SavedZombie[]) {
+    return { site: this.#site, trips: this.#trips, person, body: this.life.save(), zombies };
+  }
+
   /** What to write down. */
-  save(world: World, person: Person): Omit<Home, 'shapes' | 'heaps'> {
+  save(world: World, person: Person, zombies: readonly SavedZombie[] = []): Omit<Home, 'shapes' | 'heaps'> {
     return {
+      ...this.lately(person, zombies),
       seed: this.seed,
-      site: this.#site,
-      trips: this.#trips,
       doors: { ...this.#doors, [this.#site]: world.doors.angles },
-      person,
+      locked: { ...this.#locked, [this.#site]: world.doors.locked },
       store: this.store.save(),
       falling: world.falling(),
       found: this.#found,

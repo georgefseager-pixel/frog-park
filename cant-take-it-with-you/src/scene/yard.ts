@@ -4,6 +4,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   CatmullRomCurve3,
+  type Color,
   CylinderGeometry,
   DoubleSide,
   Group,
@@ -11,6 +12,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  type Object3D,
   PlaneGeometry,
   SphereGeometry,
   TubeGeometry,
@@ -239,6 +241,24 @@ function barrier(x: number, z0: number, z1: number, kerb: number, facing: number
   return group;
 }
 
+/** Painted with its own light, so it has to be told when the day gets darker. `paintedLight` finds these. */
+function lit(material: MeshBasicMaterial): MeshBasicMaterial {
+  material.userData.day = material.color.clone();
+  return material;
+}
+
+/** Everything in a place that's painted with daylight on it. */
+export function paintedLight(root: Object3D): (tint: Color) => void {
+  const found = new Set<MeshBasicMaterial>();
+  root.traverse((object) => {
+    const material = (object as Mesh).material as MeshBasicMaterial | undefined;
+    if (material?.userData.day) found.add(material);
+  });
+  return (tint) => {
+    for (const material of found) material.color.copy(material.userData.day as Color).multiply(tint);
+  };
+}
+
 /** The street, hung round a gap where the house is. */
 export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Mesh } {
   const rng = makeRng(plan.name === 'home' ? 301 : 307);
@@ -354,7 +374,7 @@ export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Me
   );
   const poles = matt('#6b5a48');
   for (const x of [gate - 14, gate + 12]) root.add(box([0.2, 7, 0.2], [x, 3.4, far - 1.6], poles), box([1.3, 0.1, 0.1], [x, 6.5, far - 1.6], poles));
-  const wire = new MeshBasicMaterial({ color: '#8b867a' });
+  const wire = lit(new MeshBasicMaterial({ color: '#8b867a' }));
   for (const off of [-0.55, 0.55]) {
     const sag = new CatmullRomCurve3([new Vector3(gate - 14, 6.55, far - 1.6 + off * 0.1), new Vector3(gate - 1, 5.7, far - 1.6 + off * 0.1), new Vector3(gate + 12, 6.55, far - 1.6 + off * 0.1)]);
     root.add(new Mesh(new TubeGeometry(sag, 24, 0.012, 4), wire));
@@ -362,8 +382,8 @@ export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Me
 
   // What the side and back windows look out on. Only there from indoors.
   const backdrops = new Group();
-  const view = new MeshBasicMaterial({ map: garden(), toneMapped: false, fog: false });
-  const turf = new MeshBasicMaterial({ map: meadow(), toneMapped: false, fog: false });
+  const view = lit(new MeshBasicMaterial({ map: garden(), toneMapped: false, fog: false }));
+  const turf = lit(new MeshBasicMaterial({ map: meadow(), toneMapped: false, fog: false }));
   const beyond = (ax: number, bx: number, az: number, bz: number) => {
     const mesh = new Mesh(new PlaneGeometry(bx - ax, bz - az), turf);
     const uv = mesh.geometry.getAttribute('uv');
@@ -393,7 +413,7 @@ export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Me
   const still = joined(root);
   root.clear();
   root.add(still);
-  const dome = new Mesh(new SphereGeometry(58, 40, 20), new MeshBasicMaterial({ map: sky(), toneMapped: false, fog: false, depthWrite: false }));
+  const dome = new Mesh(new SphereGeometry(58, 40, 20), lit(new MeshBasicMaterial({ map: sky(), toneMapped: false, fog: false, depthWrite: false })));
   dome.geometry.scale(-1, 1, 1);
   dome.renderOrder = -1;
   // The middle of the picture is where the sun is: over the road, where its light comes from.
@@ -434,7 +454,7 @@ export function buildSkin(plan: Plan): Group {
     );
     if (kind === 'window') {
       root.add(box([width + 0.16, 0.06, 0.17], [at, bottom - 0.03, z + 0.03], lintel));
-      const glass = new Mesh(new PlaneGeometry(width, height), new MeshBasicMaterial({ map: pane(curtains ?? '#8b7a5e') }));
+      const glass = new Mesh(new PlaneGeometry(width, height), lit(new MeshBasicMaterial({ map: pane(curtains ?? '#8b7a5e') })));
       glass.rotation.y = Math.PI;
       glass.position.set(at, bottom + height / 2, outer.z0 + 0.14);
       // The outer half of the frame. The rest is only there with the room behind it.

@@ -3,7 +3,9 @@
  * that start with this game's own, because other games share the same storage.
  */
 import { ItemStore, type SavedStore, type Site } from './items/store';
+import type { Body } from './life/body';
 import { SAVE_VERSION } from './version';
+import type { SavedZombie } from './zombies/mind';
 
 const PREFIX = 'cant-take-it-with-you/';
 const MAIN = `${PREFIX}save`;
@@ -29,6 +31,12 @@ export type Home = {
   /** Where things were out at the front of this place when you came. */
   readonly found?: Readonly<Record<string, readonly number[]>>;
   readonly person: Person;
+  /** How you are, and what time it is. Homes from before you could go hungry don't say. */
+  readonly body?: Body;
+  /** Who else is about, where you are. */
+  readonly zombies?: readonly SavedZombie[];
+  /** Which doors are locked, by their place in the plan. */
+  readonly locked?: Doors;
   readonly store: SavedStore;
   /** Things that were still in the air. */
   readonly falling: readonly string[];
@@ -37,7 +45,9 @@ export type Home = {
   readonly heaps: ReadonlyMap<string, Heap>;
 };
 
-type Core = Pick<Home, 'seed' | 'site' | 'trips' | 'doors' | 'found' | 'person' | 'store' | 'falling'>;
+type Core = Omit<Home, 'shapes' | 'heaps'>;
+/** What changes all the time. It's small, so it's written often, on its own. */
+type Lately = Pick<Home, 'site' | 'trips' | 'person' | 'body' | 'zombies'>;
 type Main = { readonly version: number } & Core;
 
 /** The parts of the browser's storage that are used. */
@@ -69,22 +79,23 @@ export function readHome(shelf: Shelf): Home | null {
       if (name.startsWith(SHAPE)) shapes.set(name.slice(SHAPE.length), fromText(value));
       if (name.startsWith(HEAP)) heaps.set(name.slice(HEAP.length), JSON.parse(value) as Heap);
     }
-    const { seed, site, trips, doors, found, store, falling } = main;
-    return { seed, site, trips, doors, found, person: personIn(shelf, main), store, falling, shapes, heaps };
+    const { version: _, ...core } = main;
+    return { ...core, ...latelyIn(shelf, main), shapes, heaps };
   } catch (error) {
     throw new UnreadableSave(String(error));
   }
 }
 
-/** Where you're standing is written more often than the rest, on its own. Only good if it's from the same place. */
-function personIn(shelf: Shelf, { person, site = 'home' }: Main): Person {
+/** How you are is written more often than the rest, on its own. Only good if it's from the same place and the same trip. */
+function latelyIn(shelf: Shelf, { site = 'home', trips = 0 }: Main): Partial<Lately> {
   try {
-    const saved = JSON.parse(shelf.getItem(PERSON) ?? 'null') as (Person & { site: Site }) | null;
-    if (saved?.site !== site) return person;
-    const { x, z, yaw, pitch } = saved;
-    return [x, z, yaw, pitch].every(Number.isFinite) ? { x, z, yaw, pitch } : person;
+    const saved = JSON.parse(shelf.getItem(PERSON) ?? 'null') as (Person & Omit<Lately, 'person'>) | null;
+    if (!saved || saved.site !== site || (saved.trips ?? trips) !== trips) return {};
+    const { x, z, yaw, pitch, body, zombies } = saved;
+    if (![x, z, yaw, pitch].every(Number.isFinite)) return {};
+    return { person: { x, z, yaw, pitch }, ...(body ? { body } : {}), ...(zombies ? { zombies } : {}) };
   } catch {
-    return person;
+    return {};
   }
 }
 
@@ -96,6 +107,7 @@ export function forget(shelf: Shelf): void {
 /** What the keeper needs to know, asked for only when it's about to write. */
 export type Source = {
   readonly main: () => Core;
+  readonly lately: () => Lately;
   readonly shapes: ReadonlyMap<string, Int16Array>;
   readonly heaps: ReadonlyMap<string, Heap>;
 };
@@ -122,13 +134,13 @@ export class Keeper {
 
   /** Something has changed, so write soon. */
   touch(): void {
-    if (!this.#changed && !this.#moved) this.#wait = 0.35;
+    if (!this.#changed) this.#wait = Math.min(this.#moved ? this.#wait : Infinity, 0.35);
     this.#changed = true;
   }
 
-  /** You've only walked about. */
+  /** You've only walked about, or got a little hungrier. */
   touchPerson(): void {
-    if (!this.#changed && !this.#moved) this.#wait = 0.35;
+    if (!this.#changed && !this.#moved) this.#wait = 0.8;
     this.#moved = true;
   }
 
@@ -139,11 +151,24 @@ export class Keeper {
     else this.#writePerson();
   }
 
+  /** Writes now, without waiting, as when you've just been hurt. */
+  now(): void {
+    if (this.#changed) this.write();
+    else this.#writePerson();
+  }
+
+  /** Never writes again. There's nobody left to write about. */
+  stop(): void {
+    this.#stopped = true;
+  }
+  #stopped = false;
+
   #writePerson(): void {
-    const { person, site = 'home' } = this.source.main();
+    if (this.#stopped) return;
+    const { person, site = 'home', ...rest } = this.source.lately();
     this.#moved = false;
     try {
-      this.shelf.setItem(PERSON, JSON.stringify({ ...person, site }));
+      this.shelf.setItem(PERSON, JSON.stringify({ ...person, site, ...rest }));
     } catch {
       // It's written with everything else too, so it isn't worth a warning.
     }
@@ -151,6 +176,7 @@ export class Keeper {
 
   /** Writes everything that has changed since last time. */
   write(): void {
+    if (this.#stopped) return;
     const { shelf, source } = this;
     try {
       for (const [container, heap] of source.heaps) {

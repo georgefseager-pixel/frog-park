@@ -82,6 +82,8 @@ export type ItemType = {
   readonly use?: Use;
   /** How many blows with it put a zombie down. Anything with this can be swung. */
   readonly blows?: number;
+  /** You can spend the night on it. */
+  readonly sleep?: true;
   /** Connected to the house, until it's undone with this tool. */
   readonly wired?: ToolKey;
 };
@@ -511,8 +513,8 @@ const ORNAMENTS = {
   cricketBat: {
     name: 'Cricket bat',
     kind: 'tool',
-    footprint: { cols: 1, rows: 6 },
-    size: [0.084, 0.042, 0.53],
+    footprint: { cols: 1, rows: 5 },
+    size: [0.077, 0.042, 0.433],
     weight: 0.9,
     blows: 3,
     model: 'cricketBat',
@@ -883,6 +885,7 @@ const FURNITURE = {
     weight: 18,
     model: 'mattress',
     walkOn: true,
+    sleep: true,
     variations: [{ look: 'striped', detail: 'Single' }],
   },
   rug: {
@@ -907,6 +910,7 @@ const FURNITURE = {
     weight: 66,
     apart: { tool: 'spanner', boxes: 3 },
     wide: true,
+    sleep: true,
     model: 'bed',
     backed: true,
     variations: [

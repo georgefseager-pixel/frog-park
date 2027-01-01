@@ -14,9 +14,12 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { Danger, type You } from './danger';
 import { arriveAt, HEIGHT, linesOf, roomAt, waysOf, YARD, type Way } from './house/plan';
 import { packable, typeOf, type ToolKey } from './items/catalogue';
 import { drawerOf, type Item, type ItemStore } from './items/store';
+import type { Life } from './life/body';
+import { Gauges } from './life/gauges';
 import { Thumbs } from './player/thumbs';
 import { floorAt, walkTo } from './player/walk';
 import { frameFor, RUMMAGE_FOV, type Frame } from './rummage/frame';
@@ -26,15 +29,19 @@ import type { Person } from './save';
 import { Daylight } from './scene/daylight';
 import { hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
-import { BODY, DRAWER, RENDER, STOW, TOUCH, WORK } from './tuning';
+import type { Sound } from './sound';
+import { BODY, DRAWER, LAST, LIFE, NOISE_METRES, RENDER, STOW, TOUCH, WORK } from './tuning';
 import { Buttons, wordsFor, type Press } from './ui';
 import { Stow, STOW_FOV, type StowFrame } from './van/stow';
+import { LOCKED } from './world/doors';
 import { Hands } from './world/hands';
+import { dropNoise, Impacts, stepNoise } from './world/noise';
 import type { Hit } from './world/solids';
 import { pick } from './world/pick';
 import type { Aim } from './world/spot';
 import { standIn, WorldView } from './world/view';
 import { lyingRest, type World } from './world/world';
+import type { SavedZombie, Zombie } from './zombies/mind';
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
 const ease = (t: number) => MathUtils.smootherstep(t, 0, 1);
@@ -55,7 +62,8 @@ const BAG_HEIGHT = 0.5;
 /** Over the van it comes down past the roof, or what's left of it. */
 const VAN_LIGHT = { strength: 38, spread: 0.62, near: 0.4, from: new Vector3(0.9, 3.6, 0.7), to: new Vector3(0.15, 0, 0) };
 
-type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'van' | 'leave';
+/** `last` is the look round home when it's all over, which nothing interrupts. */
+type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'van' | 'leave' | 'last';
 type Pose = { readonly at: Vector3; readonly turn: Quaternion; fov: number };
 
 /** Furniture that has been swapped for a copy with moving parts. */
@@ -79,17 +87,34 @@ type Work = {
   /** Everything it needs to still be there. */
   readonly ids: readonly string[];
   readonly finish: () => void;
+  /** What can be heard while it goes on, and how often. */
+  readonly beat: () => void;
+  readonly every: number;
   done: number;
+  beats: number;
 };
+
+/** Somewhere to stand for the last look, and which way to face. */
+type View = { readonly x: number; readonly z: number; readonly yaw: number };
 
 /** What the rest of the game needs telling. */
 export type Outside = {
   /** There's something new to save. */
   readonly changed: () => void;
-  /** You've only walked about. */
+  /** You've only walked about, or time has passed. */
   readonly walked: () => void;
+  /** Something has happened that closing the game mustn't undo. */
+  readonly saveNow: () => void;
   /** Off to the other place. */
   readonly drive: () => void;
+  /** Going to bed. */
+  readonly sleep: () => void;
+  /** You're dead. There's no going back from here. */
+  readonly died: () => void;
+  /** And the lights have gone out. */
+  readonly gone: () => void;
+  /** With nobody else about, for trying things out. */
+  readonly calm?: boolean;
 };
 
 export class Game {
@@ -101,6 +126,9 @@ export class Game {
   /** Drawn over everything else, so a wall or a table leg can't get in the way of a drawer. */
   readonly front: Group;
   readonly #buttons: Buttons;
+  readonly danger: Danger;
+  readonly #gauges = new Gauges();
+  readonly #impacts = new Impacts();
   readonly #thumbs = new Thumbs((x, y) => this.#tap(x, y));
   readonly #units = new Map<string, Unit>();
   #frame!: Frame;
@@ -116,6 +144,21 @@ export class Game {
   #height = 0;
   #stride = 0;
   #bob = 0;
+
+  /** Knocked about by a hit: how far your head has gone over. */
+  #jolt = 0;
+  #joltSide = 1;
+  /** Seconds since you died, or null. */
+  #dying: number | null = null;
+  /** How hungry and thirsty you've been told you are. */
+  #told = { food: 0, water: 0, dark: false };
+  #dt = 0;
+  /** The rooms you can see into from here, with -1 for outside. */
+  #seen: ReadonlySet<number> = new Set();
+  /** A door you're looking at, close enough to touch. */
+  #door: number | null = null;
+  #view: View | null = null;
+  #viewed = 0;
 
   #mode: Mode = 'walk';
   /** How far the camera has got from where it was to where it's going. */
@@ -155,6 +198,7 @@ export class Game {
     readonly world: World,
     readonly journey: Journey,
     readonly outside: Outside,
+    readonly sound: Sound,
   ) {
     this.front = front;
     const { x, z, yaw, pitch } = journey.person ?? arriveAt(world.plan);
@@ -164,11 +208,23 @@ export class Game {
     this.#height = floorAt(world.ground, x, z);
     this.#room = this.#roomNow();
     this.#ways = waysOf(world.plan);
-    this.light = new Daylight(world.plan, this.#room);
+    this.light = new Daylight(world.plan, this.#room, journey.life.hour);
     this.view = new WorldView(world);
-    world.onMoved = (id) => this.view.moved(id);
+    world.onMoved = (id) => {
+      this.view.moved(id);
+      this.#listenTo(id);
+    };
+    world.onSettled = (id) => this.#impacts.settled(id);
+    world.doors.onSwing = (index, yours) => {
+      const at = world.plan.doors[index]!;
+      sound.door(at, this.#seen.size === 0 || yours || this.#seen.has(this.#roomNow()));
+      if (yours) this.danger?.noise(at, NOISE_METRES.openDrawer);
+    };
     this.hands = new Hands(world);
-    scene.add(house.root, this.light.group, this.view.root, this.hands.root);
+    this.danger = new Danger(world, journey, sound, this.#you, { struck: (from) => this.#struck(from), caught: (from) => this.#lookUp(from) }, outside.calm);
+    scene.add(house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root);
+    const { food, water, dark } = this.life;
+    this.#told = { food: this.#lack(food), water: this.#lack(water), dark };
     this.#buttons = new Buttons(
       (press) => this.press(press),
       (radians) => this.hands.turnBy(radians),
@@ -202,9 +258,29 @@ export class Game {
     return this.world.store;
   }
 
+  get life(): Life {
+    return this.journey.life;
+  }
+
+  /** Who else is about, for saving. */
+  get zombies(): SavedZombie[] {
+    return this.danger.save();
+  }
+
+  /** How things stand, as far as anyone else is concerned. */
+  get #you(): You {
+    return { ...this.#at, yaw: this.#yaw, busy: this.#mode !== 'walk', emptyHanded: !this.hands.item, seen: this.#mode === 'walk' || !this.ready ? this.#seen : this.#aboveIt ? null : this.#seen };
+  }
+
+  /** Looking down from overhead, where nobody else is drawn. */
+  get #aboveIt(): boolean {
+    return this.#searching || this.#mode === 'van';
+  }
+
   /** Takes this place down, before another is put up. Nothing here can be used again. */
   free(): void {
     this.#gone.abort();
+    this.danger.free();
     this.store.onChange = () => {};
     this.#stopLive();
     this.rummage.free();
@@ -237,7 +313,13 @@ export class Game {
   }
 
   step(dt: number): void {
-    if (this.#mode === 'walk') this.#walk(dt);
+    this.#dt = dt;
+    if (this.#mode === 'last') {
+      this.#stepLast(dt);
+      return;
+    }
+    this.#passTime(dt);
+    if (this.#mode === 'walk' && this.#dying === null) this.#walk(dt);
     this.#stepWork(dt);
     this.#stepDoors(dt);
     this.#blend = Math.min(1, this.#blend + dt / this.#blendSeconds);
@@ -245,7 +327,9 @@ export class Game {
     this.rummage.fillNext();
 
     this.world.step(dt);
+    this.danger.step(dt, this.#you, this.life.dark);
     this.#aimCamera();
+    this.danger.draw(dt, this.camera);
     if (this.rummage.stage.visible) {
       if (this.rummage.step(dt) || this.#blend < 1) this.light.stir();
     }
@@ -256,13 +340,206 @@ export class Game {
       this.hands.step(dt, this.#aim());
       this.#look(dt);
       // It's going in the van, not down behind it.
-      if (this.#atVan) this.hands.root.visible = false;
+      if (this.#atVan || this.#dying !== null) this.hands.root.visible = false;
       this.stow.carry(this.#atVan && this.hands.item ? this.camera.position : null);
     }
     this.view.update(this.camera, this.canvas.clientHeight);
     this.#lightRoom(dt);
     this.#showRooms();
     this.#say();
+    this.sound.listen(dt, this.#at, this.#yaw, this.#roomNow() >= 0, this.life.health);
+    this.#gauges.show(dt, this.life, this.#mode === 'walk' || this.#mode === 'leave' ? 'walking' : 'searching', this.danger.sensed);
+  }
+
+  // Being alive -------------------------------------------------------------------------
+
+  /** How short you are of something: 0 is fine, 2 is none at all. */
+  #lack(level: number): number {
+    return level === 0 ? 2 : level < LIFE.low ? 1 : 0;
+  }
+
+  /** Time passes, whatever you're doing. */
+  #passTime(dt: number): void {
+    const { life } = this;
+    if (this.#dying !== null) {
+      const was = this.#dying;
+      this.#dying += dt;
+      if (was < LAST.fall && this.#dying >= LAST.fall) this.outside.gone();
+      return;
+    }
+    life.step(dt);
+    this.light.at(life.hour);
+    this.outside.walked();
+    this.#jolt *= Math.exp(-5.5 * dt);
+    const [food, water] = [this.#lack(life.food), this.#lack(life.water)];
+    if (water > this.#told.water) this.#buttons.tell(water === 2 ? 'You need something to drink now' : 'You’re thirsty');
+    else if (food > this.#told.food) this.#buttons.tell(food === 2 ? 'You’re starving' : 'You’re hungry');
+    else if (life.dark && !this.#told.dark) this.#buttons.tell('It’s getting dark');
+    this.#told = { food, water, dark: life.dark };
+    if (life.dead) this.#die();
+  }
+
+  /** One of them has got to you. */
+  #struck(from: Zombie): void {
+    const { life } = this;
+    const { wounds } = life;
+    if (this.#dying !== null || !life.hit(Math.random())) return;
+    this.#work = null;
+    this.#gauges.hit();
+    this.sound.hurt();
+    this.#jolt = 1;
+    // Away from wherever it came from.
+    const side = (from.x - this.#at.x) * Math.cos(this.#yaw) - (from.z - this.#at.z) * Math.sin(this.#yaw);
+    this.#joltSide = side > 0 ? 1 : -1;
+    if (this.#mode !== 'walk') this.#lookUp(from);
+    if (life.dead) this.#die();
+    else {
+      if (life.wounds > wounds) this.#buttons.tell('You’re bleeding');
+      this.outside.saveNow();
+    }
+  }
+
+  /** Whatever you were looking into is shut, and you're back in the room, facing it. */
+  #lookUp({ x, z }: Zombie): void {
+    if (this.#mode === 'walk' || this.#dying !== null) return;
+    this.rummage.finish();
+    this.stow.letGo();
+    this.#go('walk');
+    this.#blendSeconds = 0.34;
+    this.#yaw = Math.atan2(-(x - this.#at.x), -(z - this.#at.z));
+    this.#pitch = -0.04;
+  }
+
+  #die(): void {
+    if (this.#dying !== null) return;
+    this.#dying = 0;
+    this.#work = null;
+    this.interrupt();
+    this.#go('walk');
+    this.#buttons.hush();
+    this.outside.died();
+  }
+
+  /** Eats it, drinks it or puts it on. Gone for good, wherever it was. */
+  #use(id: string): void {
+    const { use } = typeOf(this.store.get(id).type);
+    if (!use || !this.life.wants(use)) return;
+    const { location } = this.store.get(id);
+    if (location.place === 'world') this.world.useUp(id);
+    else {
+      this.rummage.lose(id);
+      if (this.hands.item?.id === id) this.hands.empty();
+      this.world.discard(id);
+    }
+    this.life.use(use);
+    this.sound.use(use.verb);
+    this.#touched = this.#target = null;
+    this.view.light(null);
+    this.outside.saveNow();
+  }
+
+  /** What you'd do with something if you used it up now, or null. */
+  #useOf(item: Item | null): string | null {
+    const use = item && typeOf(item.type).use;
+    return use && this.life.wants(use) ? use.verb : null;
+  }
+
+  /** Something you could lie down on, and nobody else's. */
+  #bed(id: string): boolean {
+    const { type, location } = this.store.get(id);
+    return this.world.site === 'home' && !!typeOf(type).sleep && location.place === 'world' && new Vector3(0, 1, 0).applyQuaternion(new Quaternion(...location.turn)).y > 0.97;
+  }
+
+  #sleepOn(id: string): void {
+    if (this.danger.known) {
+      this.#buttons.tell('Not with one of them about');
+      return;
+    }
+    const blocker = this.world.onLid(id).find((other) => typeOf(this.store.get(other).type).kind === 'furniture');
+    if (blocker) {
+      this.#blockedBy(blocker);
+      return;
+    }
+    this.outside.sleep();
+  }
+
+  /** It's the next morning. */
+  wake(): void {
+    this.life.sleep();
+    this.danger.horde.clear();
+    this.light.at(this.life.hour);
+    this.view.shadowsStale = true;
+  }
+
+  // Noise -------------------------------------------------------------------------------
+
+  /** Something's falling. If it has just hit something, everyone can hear it. */
+  #listenTo(id: string): void {
+    // Cloth hardly makes a sound.
+    if (!this.world.solids.has(id) || !this.world.isMoving(id)) return;
+    const { low, high } = this.world.solids.box(id);
+    const speed = this.#impacts.moved(id, (low.y + high.y) / 2, this.#dt);
+    if (speed !== null) this.#thud(id, { x: (low.x + high.x) / 2, z: (low.z + high.z) / 2 }, speed);
+  }
+
+  #thud(id: string, at: { x: number; z: number }, speed: number): void {
+    const weight = this.store.weightOf(id);
+    this.sound.thud(at, weight * MathUtils.clamp(speed / 2.4, 0.15, 1));
+    this.danger.noise(at, dropNoise(weight, speed));
+  }
+
+  // The last look -----------------------------------------------------------------------
+
+  /** It's over. Nobody's here now, not even you. Returns how many places there are to look from. */
+  lookBack(): number {
+    this.interrupt();
+    this.#stopLive();
+    this.#mode = 'last';
+    this.#blend = 1;
+    this.danger.horde.clear();
+    this.danger.draw(0, this.camera);
+    this.danger.arms.root.visible = this.danger.crowd.root.visible = this.hands.root.visible = false;
+    this.#buttons.show({});
+    this.#buttons.progress(null);
+    this.#buttons.hush();
+    this.view.light(null);
+    this.light.at(LAST.hour);
+    this.#views = lastViews(this.world);
+    return this.#views.length;
+  }
+  #views: View[] = [];
+
+  /** Starts the slow turn from one of them. */
+  lookFrom(index: number): void {
+    this.#view = this.#views[index] ?? null;
+    this.#viewed = 0;
+    if (this.#view) Object.assign(this.#at, { x: this.#view.x, z: this.#view.z });
+    this.#height = 0;
+    this.#stepLast(0);
+  }
+
+  #stepLast(dt: number): void {
+    const { camera } = this;
+    this.#viewed += dt;
+    const view = this.#view;
+    if (view) {
+      const t = this.#viewed / (LAST.look + LAST.dark * 2) - 0.5;
+      const yaw = view.yaw - t * LAST.turn;
+      camera.aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1);
+      camera.near = 0.05;
+      camera.fov = MathUtils.lerp(RENDER.fovLandscape, RENDER.fovPortrait, 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5));
+      // Drifts forward a little as it goes.
+      camera.position.set(view.x - Math.sin(view.yaw) * t * 0.3, 1.5, view.z - Math.cos(view.yaw) * t * 0.3);
+      camera.rotation.set(-0.2, yaw, 0, 'YXZ');
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      for (const ceiling of this.house.ceilings) ceiling.visible = true;
+    }
+    this.view.update(camera, this.canvas.clientHeight);
+    this.#room = this.#roomNow();
+    this.#lightRoom(dt || 1);
+    this.#showRooms();
+    this.#gauges.show(dt, this.life, 'nowhere', []);
   }
 
   /** Lets go of everything, as when a call comes in. Nothing is ever dropped by it. */
@@ -308,7 +585,19 @@ export class Game {
       else this.#go('walk');
       return;
     }
+    if (this.#dying !== null) return;
+    if (press === 'use') {
+      const held = this.store.inHands();
+      const id = this.#touched && this.store.has(this.#touched) ? this.#touched : held?.id;
+      if (this.#searching && id) this.#use(id);
+      return;
+    }
     if (this.#mode !== 'walk') return;
+    if (press === 'main' && !hands.item && this.danger.move) {
+      this.#work = null;
+      this.danger.fight();
+      return;
+    }
     if (this.#work) {
       if (press === 'main') this.#work = null;
       return;
@@ -324,19 +613,61 @@ export class Game {
       return;
     }
     if (hands.item) {
-      if (press === 'main') hands.letGo(this.#aim());
+      if (press === 'main') this.#letGo();
       else if (press === 'tip') hands.tip();
+      else if (press === 'other') this.#use(hands.item.id);
       return;
     }
     const id = this.#target;
-    if (!id) return;
+    if (!id) {
+      if (press === 'main' && this.#door !== null) this.#workDoor(this.#door);
+      return;
+    }
     if (press === 'tip') this.#undo(id);
+    else if (press === 'main' && this.#bed(id)) this.#sleepOn(id);
+    else if (press === 'other' && this.#useOf(this.store.get(id))) this.#use(id);
     else if (press === 'main' && this.#wiredIn(id)) this.#disconnect(id);
     else if (press === 'main' && this.#searchable(id)) this.openFront(id);
     else this.take(id);
   }
 
+  /** Puts it down where it's shown, or drops it at your feet. Setting a thing down still makes a noise. */
+  #letGo(): void {
+    const { hands } = this;
+    const { item, spot } = hands;
+    if (!item) return;
+    hands.letGo(this.#aim());
+    if (spot && !this.world.isMoving(item.id)) this.#thud(item.id, { x: spot.at.x, z: spot.at.z }, 0.3);
+  }
+
   // Tools -------------------------------------------------------------------------------
+
+  /** Shuts a door, or gets through a locked one. */
+  #workDoor(index: number): void {
+    const { doors, plan } = this.world;
+    if (!doors.isLocked(index)) {
+      if (!doors.shut(index)) this.#buttons.tell('Something’s in the way');
+      return;
+    }
+    const at = plan.doors[index]!;
+    const bar = this.#carries('crowbar');
+    const heave = () => {
+      this.sound.force(bar);
+      this.danger.noise(at, bar ? NOISE_METRES.forceDoorWithCrowbar : NOISE_METRES.forceDoorByHand, 0.35);
+      if (!bar) this.#jolt = 0.3;
+    };
+    this.#begin(bar ? 'Levering it open' : 'Forcing it open', bar ? WORK.forceWithCrowbar : WORK.forceByHand, [], () => {
+      this.sound.burstOpen();
+      this.danger.noise(at, bar ? NOISE_METRES.forceDoorWithCrowbar : NOISE_METRES.forceDoorByHand, 0.5);
+      if (!doors.force(index, this.#at)) this.#buttons.tell('The lock’s gone, but something’s against it');
+      this.outside.changed();
+    }, heave, WORK.heave);
+  }
+
+  /** Whether there's one in the backpack. */
+  #carries(type: string): boolean {
+    return this.store.all().some((item) => item.type === type && item.location.place === 'grid' && item.location.space === 'backpack');
+  }
 
   /** Whether you have a tool with you. Says so if you haven't. */
   #hasTool(tool: ToolKey): boolean {
@@ -356,7 +687,7 @@ export class Game {
 
   #disconnect(id: string): void {
     if (!this.#hasTool(typeOf(this.store.get(id).type).wired!)) return;
-    this.#begin('Disconnecting', WORK.disconnect, [id], () => this.store.free(id));
+    this.#begin('Disconnecting', WORK.disconnect, [id], () => this.store.free(id), this.#tooling(NOISE_METRES.disconnect));
   }
 
   /** What could be done to something with a tool, and is worth a button. */
@@ -385,7 +716,7 @@ export class Game {
         this.#heldRoom = this.#roomOf(id);
         const made = world.putTogether(ids);
         this.hands.receive(made);
-      });
+      }, this.#tooling(NOISE_METRES.dismantle));
       return;
     }
     if (world.drawersOf(id).some((drawer) => this.store.inContainer(drawer).length)) {
@@ -395,11 +726,20 @@ export class Game {
     if (!this.#hasTool(apart.tool)) return;
     this.#begin('Taking it apart', WORK.apart * apart.boxes + 1, [id], () => {
       if (!world.takeApart(id).length) this.#buttons.tell('No room here for the boxes');
-    });
+    }, this.#tooling(NOISE_METRES.dismantle));
   }
 
-  #begin(words: string, seconds: number, ids: readonly string[], finish: () => void): void {
-    this.#work = { words, seconds, ids, finish, done: 0 };
+  /** The noise of working at something with a tool. */
+  #tooling(metres: number): () => void {
+    let turns = 0;
+    return () => {
+      this.sound.tool(++turns % 3 === 0);
+      this.danger.noise(this.#at, metres, 0.08);
+    };
+  }
+
+  #begin(words: string, seconds: number, ids: readonly string[], finish: () => void, beat: () => void, every: number = WORK.turn): void {
+    this.#work = { words, seconds, ids, finish, beat, every, done: 0, beats: 0 };
     this.#buttons.hush();
     this.view.light(null);
   }
@@ -414,6 +754,10 @@ export class Game {
       return;
     }
     work.done += dt;
+    if (work.done > work.beats * work.every + 0.15 && work.done < work.seconds - 0.1) {
+      work.beats++;
+      work.beat();
+    }
     if (work.done < work.seconds) return;
     this.#work = null;
     this.#target = null;
@@ -460,6 +804,7 @@ export class Game {
     if (this.#mode !== 'walk') return;
     if (this.world.site === 'home') this.outside.drive();
     else this.#go('leave');
+    this.#buttons.hush();
   }
 
   /** What's out at the front that wasn't when you came, and would be left behind. */
@@ -548,11 +893,17 @@ export class Game {
     this.#bagIn = 0;
     this.#opened = index;
     live.searched.add(index);
+    this.sound.drawer();
+    this.danger.noise(this.#at, NOISE_METRES.openDrawer);
     if (hasLid(live.unit)) this.#clearLid(live);
   }
   #opened = 0;
 
   #blockedBy(blocker: string): void {
+    if (blocker === LOCKED) {
+      this.#buttons.tell('It’s locked');
+      return;
+    }
     this.#buttons.tell(blocker === 'wall' ? 'There isn’t room to open it' : `In the way: ${wordsFor(this.store.get(blocker))}`);
   }
 
@@ -737,6 +1088,7 @@ export class Game {
     const { signal } = this.#gone;
     const on = <K extends keyof HTMLElementEventMap>(name: K, heard: (event: HTMLElementEventMap[K]) => void) => canvas.addEventListener(name, heard, { signal, passive: false });
     on('pointerdown', (event) => {
+      if (this.#dying !== null || this.#mode === 'last') return;
       canvas.setPointerCapture(event.pointerId);
       const { pointerId, clientX, clientY } = event;
       if (this.#mode === 'walk') this.#thumbs.down(pointerId, clientX, clientY, canvas.clientWidth);
@@ -798,7 +1150,8 @@ export class Game {
   }
 
   #tap(px: number, py: number): void {
-    if (!this.ready) return;
+    // With one of them in your face, a tap is a thumb being moved.
+    if (!this.ready || this.#dying !== null || this.danger.move) return;
     const { clientWidth, clientHeight } = this.canvas;
     const hit = this.hands.item ? null : pick(this.world, this.camera, px, py, clientWidth, clientHeight);
     if (!hit && this.#vanOn(this.#rayAt(px, py).direction)) {
@@ -844,7 +1197,8 @@ export class Game {
 
     const { ground } = this.world;
     const { x, z } = this.#at;
-    Object.assign(this.#at, walkTo(ground, x, z, x + this.#speed.x * dt, z + this.#speed.z * dt, BODY.radius));
+    const wanted = this.danger.horde.pushOut({ x: x + this.#speed.x * dt, z: z + this.#speed.z * dt }, BODY.radius);
+    Object.assign(this.#at, walkTo(ground, x, z, wanted.x, wanted.z, BODY.radius));
     if (item && typeOf(item.type).wide && this.#roomNow() !== this.#heldRoom && roomAt(this.world.plan, x, z) === this.#heldRoom) {
       Object.assign(this.#at, { x, z });
       if (this.#grumbled <= 0) {
@@ -860,9 +1214,14 @@ export class Game {
       this.#buttons.tell(this.journey.site === 'home' ? 'Too far from home' : 'Too far from the van');
     }
     const gone = Math.hypot(this.#at.x - x, this.#at.z - z);
-    if (gone > 0.0005 || turn.x || turn.y) this.outside.walked();
     const speed = dt > 0 ? gone / dt : 0;
+    const steps = Math.floor(this.#stride / Math.PI);
     this.#stride += gone * (running ? 3.6 : 4.4);
+    if (Math.floor(this.#stride / Math.PI) !== steps) {
+      const weight = item && laden ? this.store.weightOf(item.id) : null;
+      this.sound.step(running, weight ?? 0);
+      this.danger.noise(this.#at, stepNoise(speed, running, weight), 0.07);
+    }
     const bounce = Math.min(speed / BODY.walkSpeed, 1.7) * BODY.bobHeight;
     this.#bob += (bounce - this.#bob) * (1 - Math.exp(-8 * dt));
     const floor = floorAt(ground, this.#at.x, this.#at.z);
@@ -887,10 +1246,10 @@ export class Game {
 
   /** Works out what you're looking at, for the buttons. */
   #look(dt: number): void {
-    if (this.#work) return;
+    if (this.#work || this.#dying !== null) return;
     this.#atVan = !this.#chosen && this.#vanOn(this.camera.getWorldDirection(new Vector3()));
     if (this.hands.item) {
-      this.#target = null;
+      this.#target = this.#door = null;
       this.view.light(null);
       return;
     }
@@ -909,6 +1268,15 @@ export class Game {
     const { clientWidth, clientHeight } = this.canvas;
     const hit = pick(this.world, this.camera, clientWidth / 2, clientHeight / 2, clientWidth, clientHeight);
     this.#aimAt(hit && !this.world.isMoving(hit.id) ? hit.id : null);
+    this.#door = this.#target ? null : this.#doorAhead();
+  }
+
+  /** A door that's locked, or standing open to be shut. */
+  #doorAhead(): number | null {
+    const { doors, solids } = this.world;
+    const prop = solids.ray(this.camera.position, this.camera.getWorldDirection(new Vector3()), BODY.reach)?.prop;
+    const index = prop ? doors.indexOf(prop) : -1;
+    return index >= 0 && (doors.isLocked(index) || doors.isOpen(index)) ? index : null;
   }
 
   #tooFar(id: string): boolean {
@@ -925,6 +1293,12 @@ export class Game {
 
   #say(): void {
     const { hands } = this;
+    if (this.#dying !== null) {
+      this.#buttons.progress(null);
+      this.#buttons.zone(null, false);
+      this.#buttons.show({});
+      return;
+    }
     const work = this.#work;
     this.#buttons.progress(work ? work.done / work.seconds : null);
     const free = this.#mode === 'van' && !this.store.inHands();
@@ -933,7 +1307,7 @@ export class Game {
     if (this.#searching) {
       const named = (this.#touched && this.store.has(this.#touched) && this.store.get(this.#touched)) || this.store.inHands();
       const words = named ? wordsFor(named) : null;
-      this.#buttons.show({ close: zone ? null : 'Close', words });
+      this.#buttons.show({ close: zone ? null : 'Close', words, use: zone ? null : this.#useOf(named) });
       return;
     }
     if (this.#mode === 'van') {
@@ -943,6 +1317,16 @@ export class Game {
     }
     if (this.#mode === 'leave') {
       this.#buttons.show({ words: this.#farewell, main: 'Drive home', big: true, other: 'Stay' });
+      return;
+    }
+    // Nothing else matters just now.
+    const { move } = this.danger;
+    if (this.#mode === 'walk' && move && !hands.item) {
+      this.#buttons.show({ main: move, big: true, urgent: true });
+      return;
+    }
+    if (this.#mode === 'walk' && hands.item && this.danger.chased) {
+      this.#buttons.show({ label: wordsFor(hands.item), main: 'Drop', big: true, urgent: true });
       return;
     }
     if (work) {
@@ -966,6 +1350,7 @@ export class Game {
         big: true,
         turn: true,
         tip: hands.tipLabel,
+        other: this.#useOf(hands.item),
         bag: small ? 'Pack' : null,
       });
       return;
@@ -980,10 +1365,16 @@ export class Game {
     const fixed = !!target && !!typeOf(target.type).fixed;
     const lift = target && typeOf(target.type).wide ? 'Shift' : 'Carry';
     const wired = !!target && this.#wiredIn(target.id);
+    const bed = !!target && this.#bed(target.id);
+    if (!target && this.#door !== null) {
+      const locked = this.world.doors.isLocked(this.#door);
+      this.#buttons.show({ label: locked ? 'Locked door' : 'Door', main: locked ? (this.#carries('crowbar') ? 'Lever open' : 'Force open') : 'Shut', bag: 'Backpack' });
+      return;
+    }
     this.#buttons.show({
       label: target && wordsFor(target),
-      main: target && (opens ? 'Open' : fixed ? null : wired ? 'Disconnect' : furniture ? lift : 'Take'),
-      other: opens && !fixed ? lift : null,
+      main: target && (bed ? 'Sleep' : opens ? 'Open' : fixed ? null : wired ? 'Disconnect' : furniture ? lift : 'Take'),
+      other: bed || (opens && !fixed) ? lift : this.#useOf(target),
       tip: target && this.#undoing(target.id),
       bag: 'Backpack',
     });
@@ -1029,9 +1420,12 @@ export class Game {
     if (this.#mode === 'leave') return this.#leavingPose();
     // Tall screens need a taller view, or the room turns into a slot.
     const tall = 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5);
+    // Down on the floor, and over on your side.
+    const over = this.#dying === null ? 0 : MathUtils.smoothstep(this.#dying, 0, 0.95) ** 1.7;
+    const jolt = this.#jolt * this.#joltSide;
     return {
-      at: new Vector3(this.#at.x, this.#height + BODY.eyeHeight + Math.sin(this.#stride * 2) * this.#bob, this.#at.z),
-      turn: new Quaternion().setFromEuler(camera.rotation.clone().set(this.#pitch, this.#yaw, Math.sin(this.#stride) * this.#bob * 0.12, 'YXZ')),
+      at: new Vector3(this.#at.x, this.#height + MathUtils.lerp(BODY.eyeHeight, 0.16, over) + Math.sin(this.#stride * 2) * this.#bob - Math.abs(jolt) * 0.05, this.#at.z),
+      turn: new Quaternion().setFromEuler(camera.rotation.clone().set(MathUtils.lerp(this.#pitch, 0.1, over) - Math.abs(jolt) * 0.09, this.#yaw + jolt * 0.07, Math.sin(this.#stride) * this.#bob * 0.12 + jolt * 0.16 + over * 1.25 * this.#joltSide, 'YXZ')),
       fov: MathUtils.lerp(RENDER.fovLandscape, RENDER.fovPortrait, tall),
     };
   }
@@ -1209,6 +1603,7 @@ export class Game {
       for (const { kind, at, width, bottom, height } of room.openings.front ?? []) if (kind === 'window' && inView(at - width / 2, at + width / 2, bottom, bottom + height, room.z0 - 0.3, room.z0)) street = true;
       for (const { kind } of [...(room.openings.back ?? []), ...(room.openings.right ?? [])]) if (kind === 'window') back = true;
     }
+    this.#seen = seen;
     // Looking down from above the walls, or with shadows to draw, everything has to be there.
     const all = y > HEIGHT - 0.06 || this.light.lights.some(({ shadow }) => shadow.needsUpdate);
     house.rooms.forEach((room, i) => (room.visible = all || seen.has(i)));
@@ -1250,6 +1645,8 @@ export class Game {
       opened: this.#opened,
       yaw: this.#yaw,
       pitch: this.#pitch,
+      door: this.#door,
+      dying: this.#dying,
       frame: this.#frame,
       stand: (x: number, z: number, yaw: number, pitch: number) => {
         Object.assign(this.#at, { x, z });
@@ -1269,4 +1666,39 @@ export class Game {
       },
     };
   }
+}
+
+/** For each room, the clearest place to see it from: in a corner or by a wall, with the most in view. */
+function lastViews(world: World): View[] {
+  const { plan, solids } = world;
+  const things = world.items().map(({ id }) => {
+    const { low, high } = world.boxOf(id);
+    return low.clone().add(high).multiplyScalar(0.5);
+  });
+  return plan.rooms.map(({ x0, x1, z0, z1 }) => {
+    const middle = { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
+    const inside = things.filter(({ x, z }) => x > x0 && x < x1 && z > z0 && z < z1);
+    let best: (View & { readonly score: number }) | null = null;
+    for (const s of [0, 0.5, 1]) {
+      for (const t of [0, 0.5, 1]) {
+        if (s === 0.5 && t === 0.5) continue;
+        const [x, z] = [MathUtils.lerp(x0 + 0.45, x1 - 0.45, s), MathUtils.lerp(z0 + 0.45, z1 - 0.45, t)];
+        const eye = new Vector3(x, 1.5, z);
+        // Not inside a wardrobe, or behind a door.
+        const near = [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => solids.ray(eye, new Vector3(Math.sin((i * Math.PI) / 4), 0, Math.cos((i * Math.PI) / 4)), 0.3)).length;
+        if (near > 0 || solids.ray(new Vector3(x, 2.3, z), new Vector3(0, -1, 0), 1)) continue;
+        const yaw = Math.atan2(-(middle.x - x), -(middle.z - z));
+        let score = 1 + Math.hypot(middle.x - x, middle.z - z) * 0.5;
+        for (const at of inside) {
+          const way = at.clone().sub(eye);
+          const far = way.length();
+          way.divideScalar(far);
+          if (-way.x * Math.sin(yaw) - way.z * Math.cos(yaw) < 0.55) continue;
+          if (!solids.ray(eye, way, far - 0.5)) score++;
+        }
+        if (!best || score > best.score) best = { x, z, yaw, score };
+      }
+    }
+    return best ?? { ...middle, yaw: 0 };
+  });
 }
