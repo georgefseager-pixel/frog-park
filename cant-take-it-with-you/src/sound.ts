@@ -25,6 +25,17 @@ const VOWELS = [
   [360, 760, 2200],
 ] as const;
 
+/** How many times higher, how loud, and how long, next to the lowest. */
+const OVERTONES = [
+  [1, 1, 1],
+  [2.7, 0.6, 0.85],
+  [5.2, 0.34, 0.6],
+  [9.1, 0.14, 0.4],
+] as const;
+const ONE = [[1, 1, 1]] as const;
+/** A moment's grace, or the very beginning of each sound is lost. */
+const SOON = 0.01;
+
 export class Sound {
   #context: AudioContext | null = null;
   #out!: GainNode;
@@ -54,11 +65,16 @@ export class Sound {
     const context = new AudioContext();
     this.#context = context;
     const squash = context.createDynamicsCompressor();
-    squash.threshold.value = -16;
-    squash.ratio.value = 5;
+    // Only catches the loudest, when several things happen at once.
+    squash.threshold.value = -9;
+    squash.knee.value = 8;
+    squash.ratio.value = 12;
+    squash.attack.value = 0.002;
+    const level = context.createGain();
+    level.gain.value = 0.72;
     this.#out = context.createGain();
-    this.#out.gain.value = 0.9;
-    this.#out.connect(squash).connect(context.destination);
+    this.#out.gain.value = 1.5;
+    this.#out.connect(squash).connect(level).connect(context.destination);
     this.#noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
     const samples = this.#noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -119,10 +135,10 @@ export class Sound {
     const level = Math.max(0, 1 - away / reach) ** 1.6;
     if (level < 0.004) return null;
     const gain = context.createGain();
-    gain.gain.value = level * (walls ? 0.55 : 1);
+    gain.gain.value = level * (walls ? 0.75 : 1.35);
     const dull = context.createBiquadFilter();
     dull.type = 'lowpass';
-    dull.frequency.value = (walls ? 900 : 9000) / (1 + away * 0.18);
+    dull.frequency.value = (walls ? 1500 : 11000) / (1 + away * 0.1);
     const pan = context.createStereoPanner();
     const right = away > 0.3 ? (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / away : 0;
     pan.pan.value = right * 0.85;
@@ -132,7 +148,7 @@ export class Sound {
 
   #burst(to: AudioNode, { at = 0, long, loud, from, to: end = from, q = 1, kind = 'bandpass', attack = 0.004 }: Burst): void {
     const context = this.#context!;
-    const start = context.currentTime + at;
+    const start = context.currentTime + SOON + at;
     const source = context.createBufferSource();
     source.buffer = this.#noise;
     const filter = context.createBiquadFilter();
@@ -149,20 +165,23 @@ export class Sound {
     source.stop(start + long + 0.02);
   }
 
+  /** A note that falls away. Phones can't play the lowest ones, so it has some higher ones in it too. */
   #tone(to: AudioNode, { at = 0, long, loud, from, to: end = from, attack = 0.004 }: Burst, type: OscillatorType = 'sine'): void {
     const context = this.#context!;
-    const start = context.currentTime + at;
-    const source = context.createOscillator();
-    source.type = type;
-    source.frequency.setValueAtTime(from, start);
-    source.frequency.exponentialRampToValueAtTime(Math.max(end, 20), start + long);
-    const gain = context.createGain();
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(loud, start + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0008, start + long);
-    source.connect(gain).connect(to);
-    source.start(start);
-    source.stop(start + long + 0.02);
+    const start = context.currentTime + SOON + at;
+    for (const [times, share, last] of type === 'sine' ? OVERTONES : ONE) {
+      const source = context.createOscillator();
+      source.type = type;
+      source.frequency.setValueAtTime(from * times, start);
+      source.frequency.exponentialRampToValueAtTime(Math.max(end * times, 20), start + long * last);
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(loud * share, start + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + long * last);
+      source.connect(gain).connect(to);
+      source.start(start);
+      source.stop(start + long * last + 0.02);
+    }
   }
 
   // You ---------------------------------------------------------------------------------
@@ -171,24 +190,24 @@ export class Sound {
   step(running: boolean, weight: number): void {
     const to = this.#place(null, 1);
     if (!to) return;
-    const hard = (running ? 0.5 : 0.2) + Math.min(weight, 60) * 0.006;
+    const hard = (running ? 1.1 : 0.55) + Math.min(weight, 60) * 0.008;
     const wander = 0.9 + Math.random() * 0.2;
     this.#tone(to, { from: 92 * wander, to: 48, long: 0.085, loud: hard * 0.55 });
     this.#burst(to, this.#indoors ? { from: 420 * wander, to: 240, long: 0.06, loud: hard * 0.34, q: 0.8 } : { from: 1500 * wander, to: 900, long: 0.07, loud: hard * 0.22, q: 0.6 });
     // Old floorboards.
-    if (this.#indoors && Math.random() < 0.05 + Math.min(weight, 60) * 0.003) this.#creak(to, 0.07);
+    if (this.#indoors && Math.random() < 0.05 + Math.min(weight, 60) * 0.003) this.#creak(to, 0.3);
   }
 
   #creak(to: AudioNode, loud: number): void {
     const from = 210 + Math.random() * 160;
-    for (let i = 0; i < 7; i++) this.#burst(to, { at: i * (0.022 + Math.random() * 0.014), from: from * (1 + i * 0.03), long: 0.035, loud: loud * (0.6 + Math.random() * 0.6), q: 14 });
+    for (let i = 0; i < 7; i++) this.#burst(to, { at: i * (0.022 + Math.random() * 0.014), from: from * (1 + i * 0.03), long: 0.045, loud: loud * (1.3 + Math.random() * 1.2), q: 8 });
   }
 
   /** Hinges. */
   door(at: Spot, near: boolean): void {
     const to = this.#place(at, 12, !near);
     if (!to) return;
-    this.#creak(to, 0.16);
+    this.#creak(to, 0.6);
     this.#burst(to, { from: 300, to: 520, long: 0.34, loud: 0.1, q: 1.2, attack: 0.1 });
   }
 
@@ -205,8 +224,8 @@ export class Sound {
     const to = this.#place(at, 9 + weight * 0.4);
     if (!to) return;
     const big = Math.min(weight / 40, 1);
-    this.#tone(to, { from: 190 - big * 105, to: 70 - big * 34, long: 0.07 + big * 0.24, loud: 0.16 + big * 0.7 });
-    this.#burst(to, { from: 1300 - big * 900, to: 500 - big * 330, long: 0.05 + big * 0.2, loud: 0.12 + big * 0.36, q: 0.7 });
+    this.#tone(to, { from: 190 - big * 105, to: 70 - big * 34, long: 0.07 + big * 0.24, loud: 0.3 + big * 0.75 });
+    this.#burst(to, { from: 1300 - big * 900, to: 500 - big * 330, long: 0.05 + big * 0.2, loud: 0.3 + big * 0.5, q: 0.7 });
     if (big > 0.35) this.#burst(to, { at: 0.07, from: 320, to: 160, long: 0.22, loud: big * 0.2, q: 2 });
   }
 
@@ -223,7 +242,7 @@ export class Sound {
     const to = this.#place(null, 1);
     if (!to) return;
     if (bar) {
-      this.#creak(to, 0.3);
+      this.#creak(to, 0.8);
       this.#burst(to, { at: 0.2, from: 1700, to: 800, long: 0.06, loud: 0.3, q: 2 });
       return;
     }
@@ -274,7 +293,7 @@ export class Sound {
     for (let i = 0; i < 3; i++) {
       const at = i * 0.3 + Math.random() * 0.05;
       if (verb === 'Eat') this.#burst(to, { at, from: 1500 + Math.random() * 900, to: 700, long: 0.11, loud: 0.17, q: 1 });
-      else if (verb === 'Drink') this.#tone(to, { at, from: 330, to: 165, long: 0.1, loud: 0.2, attack: 0.02 });
+      else if (verb === 'Drink') this.#tone(to, { at, from: 330, to: 165, long: 0.1, loud: 0.11, attack: 0.02 });
       else this.#burst(to, { at, from: 2300, to: 3600, long: 0.24, loud: 0.13, q: 0.8, attack: 0.1 });
     }
   }
@@ -301,8 +320,8 @@ export class Sound {
   thump(at: Spot, near: boolean): void {
     const to = this.#place(at, 20, !near);
     if (!to) return;
-    this.#tone(to, { from: 128, to: 52, long: 0.2, loud: 0.95 });
-    this.#burst(to, { from: 360, to: 190, long: 0.13, loud: 0.5, q: 0.9 });
+    this.#tone(to, { from: 128, to: 52, long: 0.2, loud: 1.2 });
+    this.#burst(to, { from: 420, to: 220, long: 0.13, loud: 0.95, q: 0.8 });
     for (let i = 0; i < 3; i++) this.#burst(to, { at: 0.03 + i * 0.03, from: 1800 + Math.random() * 600, long: 0.02, loud: 0.1, q: 4 });
   }
 
@@ -320,9 +339,9 @@ export class Sound {
     if (!to) return;
     const low = [84, 142, 78, 70, 128, 98][who % 6]! * (0.93 + Math.random() * 0.14);
     const vowel = Math.floor(Math.random() * VOWELS.length);
-    if (cry === 'murmur') this.#voice(to, low, low * 0.82, 1.3 + Math.random() * 0.9, 0.3, vowel, 0.3, 0.16);
-    else if (cry === 'notice') this.#voice(to, low * 0.95, low * 1.35, 1.1, 0.55, 1, 0.16, 0.2);
-    else if (cry === 'attack') this.#voice(to, low * 1.25, low * 1.6, 0.95, 0.85, 0, 0.12, 0.34);
+    if (cry === 'murmur') this.#voice(to, low, low * 0.82, 1.3 + Math.random() * 0.9, 0.5, vowel, 0.3, 0.16);
+    else if (cry === 'notice') this.#voice(to, low * 0.95, low * 1.35, 1.1, 0.8, 1, 0.16, 0.2);
+    else if (cry === 'attack') this.#voice(to, low * 1.25, low * 1.6, 0.95, 1.2, 0, 0.12, 0.34);
     else if (cry === 'hurt') this.#voice(to, low * 1.5, low * 0.9, 0.34, 0.6, 0, 0.02, 0.2);
     else {
       this.#voice(to, low * 1.1, low * 0.55, 1.4, 0.5, 2, 0.03, 0.4);
@@ -334,7 +353,7 @@ export class Sound {
   /** A throat: a rough buzz and some breath, shaped by a mouth. */
   #voice(to: AudioNode, from: number, end: number, long: number, loud: number, vowel: number, attack: number, rough: number): void {
     const context = this.#context!;
-    const start = context.currentTime;
+    const start = context.currentTime + SOON;
     const gain = context.createGain();
     gain.gain.setValueAtTime(0, start);
     gain.gain.linearRampToValueAtTime(loud, start + attack);

@@ -325,7 +325,7 @@ export class Zombie {
     this.thumps++;
     around.thump(gate, this);
     if (this.thumps >= ZOMBIES.thumps && around.push(gate, this)) this.#become(this.alarm >= 1 ? 'chase' : 'seek');
-    else if (this.quiet > ZOMBIES.givesUp) {
+    else if (this.quiet > ZOMBIES.givesUp || (this.quiet > ZOMBIES.hush && this.rng() < ZOMBIES.wanders)) {
       this.goal = null;
       this.alarm = 0;
       this.#become('idle', 3);

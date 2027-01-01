@@ -70,7 +70,9 @@ export class Horde {
   /** The street as you find it: some in the house, some outside, none of them near you. */
   settle(trip: number, you: Spot): void {
     const { rng, plan } = this;
-    const count = ([least, most]: readonly [number, number]) => Math.min(least + Math.floor((trip - 1) / 2) + Math.floor(rng() * 1.5), most);
+    // The first trip has as few as there can be.
+    const count = ([least, most]: readonly [number, number]) => (trip <= 1 ? least : Math.min(least + Math.floor((trip - 1) / 2) + Math.floor(rng() * 1.5), most));
+    const away = ZOMBIES.startsAway[trip <= 1 ? 0 : 1]!;
     const nav = this.#map();
     const rooms = plan.rooms.map((_, i) => i).filter((i) => plan.rooms[i]!.name !== 'hall');
     for (let i = count(ZOMBIES.inside); i > 0 && rooms.length; i--) {
@@ -81,8 +83,9 @@ export class Horde {
     }
     const { left, right, far, pavement } = linesOf(plan);
     for (let i = count(ZOMBIES.outside); i > 0; i--) {
-      const at = this.#clearSpot(nav, () => ({ x: left + 0.8 + rng() * (right - left - 1.6), z: far - 1 + rng() * (pavement - far + 0.5) }), (spot) => awayFrom(spot, you) > 6.5 && this.zombies.every((other) => awayFrom(other, spot) > 2));
-      if (at) this.#add(at);
+      const at = this.#clearSpot(nav, () => ({ x: left + 0.8 + rng() * (right - left - 1.6), z: far - 1 + rng() * (pavement - far + 0.5) }), (spot) => awayFrom(spot, you) > away && this.zombies.every((other) => awayFrom(other, spot) > 2));
+      // Its back to you, more or less: you see it before it sees you.
+      if (at) this.#add(at, Math.atan2(at.x - you.x, at.z - you.z) + (rng() - 0.5) * 1.8);
     }
   }
 
@@ -123,7 +126,7 @@ export class Horde {
   noise(at: Spot, metres: number, share = 1): void {
     for (const zombie of this.zombies) {
       const away = awayFrom(zombie, at);
-      if (away > metres) continue;
+      if (away > metres || (away > metres * ZOMBIES.muffled && this.#walled(at, zombie))) continue;
       // The further off, the vaguer it is about where.
       const vague = Math.min(away * 0.12, 1.2);
       zombie.hear({ x: at.x + (this.rng() - 0.5) * vague, z: at.z + (this.rng() - 0.5) * vague });
@@ -137,6 +140,14 @@ export class Horde {
       this.#drawn = 0;
       this.stray(at);
     }
+  }
+
+  /** Whether there's a wall or a shut door between two places. Furniture doesn't count. */
+  #walled(from: Spot, to: Spot): boolean {
+    const a = new Vector3(from.x, this.floor(from) + ZOMBIES.eyes, from.z);
+    const way = new Vector3(to.x, this.floor(to) + ZOMBIES.eyes, to.z).sub(a);
+    const far = way.length();
+    return far > 0.3 && !!this.world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => id !== null || kind === 'guard' || kind === 'limit' || kind === 'van');
   }
 
   // Getting about -----------------------------------------------------------------------
@@ -159,6 +170,14 @@ export class Horde {
     return this.#nav;
   }
   #house: ReturnType<typeof houseBlocks> | null = null;
+
+  /** Draws the map a few times over. The first goes are the slow ones, and this is done while it's dark. */
+  warm(): void {
+    for (let i = 0; i < 4; i++) {
+      this.#nav = null;
+      this.walkingDistance({ x: this.plan.gate, z: linesOf(this.plan).pavement - 0.6 }, { x: this.plan.safe[0], z: this.plan.safe[2] });
+    }
+  }
 
   /** How to get somewhere. Working it out takes a moment, so it's only done once a frame, and remembered. */
   #fieldTo(goal: Spot): Field | null {

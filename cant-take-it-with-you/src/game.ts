@@ -1671,13 +1671,18 @@ export class Game {
 /** For each room, the clearest place to see it from: in a corner or by a wall, with the most in view. */
 function lastViews(world: World): View[] {
   const { plan, solids } = world;
-  const things = world.items().map(({ id }) => {
-    const { low, high } = world.boxOf(id);
-    return low.clone().add(high).multiplyScalar(0.5);
-  });
+  const things = world
+    .items()
+    .filter(({ type }) => !typeOf(type).fixed)
+    .map(({ id }) => {
+      const { low, high } = world.boxOf(id);
+      return low.clone().add(high).multiplyScalar(0.5);
+    });
   return plan.rooms.map(({ x0, x1, z0, z1 }) => {
-    const middle = { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
     const inside = things.filter(({ x, z }) => x > x0 && x < x1 && z > z0 && z < z1);
+    // Towards your things, and the middle of the room if there's only a few.
+    const middle = { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
+    for (const axis of ['x', 'z'] as const) middle[axis] = (middle[axis] * 2 + inside.reduce((sum, at) => sum + at[axis], 0)) / (2 + inside.length);
     let best: (View & { readonly score: number }) | null = null;
     for (const s of [0, 0.5, 1]) {
       for (const t of [0, 0.5, 1]) {
@@ -1685,7 +1690,7 @@ function lastViews(world: World): View[] {
         const [x, z] = [MathUtils.lerp(x0 + 0.45, x1 - 0.45, s), MathUtils.lerp(z0 + 0.45, z1 - 0.45, t)];
         const eye = new Vector3(x, 1.5, z);
         // Not inside a wardrobe, or behind a door.
-        const near = [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => solids.ray(eye, new Vector3(Math.sin((i * Math.PI) / 4), 0, Math.cos((i * Math.PI) / 4)), 0.3)).length;
+        const near = [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => solids.ray(eye, new Vector3(Math.sin((i * Math.PI) / 4), 0, Math.cos((i * Math.PI) / 4)), 0.42)).length;
         if (near > 0 || solids.ray(new Vector3(x, 2.3, z), new Vector3(0, -1, 0), 1)) continue;
         const yaw = Math.atan2(-(middle.x - x), -(middle.z - z));
         let score = 1 + Math.hypot(middle.x - x, middle.z - z) * 0.5;

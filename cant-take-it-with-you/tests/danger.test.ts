@@ -1,0 +1,212 @@
+import RAPIER from '@dimforge/rapier3d-compat';
+import { Color } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import './canvas';
+import { TYPE_KEYS, typeOf } from '../src/items/catalogue';
+import { Journey } from '../src/journey';
+import { NEW_BODY } from '../src/life/body';
+import { forget, Keeper, readHome, type Shelf } from '../src/save';
+import { Sky } from '../src/scene/sky';
+import { NOISE_METRES, SKY_HOURS } from '../src/tuning';
+import { carryNoise, dropNoise, Impacts, stepNoise } from '../src/world/noise';
+import { Horde } from '../src/zombies/horde';
+import type { SavedZombie } from '../src/zombies/mind';
+import { makeRng } from '../src/rng';
+
+beforeAll(() => RAPIER.init());
+
+class Box implements Shelf {
+  readonly things = new Map<string, string>();
+  get length() {
+    return this.things.size;
+  }
+  key = (i: number) => [...this.things.keys()][i] ?? null;
+  getItem = (name: string) => this.things.get(name) ?? null;
+  setItem = (name: string, value: string) => void this.things.set(name, value);
+  removeItem = (name: string) => void this.things.delete(name);
+}
+
+const person = { x: 0.7, z: 1.2, yaw: 0.4, pitch: -0.1 };
+function out(seed = 7, trips = 1) {
+  const journey = Journey.begin(seed);
+  let world = journey.arrive(RAPIER);
+  for (let i = 0; i < trips * 2 - 1; i++) {
+    journey.leave(world);
+    world.free();
+    world = journey.arrive(RAPIER);
+  }
+  return { journey, world };
+}
+
+describe('noise', () => {
+  it('goes further the heavier a thing is, as the design doc says', () => {
+    const [chair, sofa, bed] = [typeOf('chair').weight, typeOf('sofa').weight, typeOf('bed').weight];
+    expect(carryNoise(chair)).toBeCloseTo(5, 0);
+    expect(carryNoise(bed)).toBe(14);
+    expect(dropNoise(chair, 2.5)).toBeGreaterThan(3);
+    expect(dropNoise(chair, 2.5)).toBeLessThan(6);
+    expect(dropNoise(sofa, 2.5)).toBeGreaterThanOrEqual(15);
+    for (const make of [carryNoise, (kg: number) => dropNoise(kg, 2.5)]) {
+      for (let kg = 1; kg < 90; kg++) expect(make(kg)).toBeGreaterThanOrEqual(make(kg - 1));
+    }
+    // Nothing at all is silent.
+    for (const type of TYPE_KEYS) expect(dropNoise(typeOf(type).weight, 2.5), type).toBeGreaterThanOrEqual(NOISE_METRES.drop.least);
+  });
+
+  it('is less when you take care', () => {
+    expect(stepNoise(0.5, false, null)).toBeLessThan(stepNoise(1.45, false, null));
+    expect(stepNoise(3.1, true, null)).toBe(NOISE_METRES.run);
+    expect(dropNoise(40, 0.3)).toBeLessThan(dropNoise(40, 2.5) / 2);
+  });
+
+  it('comes once from each thing that lands', () => {
+    const impacts = new Impacts();
+    const hits: number[] = [];
+    let [y, speed] = [1, 0];
+    for (let i = 0; i < 120; i++) {
+      speed += 9.81 / 60;
+      y = Math.max(0, y - speed / 60);
+      if (y === 0) speed = 0;
+      const hit = impacts.moved('tin', y, 1 / 60);
+      if (hit !== null) hits.push(hit);
+    }
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toBeGreaterThan(3.5);
+  });
+});
+
+describe('the light', () => {
+  it('goes from day to night and back without a jump, and is never too dark to see by', () => {
+    const level = (hour: number) => {
+      const sky = new Sky(hour);
+      const { r, g, b } = new Color().copy(sky.above).multiplyScalar(sky.glow);
+      return { glow: r * 0.3 + g * 0.6 + b * 0.1, sun: sky.sunShare, tint: sky.tint.g };
+    };
+    let was = level(0);
+    for (let hour = 0; hour <= 24; hour += 0.05) {
+      const now = level(hour % 24);
+      for (const name of ['glow', 'sun', 'tint'] as const) expect(Math.abs(now[name] - was[name]), `${name} at ${hour}`).toBeLessThan(0.06);
+      expect(now.glow).toBeGreaterThan(0.1);
+      was = now;
+    }
+    expect(level(SKY_HOURS.night).sun).toBeLessThan(level(12).sun / 5);
+  });
+});
+
+describe('locked doors', () => {
+  it('are never the front one on a first trip, and turn up after that', () => {
+    let fronts = 0;
+    let inside = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const first = out(seed);
+      const front = first.world.plan.doors.findIndex(({ front }) => front);
+      expect(first.world.doors.locked).not.toContain(front);
+      inside += first.world.doors.locked.length;
+      first.world.free();
+      const later = out(seed, 2);
+      fronts += Number(later.world.doors.locked.includes(front));
+      // Never more than the front and one inside.
+      expect(later.world.doors.locked.length).toBeLessThanOrEqual(2);
+      later.world.free();
+    }
+    expect(inside).toBeGreaterThan(1);
+    expect(fronts).toBeGreaterThan(0);
+  });
+});
+
+describe('closing the game', () => {
+  const zombies: SavedZombie[] = [{ at: [0.9, 1.9, 2.1], look: 2, goal: [0.7, 1.2], after: true }, { at: [3, 1, 0], look: 4, down: true, blows: 3 }];
+
+  it('keeps how you are, who is about, and which doors are locked', () => {
+    const { journey, world } = out(3);
+    Object.assign(journey.life, { food: 0.31, water: 0.2, health: 0.44, wounds: 2, hours: 43.7 });
+    world.doors.lock(2);
+    const shelf = new Box();
+    new Keeper(shelf, { main: () => journey.save(world, person, zombies), lately: () => journey.lately(person, zombies), shapes: journey.shapes, heaps: journey.heaps }).write();
+    const again = Journey.from(readHome(shelf)!);
+    expect(again.life.save()).toEqual(journey.life.save());
+    expect(again.zombies).toEqual(zombies);
+    const back = again.arrive(RAPIER);
+    expect(back.doors.locked).toEqual(world.doors.locked);
+    expect(back.doors.locked).toContain(2);
+    world.free();
+    back.free();
+  });
+
+  it('never costs you anything, even with one about to hit you', () => {
+    const { journey, world } = out(3);
+    let hits = 0;
+    const horde = new Horde(world, makeRng(1), { strike: () => hits++, cry: () => {}, thump: () => {} }, zombies.slice(0, 1));
+    const you = { ...person, dark: false, busy: false };
+    // Until its arms are up.
+    for (let i = 0; i < 600 && horde.zombies[0]!.mood !== 'windup'; i++) horde.step(1 / 60, you);
+    for (let i = 0; i < 40; i++) horde.step(1 / 60, you);
+    expect(horde.zombies[0]!.mood).toBe('windup');
+    const shelf = new Box();
+    new Keeper(shelf, { main: () => journey.save(world, person, horde.save()), lately: () => journey.lately(person, horde.save()), shapes: journey.shapes, heaps: journey.heaps }).write();
+    const again = Journey.from(readHome(shelf)!);
+    const later = new Horde(world, makeRng(1), { strike: () => hits++, cry: () => {}, thump: () => {} }, again.zombies!);
+    expect(again.life.health).toBe(1);
+    // It has to start again, and that's always long enough to do something about it.
+    for (let i = 0; i < 45; i++) later.step(1 / 60, you);
+    expect(hits).toBe(0);
+    world.free();
+  });
+
+  it('writes what has just happened to you at once', () => {
+    const { journey, world } = out(3);
+    const shelf = new Box();
+    const keeper = new Keeper(shelf, { main: () => journey.save(world, person), lately: () => journey.lately(person, []), shapes: journey.shapes, heaps: journey.heaps });
+    keeper.write();
+    journey.life.hit(0);
+    keeper.now();
+    const { body } = readHome(shelf)!;
+    expect(body!.health).toBeCloseTo(0.81, 2);
+    expect(body!.wounds).toBe(1);
+    world.free();
+  });
+
+  it('opens homes from before any of this, fed and well', () => {
+    const { journey, world } = out(3);
+    const shelf = new Box();
+    new Keeper(shelf, { main: () => journey.save(world, person), lately: () => journey.lately(person, []), shapes: journey.shapes, heaps: journey.heaps }).write();
+    for (const name of ['save', 'person']) {
+      const { body: _b, zombies: _z, locked: _l, trips, ...old } = JSON.parse(shelf.getItem(`cant-take-it-with-you/${name}`)!) as Record<string, unknown>;
+      shelf.setItem(`cant-take-it-with-you/${name}`, JSON.stringify(name === 'save' ? { ...old, trips } : old));
+    }
+    const again = Journey.from(readHome(shelf)!);
+    expect(again.life.save()).toEqual(NEW_BODY);
+    expect(again.zombies).toEqual([]);
+    expect(again.person).toEqual(person);
+    expect(again.store.save()).toEqual(journey.store.save());
+    world.free();
+  });
+});
+
+describe('dying', () => {
+  it('wipes this game and nothing else, and nothing writes it back', () => {
+    const { journey, world } = out(3);
+    const shelf = new Box();
+    shelf.setItem('another-game/save', 'keep me');
+    shelf.setItem('cant-take-it', 'not ours either');
+    const keeper = new Keeper(shelf, { main: () => journey.save(world, person), lately: () => journey.lately(person, []), shapes: journey.shapes, heaps: journey.heaps });
+    keeper.write();
+    expect(shelf.length).toBeGreaterThan(3);
+    keeper.stop();
+    forget(shelf);
+    keeper.touch();
+    keeper.step(5);
+    keeper.now();
+    keeper.write();
+    expect([...shelf.things.keys()].sort()).toEqual(['another-game/save', 'cant-take-it']);
+    world.free();
+  });
+
+  it('never happens at the wheel', () => {
+    const { journey, world } = out(3);
+    Object.assign(journey.life, { food: 0, water: 0, health: 0.03 });
+    journey.leave(world);
+    expect(journey.life.dead).toBe(false);
+    world.free();
+  });
+});

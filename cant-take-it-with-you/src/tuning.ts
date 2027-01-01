@@ -118,10 +118,17 @@ export const ZOMBIES = {
   /** A shove catches up to this many at once. */
   shoves: 2,
   /** Thumps to get through a door that isn't locked or blocked, and seconds between them. */
-  thumps: 5,
+  thumps: 8,
   thumpEvery: 0.95,
-  /** One that can't get through gives up after this long with nothing to hear. */
+  /** Keep quiet for this long behind a door, and each thump after that might be its last: this often. */
+  hush: 3.2,
+  wanders: 0.3,
+  /** One that can't get through always gives up after this long with nothing to hear. */
   givesUp: 26,
+  /** How much of a noise gets through a wall or a shut door. */
+  muffled: 0.55,
+  /** How far off the ones outside are when you get there, the first time and after that. */
+  startsAway: [9.5, 7.5],
   /** How many are about when you get there: inside, and out on the street. More with every trip, up to the most. */
   inside: [1, 2],
   outside: [1, 3],

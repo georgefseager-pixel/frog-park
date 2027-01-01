@@ -68,6 +68,26 @@ describe('hearing', () => {
     world.free();
   });
 
+  it('does not carry so well through walls and shut doors', () => {
+    const { world } = street();
+    const door = world.plan.doors.findIndex((each) => each.front);
+    const { x, z } = world.plan.doors[door]!;
+    const heard = (metres: number, loud: number) => {
+      const { horde: h } = horde(world);
+      const zombie = put(h, x, z - 1);
+      h.noise({ x, z: z - 1 + metres }, loud);
+      return zombie.mood === 'startled';
+    };
+    // Through the shut front door, from the hall.
+    expect(world.doors.isOpen(door)).toBe(false);
+    expect(heard(3, 4)).toBe(false);
+    expect(heard(3, 6)).toBe(true);
+    for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x, z: z - 0.5 }, { x: 0, z: 1.4 });
+    expect(world.doors.isOpen(door)).toBe(true);
+    expect(heard(3, 4)).toBe(true);
+    world.free();
+  });
+
   it('brings one to the noise, which then loses interest', () => {
     const { world } = street();
     const { horde: h } = horde(world);
@@ -287,6 +307,28 @@ describe('doors', () => {
     }
   });
 
+  it('keeping quiet behind one often sends them away, and never if you go on making a noise', () => {
+    const through = [true, false].map((quiet) => {
+      let opened = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        const { world } = street();
+        const front = world.plan.doors.findIndex((door) => door.front);
+        const { x, z } = world.plan.doors[front]!;
+        const { horde: h } = horde(world, seed);
+        const zombie = Object.assign(new Zombie({ x, z: z - 1.2, yaw: 0 }, 0, makeRng(seed * 31)), { alarm: 1, mood: 'chase' as const, goal: { x, z: z + 1.5 } });
+        h.zombies.push(zombie);
+        run(h, you(99, 99), 14, () => {
+          if (!quiet) zombie.quiet = 0;
+        });
+        opened += Number(world.doors.isOpen(front));
+        world.free();
+      }
+      return opened;
+    });
+    expect(through[0]).toBeLessThan(7);
+    expect(through[1]).toBe(12);
+  }, 30000);
+
   it('a wardrobe against the door keeps them out', () => {
     const { world } = street();
     const front = world.plan.doors.findIndex((door) => door.front);
@@ -329,7 +371,9 @@ describe('the street', () => {
         const at = { x: world.plan.gate, z: -3.4 };
         void journey;
         h.settle(trip, at);
-        expect(h.zombies.length).toBeGreaterThan(0);
+        // At least one in the house, and one you can see outside.
+        expect(h.zombies.length).toBeGreaterThan(1);
+        expect(h.zombies.some(({ z }) => z < world.plan.outer.z0)).toBe(true);
         for (const zombie of h.zombies) expect(awayFrom(zombie, at)).toBeGreaterThan(3);
         run(h, you(at.x, at.z), 1);
         expect(log.strikes).toBe(0);

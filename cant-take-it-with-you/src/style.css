@@ -40,7 +40,8 @@ body {
   inset: 0 0 auto;
   box-sizing: border-box;
   min-height: calc(env(safe-area-inset-top) + 58px);
-  padding: calc(env(safe-area-inset-top) + 14px) 108px 14px;
+  padding: calc(env(safe-area-inset-top) + 17px) calc(env(safe-area-inset-right) + 14px) 14px
+    calc(env(safe-area-inset-left) + 128px);
   background: linear-gradient(rgb(18 15 12 / 0.82), rgb(18 15 12 / 0.6) 70%, transparent);
   color: #e6dfce;
   font-size: 17px;
@@ -463,12 +464,6 @@ button:active {
     height: 44px;
     min-width: 88px;
     padding: 0 20px;
-  }
-
-  #use {
-    left: auto;
-    right: calc(env(safe-area-inset-right) + 16px);
-    bottom: calc(env(safe-area-inset-bottom) + 14px);
   }
 
   #zone {

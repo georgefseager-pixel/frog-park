@@ -77,6 +77,7 @@ export class Danger {
       },
       calm ? [] : (journey.zombies ?? []),
     );
+    if (!calm) this.horde.warm();
     if (calm || journey.zombies) return;
     if (journey.site === 'street') this.horde.settle(journey.trips, you);
     // Anything near enough will have heard you pull up.

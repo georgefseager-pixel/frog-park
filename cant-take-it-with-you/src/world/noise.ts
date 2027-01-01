@@ -22,7 +22,7 @@ export function dropNoise(kilograms: number, speed: number): number {
   return within(from + perKilogram * kilograms, least, most) * within(speed / 2.4, 0.4, 1);
 }
 
-type Falling = { y: number; speed: number };
+type Falling = { y: number; speed: number; fastest: number };
 
 /** Notices things hitting the floor, and how hard. */
 export class Impacts {
@@ -32,13 +32,15 @@ export class Impacts {
   moved(id: string, y: number, dt: number): number | null {
     const was = this.#falling.get(id);
     if (!was || dt <= 0) {
-      this.#falling.set(id, { y, speed: 0 });
+      this.#falling.set(id, { y, speed: 0, fastest: 0 });
       return null;
     }
     const speed = (was.y - y) / dt;
-    const hit = was.speed > 0.55 && speed < was.speed * 0.45 ? was.speed : null;
+    // The floor stops it partway through a frame, so the last one looks slower than it was.
+    const hit = was.speed > 0.55 && speed < was.speed * 0.45 ? was.fastest : null;
     was.y = y;
     was.speed = speed;
+    was.fastest = hit === null ? Math.max(was.fastest, speed) : 0;
     return hit;
   }
 
