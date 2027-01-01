@@ -29,7 +29,7 @@ import { Rummage, type Thrown } from './rummage/rummage';
 import type { Journey } from './journey';
 import type { Person } from './save';
 import { Daylight } from './scene/daylight';
-import { hasLid, swing, UNITS, type Unit } from './scene/units';
+import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
 import { BODY, CAB, DRAWER, DRIVING, FIGHT, LAST, LEAVING, LIFE, NOISE_METRES, RENDER, SIEGE, STOW, TOUCH, WINDOWS, WORK } from './tuning';
@@ -49,6 +49,13 @@ import type { SavedZombie, Zombie } from './zombies/mind';
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
 const ease = (t: number) => MathUtils.smootherstep(t, 0, 1);
+/** What to ease to get this. */
+const uneased = (share: number) => {
+  let [low, high] = [0, 1];
+  while (high - low > 0.001) if (ease((low + high) / 2) < share) low = (low + high) / 2;
+  else high = (low + high) / 2;
+  return share && high;
+};
 const DOWN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
 /** Over a drawer the light comes from higher up. The first of these with a clear view of it is used. */
@@ -75,6 +82,8 @@ type Live = {
   readonly id: string;
   readonly unit: Unit;
   readonly ajar: number[];
+  /** How far out each was when you got there. */
+  readonly left: readonly number[];
   readonly searched: Set<number>;
   /** How far its doors or lid are open, and the furthest each can go here. */
   swung: number;
@@ -123,8 +132,6 @@ export type Outside = {
   readonly saveNow: () => void;
   /** Off to the other place. */
   readonly drive: () => void;
-  /** Home, and ready to put the van back where it goes. */
-  readonly park: () => void;
   /** Going to bed. */
   readonly sleep: () => void;
   /** You're dead. There's no going back from here. */
@@ -173,6 +180,8 @@ export class Game {
   #joltSide = 1;
   /** Felt through your arms: how hard, and which way. */
   #kick = 0;
+  /** How far you've looked down to see where you're putting your foot. */
+  #treads = 0;
   #kickSide = 0;
   /** How far into being held by one of them you are, for the camera. */
   #held = 0;
@@ -233,7 +242,13 @@ export class Game {
   ) {
     this.front = front;
     this.ride = new Ride(world, house, sound);
-    const { person } = journey;
+    let { person } = journey;
+    if (person && this.ride.home && !this.ride.inPlace) {
+      // It always goes back to its own place, and nobody's left standing in it.
+      this.ride.putAway();
+      const beside = person.seated ? null : this.ride.rise();
+      if (beside) person = { ...person, ...beside };
+    }
     if (!person) this.ride.arrive();
     else if (person.seated) this.ride.resume(!!person.running);
     else if (person.running) this.ride.driver.run();
@@ -270,7 +285,7 @@ export class Game {
       beaten: (by) => this.#beaten(by),
     }, outside.calm);
     if (!outside.calm) this.ride.driver.horde = this.danger.horde;
-    scene.add(house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root);
+    scene.add(house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root, this.danger.leg.root);
     const { food, water, dark } = this.life;
     this.#told = { food: this.#lack(food), water: this.#lack(water), dark };
     this.#buttons = new Buttons(
@@ -392,6 +407,35 @@ export class Game {
     return this.#searching && this.#blend >= 0.6;
   }
 
+  /**
+   * Whether the room round an open drawer needs drawing again, or a picture of it will do. It does while the camera or the
+   * drawer's moving, if anything has fallen or been knocked, and every other frame with a zombie about. Otherwise
+   * only now and then, for the time of day, and not while you've something in your fingers.
+   */
+  get roomChanged(): boolean {
+    return this.#roomChanged;
+  }
+  #roomChanged = true;
+  #sincePicture = 0;
+  readonly #pictured = new Matrix4();
+
+  #watchRoom(dt: number): void {
+    if (!this.lookingDown) {
+      this.#roomChanged = true;
+      return;
+    }
+    const { camera, rummage, world } = this;
+    camera.updateMatrixWorld();
+    const view = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const settled = this.#blend >= 1 && this.#bagIn >= 1 && (this.#pull >= 1 || !this.#open) && view.equals(this.#pictured);
+    this.#pictured.copy(view);
+    this.#sincePicture += dt;
+    const still = settled && !world.anyMoving && !this.light.due;
+    const old = this.#sincePicture > (rummage.busy ? 12 : 3) || (this.danger.inSight && this.#sincePicture > 0.03);
+    this.#roomChanged = !still || old;
+    if (this.#roomChanged) this.#sincePicture = 0;
+  }
+
   step(dt: number): void {
     this.#dt = dt;
     if (this.#mode === 'last') {
@@ -429,6 +473,7 @@ export class Game {
     this.#lightRoom(dt);
     this.#showRooms();
     this.view.update(this.camera, this.canvas.clientHeight, this.#drawn);
+    this.#watchRoom(dt);
     this.#say();
     this.sound.listen(dt, this.#at, this.ride.seated ? this.ride.pose.yaw : this.#yaw, this.#roomNow() >= 0, this.life.health, this.#birds);
     this.#gauges.show(dt, this.life, this.#mode === 'walk' || this.#mode === 'drive' || this.#mode === 'leave' ? 'walking' : 'searching', this.danger.sensed, this.danger.breath);
@@ -445,7 +490,8 @@ export class Game {
   #drive(dt: number): void {
     const { ride, sound, light } = this;
     const driving = this.#mode === 'drive' && this.#dying === null;
-    const { bump, met, knocked, started, out } = ride.step(dt, driving ? this.#thumbs : null, this.journey.rested);
+    const coming = ride.going === 'in';
+    const { bump, met, knocked, out } = ride.step(dt, driving ? this.#thumbs : null);
     if (ride.seated) {
       Object.assign(this.#at, ride.seat, { y: 0 });
       this.#height = 0;
@@ -454,6 +500,8 @@ export class Game {
       this.#pace = 0;
       this.world.solids.stand(this.#at.x, 0, this.#at.z);
     }
+    // Parked.
+    if (coming && !ride.going) this.outside.saveNow();
     ride.draw(dt, this.camera.aspect);
     ride.hum(dt);
     if (ride.swinging || ride.gateMoving) this.view.shadowsStale = true;
@@ -466,7 +514,7 @@ export class Game {
       this.#kick = Math.max(this.#kick, 0.5);
     }
     if (knocked) this.view.shadowsStale = true;
-    if (started && ride.seated && !this.journey.trips && !this.#toldHow) {
+    if (ride.seated && !ride.home && !ride.off && this.journey.trips <= 1 && this.ready && !this.#toldHow) {
       this.#toldHow = true;
       this.#buttons.tell('Left thumb drives. Right thumb looks round', 5);
     }
@@ -504,6 +552,7 @@ export class Game {
     this.sound.cabDoor();
     this.danger.noise(this.#at, NOISE_METRES.cabDoor);
     this.#go('drive');
+    if (this.ride.home && !this.journey.rested) this.#buttons.tell('Too late to go out again today');
     this.#atVan = null;
     this.#gap = null;
     // It may not be here long, so nothing's shaded by it from now on.
@@ -534,8 +583,8 @@ export class Game {
     this.#pitch = -0.04;
   }
 
-  /** Home again: the van's in its place, the gate's shut, and you're standing beside it. */
-  putVanAway(): void {
+  /** Straight to where you'd be: the van's in its place, the gate's shut, and you're standing beside it. */
+  #putVanAway(): void {
     this.interrupt();
     this.ride.putAway();
     const spot = this.ride.rise();
@@ -764,12 +813,12 @@ export class Game {
   lookBack(): number {
     this.interrupt();
     this.#stopLive();
-    this.putVanAway();
+    this.#putVanAway();
     this.#mode = 'last';
     this.#blend = 1;
     this.danger.horde.clear();
     this.danger.draw(0, this.camera);
-    this.danger.arms.root.visible = this.danger.crowd.root.visible = this.hands.root.visible = false;
+    this.danger.leg.root.visible = this.danger.arms.root.visible = this.danger.crowd.root.visible = this.hands.root.visible = false;
     this.#buttons.show({});
     this.#buttons.progress(null);
     this.#buttons.hush();
@@ -1226,30 +1275,38 @@ export class Game {
   #wheelWords(): { readonly main: string | null; readonly other?: string | null } {
     const { ride } = this;
     const { running, starting } = ride.driver;
+    if (this.ready && ride.going) return { main: null, other: ride.going === 'out' && ride.within ? 'Go back' : null };
     if (!this.ready || starting || !ride.still) return { main: null };
+    if (ride.home) return this.journey.rested ? { main: 'Set off', other: 'Get out' } : { main: 'Get out' };
     if (!running) return { main: 'Start', other: 'Get out' };
-    // Home, but not where it lives.
-    if (ride.home && !ride.inPlace) return { main: ride.within ? 'Park' : null };
     return { main: 'Switch off', other: 'Get out' };
   }
 
   #atWheel(press: Press): void {
     const { main, other } = this.#wheelWords();
     const says = press === 'main' ? main : press === 'other' ? other : null;
-    const { driver, home } = this.ride;
+    const { driver } = this.ride;
     if (says === 'Get out') this.#getOut();
-    else if (says === 'Park') this.outside.park();
+    else if (says === 'Go back') this.ride.goBack();
+    else if (says === 'Set off') this.#setOut();
     else if (says === 'Switch off') {
       driver.stop();
       this.outside.changed();
     } else if (says === 'Start') {
-      if (home && !this.journey.rested) {
-        this.#buttons.tell('Too late to go out again today');
-        return;
-      }
       driver.start();
       this.sound.ignition(DRIVING.startSeconds);
     }
+  }
+
+  /** From home. The van knows the way from here. */
+  #setOut(): void {
+    const inWay = this.ride.leave();
+    if (inWay) {
+      const name = typeOf(this.store.get(inWay).type).name;
+      this.#buttons.tell(`${name} in the way of the van`);
+      return;
+    }
+    this.sound.ignition(DRIVING.startSeconds);
   }
 
   /** Not yet. */
@@ -1301,7 +1358,9 @@ export class Game {
     if (!unit) this.#units.set(key, (unit = UNITS[model]!(look)));
     this.front.add(unit.group);
     standIn(unit.group, this.world, id);
-    this.#live = { id, unit, ajar: unit.bays.map(() => 0), searched: new Set(), swung: 0, wait: 0, check: 0.3, limits: this.#limits(unit, id) };
+    // Somebody might have left it open.
+    const left = unit.bays.map((bay, i) => (behind(bay) ? 0 : (item.ajar?.[i] ?? 0)));
+    this.#live = { id, unit, left, ajar: [...left], searched: new Set(), swung: uneased(ajarOf(unit, item.ajar ?? [])), wait: 0, check: 0.3, limits: this.#limits(unit, id) };
     this.rummage.fill(unit, (index) => drawerOf(id, index));
     const blocker = this.#cramped(unit);
     if (blocker) {
@@ -1311,6 +1370,7 @@ export class Game {
     }
     this.#slideDrawers();
     this.view.hide(id, true);
+    if (item.ajar) this.store.leave(id, null);
     if (unit.bays.length > 1) this.#go('front');
     else this.openDrawer(0);
   }
@@ -1471,7 +1531,7 @@ export class Game {
     if (!live) return;
     const share = 1 - Math.exp(-14 * dt);
     live.ajar.forEach((was, i) => {
-      const goal = this.#mode === 'walk' ? 0 : this.#pressed === i ? DRAWER.ajar + 0.02 : live.searched.has(i) ? DRAWER.ajar : 0;
+      const goal = this.#mode === 'walk' ? 0 : this.#pressed === i ? DRAWER.ajar + 0.02 : live.searched.has(i) ? DRAWER.ajar : live.left[i]!;
       live.ajar[i] = was + (goal - was) * share;
     });
     const wide = this.#mode === 'front' || this.#mode === 'drawer' ? 1 : 0;
@@ -1645,8 +1705,24 @@ export class Game {
     this.#bob = MathUtils.damp(this.#bob, 0, 8, dt);
   }
 
+  /** Bringing your foot down on one: you step up to it, looking at what you're doing. */
+  #tread(dt: number, on: { readonly x: number; readonly z: number }): void {
+    const { x, y, z } = this.#at;
+    const away = Math.hypot(on.x - x, on.z - z);
+    const turn = Math.atan2(x - on.x, z - on.z) - this.#yaw;
+    if (away > 0.15) this.#yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-12 * dt));
+    const go = Math.min(Math.max(away - FIGHT.stompFrom, 0), FIGHT.stompSteps * dt) / Math.max(away, 0.01);
+    this.#speed.x = this.#speed.z = 0;
+    const ground = this.world.groundAt(y);
+    const wanted = this.danger.horde.pushOut({ x: x + (on.x - x) * go, z: z + (on.z - z) * go, y }, BODY.radius);
+    Object.assign(this.#at, walkTo(ground, x, z, wanted.x, wanted.z, BODY.radius));
+    this.#at.y = floorAt(ground, this.#at.x, this.#at.z);
+    this.#pace = 0;
+  }
+
   #walk(dt: number): void {
-    const { breath, grip } = this.danger;
+    const { breath, grip, treading } = this.danger;
+    this.#treads = MathUtils.damp(this.#treads, treading ? 1 : 0, treading ? 13 : 5, dt);
     if (grip) {
       this.#struggle(dt, grip.zombie);
       return;
@@ -1658,6 +1734,10 @@ export class Game {
       return;
     }
     const turn = this.#thumbs.takeTurn();
+    if (treading) {
+      this.#tread(dt, treading);
+      return;
+    }
     this.#yaw -= turn.x * TOUCH.lookRadiansPerPixel;
     this.#pitch = MathUtils.clamp(this.#pitch - turn.y * TOUCH.lookRadiansPerPixel, -1.35, 1.2);
 
@@ -1838,7 +1918,7 @@ export class Game {
     if (this.#mode === 'walk' && this.#facing) {
       const { move, grip } = this.danger;
       this.#buttons.progress(grip ? grip.struggle : null);
-      this.#buttons.show({ main: move, big: true, urgent: true, other: move === 'Swing' ? 'Shove' : null });
+      this.#buttons.show({ main: move, big: true, urgent: true, other: this.danger.other });
       return;
     }
     if (this.#mode === 'walk' && hands.item && !weapon && this.danger.chased) {
@@ -1954,12 +2034,12 @@ export class Game {
     const [rock, sway] = [Math.sin(clock * 13) * 0.6 + Math.sin(clock * 21.7) * 0.4, Math.sin(clock * 9.1)];
     // Ducking through a window, and leaning into it.
     const through = this.#climb ? Math.sin(this.#climb.time * Math.PI) : 0;
-    const pitch = MathUtils.lerp(this.#pitch, 0.1, over) - Math.abs(jolt) * 0.09 - kick * 0.045 + held * rock * 0.02;
+    const pitch = MathUtils.lerp(MathUtils.lerp(this.#pitch, 0.1, over), Math.min(this.#pitch, -1), this.#treads * (1 - over)) - Math.abs(jolt) * 0.09 - kick * 0.045 + held * rock * 0.02;
     const roll = Math.sin(this.#stride) * this.#bob * 0.12 + jolt * 0.16 + over * 1.25 * this.#joltSide - kick * this.#kickSide * 0.03 + held * sway * 0.045 + through * 0.16;
     return {
       at: new Vector3(
         this.#at.x + held * sway * 0.018 * Math.cos(this.#yaw),
-        this.#height + MathUtils.lerp(BODY.eyeHeight, 0.16, over) + Math.sin(this.#stride * 2) * this.#bob - Math.abs(jolt) * 0.05 - held * (0.04 - rock * 0.012) - through * 0.08,
+        this.#height + MathUtils.lerp(BODY.eyeHeight, 0.16, over) + Math.sin(this.#stride * 2) * this.#bob - Math.abs(jolt) * 0.05 - this.#treads * 0.05 - held * (0.04 - rock * 0.012) - through * 0.08,
         this.#at.z - held * sway * 0.018 * Math.sin(this.#yaw),
       ),
       turn: new Quaternion().setFromEuler(camera.rotation.clone().set(pitch, this.#yaw + jolt * 0.07 + kick * this.#kickSide * 0.035, roll, 'YXZ')),
@@ -2194,8 +2274,13 @@ export class Game {
     const over = y > level + HEIGHT - 0.06;
     // Nothing upstairs, though, or its floor would be in the way.
     const beneath = (room: number) => over && here >= 0 && !level && isUpstairs(plan, room);
-    const all = over || this.light.lights.some(({ shadow }) => shadow.needsUpdate);
-    const out = all || seen.has(-1);
+    const inRoom = (i: number) => {
+      const { x0, x1, z0, z1, y: base = 0 } = plan.rooms[i]!;
+      return inView(x0 - 0.3, x1 + 0.3, base, base + HEIGHT, z0 - 0.3, z1 + 0.3);
+    };
+    const all = over ? this.light.due : this.light.lights.some(({ shadow }) => shadow.needsUpdate);
+    if (over) for (let i = first; i < last; i++) if (!beneath(i) && inRoom(i)) seen.add(i);
+    const out = all || over || seen.has(-1);
     const shown = (room: number) => !beneath(room) && (seen.has(room) || (all && room >= first && room < last));
     house.rooms.forEach((room, i) => (room.visible = shown(i)));
     house.shells.forEach((shell, i) => {
@@ -2215,7 +2300,7 @@ export class Game {
       glass.show({ drawn: windows.drawn(i), open: windows.openness(i), broken: windows.isBroken(i), hurt: windows.hurtOf(i), shake: windows.shakeOf(i), seen: indoors, near: indoors || out });
     });
     // Things are drawn where you can see them, and cast shadows in the house you're at.
-    const rooms = over && here >= 0 ? new Set([-1, ...plan.rooms.keys()].filter((room) => room < 0 || (room >= first && room < last && !beneath(room)))) : null;
+    const rooms = over && here >= 0 ? new Set([-1, ...plan.rooms.keys()].filter((room) => room < 0 || (room >= first && room < last && !beneath(room) && (all || seen.has(room))))) : null;
     // And behind you, where the mirror shows it.
     this.#drawn = { seen: rooms ?? (over ? null : seen), region, round: this.#inside };
   }

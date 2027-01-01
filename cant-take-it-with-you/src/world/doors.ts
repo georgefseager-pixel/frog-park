@@ -381,6 +381,21 @@ export class Doors {
     return (this.#outlines ??= this.#blocksOf(({ angle, goal, fell }) => angle === goal && !fell));
   }
 
+  /** The flat of a shut door somebody is right up against: a place on it, and which way it faces. */
+  flatNear({ x, z, y = 0 }: { readonly x: number; readonly z: number; readonly y?: number }, reach: number): { readonly x: number; readonly z: number; readonly nx: number; readonly nz: number } | null {
+    for (const { plan, angle, goal, fell } of this.#states) {
+      if (angle !== 0 || goal !== 0 || fell || Math.abs((plan.y ?? 0) - y) > 1) continue;
+      const { at } = hang(plan, 0);
+      const across = plan.along === 'x';
+      const [off, aside] = across ? [z - at.z, x - plan.x] : [x - at.x, z - plan.z];
+      if (Math.abs(off) > reach || Math.abs(aside) > plan.width / 2 + 0.2) continue;
+      const way = Math.sign(off) || 1;
+      const out = (THICK / 2 + 0.012) * way;
+      return across ? { x: plan.x, z: at.z + out, nx: 0, nz: way } : { x: at.x + out, z: plan.z, nx: way, nz: 0 };
+    }
+    return null;
+  }
+
   /** The same, for doors that are standing open. */
   get openBlocks(): ByStorey<Block[]> {
     return this.#blocksOf(({ angle, goal }) => angle === goal && angle !== 0);

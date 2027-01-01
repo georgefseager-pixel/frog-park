@@ -302,10 +302,10 @@ function backDoor(use: Finish, side: -1 | 1): Group {
     seal.position.x = -side * (w0 + w1);
   }
   // Inside: a board, and the rod that works the catches.
-  made.add(box([0.72, 0.68, 0.008], [-side * 0.55, 1.03, -0.026], wood('pale')));
+  made.add(box([0.72, 0.68, 0.008], [-side * 0.55, 1.03, -0.0275], wood('pale')));
   const rod = add(new CylinderGeometry(0.008, 0.008, 1.48, 8), use.steel);
   rod.position.set(-side * 0.995, 1.3, -0.032);
-  made.add(box([0.05, 0.12, 0.014], [-side * 0.985, 1.24, -0.029], use.plastic));
+  made.add(box([0.05, 0.12, 0.014], [-side * 0.985, 1.24, -0.031], use.plastic));
   for (const y of [0.72, 1.28, 1.82]) {
     const barrel = add(new CylinderGeometry(0.014, 0.014, 0.1, 12), use.steel);
     barrel.position.set(0, y, 0);

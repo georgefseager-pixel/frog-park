@@ -546,6 +546,9 @@ export const hungIn = (doors: readonly DoorPlan[], room: RoomPlan, at: number): 
 
 // Windows --------------------------------------------------------------------------------
 
+/** Window glass, back from the inside face of the wall. */
+export const GLASS = 0.14;
+
 export type WindowPlan = {
   readonly room: number;
   readonly side: Side;

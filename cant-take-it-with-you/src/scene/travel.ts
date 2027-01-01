@@ -1,9 +1,12 @@
 /**
  * The drive between places, seen from the side of the road. Putting up a whole street takes a few seconds, when
  * nothing else can be done, so all of this is pictures sliding past in CSS: a phone goes on moving those by itself.
+ * Each strip is drawn into a canvas of its own first. A phone may drop a wide picture it's moving, or parts of one, and not
+ * get round to putting it back while the game is busy, so that hedges come and go. It never does that to a canvas.
  */
 import { SRGBColorSpace } from 'three';
 import { clockWords } from '../life/gauges';
+import { WHEEL } from './bodywork';
 import { Sky } from './sky';
 import farUrl from './travel/far.webp?url';
 import hedgeUrl from './travel/hedge.webp?url';
@@ -14,13 +17,20 @@ import roadUrl from './travel/road.webp?url';
 import treesUrl from './travel/trees.webp?url';
 import wheelUrl from './travel/wheel.webp?url';
 
+/** How the van's pictures were taken: how big they are and how far below the road they start, all in metres, how far off the middle its back end is, and looking down by how much. */
+export const SIDE_ON = { wide: 5.7, tall: 3.1, below: 0.5, back: 2.45, tilt: (10 * Math.PI) / 180 } as const;
+/** How far out from the middle of the van the outsides of its wheels are. */
+const HUB = 1.04;
+/** Where the middle of a wheel is in them, from the back end of the van's picture and up from the bottom. */
+const hubAt = (along: number) => ({ x: SIDE_ON.wide / 2 - SIDE_ON.back + along, y: SIDE_ON.below + WHEEL.up * Math.cos(SIDE_ON.tilt) - HUB * Math.sin(SIDE_ON.tilt) });
+
 /** Each strip: how many metres it is from end to end, how tall, how far below the ground it starts, and how fast it goes by. */
 const STRIPS = [
-  { name: 'far', url: farUrl, wide: 60, tall: 9, below: -0.75, speed: 0.5 },
-  { name: 'trees', url: treesUrl, wide: 30, tall: 8.4, below: -0.75, speed: 2.2 },
-  { name: 'road', url: roadUrl, wide: 16, tall: 1.9, below: 0.55, speed: 7.5 },
-  { name: 'hedge', url: hedgeUrl, wide: 24, tall: 7.4, below: -0.72, speed: 6.6 },
-  { name: 'near', url: nearUrl, wide: 20, tall: 2.3, below: 2.02, speed: 13 },
+  { name: 'far', url: farUrl, wide: 60.3, tall: 9, below: -0.75, speed: 0.5 },
+  { name: 'trees', url: treesUrl, wide: 30.6, tall: 8.4, below: -0.75, speed: 2.2 },
+  { name: 'road', url: roadUrl, wide: 24, tall: 1.9, below: 0.55, speed: 7.5 },
+  { name: 'hedge', url: hedgeUrl, wide: 24.3, tall: 7.4, below: -0.72, speed: 6.6 },
+  { name: 'near', url: nearUrl, wide: 19.8, tall: 2.3, below: 2.02, speed: 13 },
 ] as const;
 type Strip = (typeof STRIPS)[number];
 
@@ -78,43 +88,54 @@ const picture = (url: string, name = '') => {
   return image;
 };
 
+const plain = (name: string) => {
+  const made = document.createElement('div');
+  made.className = name;
+  return made;
+};
+
 export class Travel {
   readonly #root = document.querySelector<HTMLElement>('#travel')!;
   readonly #view = document.createElement('div');
   readonly #where = document.createElement('p');
   readonly #clock = document.createElement('p');
-  readonly #strips: readonly { readonly strip: Strip; readonly root: HTMLElement }[];
+  readonly #strips: readonly { readonly strip: Strip; readonly canvas: HTMLCanvasElement; readonly image: HTMLImageElement }[];
   readonly #vans: Readonly<Record<'out' | 'home', HTMLImageElement>>;
 
   /** Fetches the pictures, so they're there when they're wanted. */
   constructor() {
     this.#view.className = 'view';
     this.#strips = STRIPS.map((strip) => {
-      const root = document.createElement('div');
-      root.className = `strip ${strip.name}`;
-      const { style } = root;
-      style.setProperty('--wide', String(strip.wide));
-      style.setProperty('--tall', String(strip.tall));
-      style.setProperty('--below', String(strip.below));
-      style.animationDuration = `${strip.wide / strip.speed}s`;
-      root.append(picture(strip.url));
-      return { strip, root };
+      const canvas = document.createElement('canvas');
+      canvas.className = 'strip';
+      canvas.style.setProperty('--wide', String(strip.wide));
+      canvas.style.setProperty('--tall', String(strip.tall));
+      canvas.style.setProperty('--below', String(strip.below));
+      canvas.style.animationDuration = `${strip.wide / strip.speed}s`;
+      return { strip, canvas, image: picture(strip.url) };
     });
     this.#vans = { out: picture(rightUrl, 'out'), home: picture(leftUrl, 'home') };
-    const van = document.createElement('div');
-    van.className = 'van';
+    const van = plain('van');
     const body = document.createElement('div');
-    body.append(this.#vans.out, this.#vans.home, picture(wheelUrl, 'wheel back'), picture(wheelUrl, 'wheel front'));
+    const wheels = WHEEL.at.map((along) => {
+      const wheel = plain('wheel');
+      const { x, y } = hubAt(along);
+      wheel.style.setProperty('--size', String(WHEEL.radius * 2));
+      wheel.style.setProperty('--out', String(x));
+      wheel.style.setProperty('--home', String(SIDE_ON.wide - x));
+      wheel.style.setProperty('--up', String(y));
+      wheel.append(picture(wheelUrl));
+      return wheel;
+    });
+    body.append(this.#vans.out, this.#vans.home, ...wheels);
     van.append(body);
-    const roots = this.#strips.map(({ root }) => root);
-    const near = roots.pop()!;
-    const dusk = document.createElement('div');
-    dusk.className = 'dusk';
+    const [far, trees, road, hedge, near] = this.#strips.map(({ canvas }) => canvas) as [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
+    const dusk = plain('dusk');
     // In front of the dark, or it couldn't be any brighter than it.
-    const lamps = document.createElement('div');
-    lamps.className = 'van lamps';
+    const lamps = plain('van lamps');
     lamps.append(paintBeam());
-    this.#view.append(...roots, van, near, dusk, lamps);
+    // What's all one colour, below the road and below the near hedge, stays where it is.
+    this.#view.append(far, trees, plain('verge'), road, hedge, van, plain('bank'), near, dusk, lamps);
     const words = document.createElement('div');
     words.className = 'words';
     words.append(this.#where, this.#clock);
@@ -126,16 +147,25 @@ export class Travel {
     const { innerWidth: wide, innerHeight: tall } = window;
     const metre = Math.min(wide, tall) / 8;
     this.#root.classList.toggle('homeward', home);
-    for (const { strip, root } of this.#strips) {
-      // Enough of them, end to end, that there's always one coming.
-      const count = Math.ceil(wide / (strip.wide * metre)) + 1;
-      while (root.childElementCount < count) root.append(root.firstElementChild!.cloneNode());
-    }
     this.#paint(when.hour);
     this.#where.textContent = home ? 'Heading home' : 'Heading out';
     this.at(when);
     // Never kept waiting for a picture that isn't coming.
-    await Promise.race([Promise.all([...this.#root.querySelectorAll('img')].map((image) => image.decode().catch(() => {}))), new Promise((done) => setTimeout(done, 1500))]);
+    const all = [
+      ...[...this.#root.querySelectorAll('img')].map((image) => image.decode()),
+      ...this.#strips.map(async ({ strip, canvas, image }) => {
+        await image.decode();
+        // Enough of them, end to end, that there's always one coming.
+        const count = Math.ceil(wide / (strip.wide * metre)) + 1;
+        const width = image.naturalWidth * count;
+        if (canvas.width === width && canvas.height === image.naturalHeight) return;
+        Object.assign(canvas, { width, height: image.naturalHeight });
+        canvas.style.setProperty('--count', String(count));
+        const ctx = canvas.getContext('2d')!;
+        for (let i = 0; i < count; i++) ctx.drawImage(image, i * image.naturalWidth, 0);
+      }),
+    ];
+    await Promise.race([Promise.allSettled(all), new Promise((done) => setTimeout(done, 1500))]);
     this.#root.hidden = false;
   }
 

@@ -328,6 +328,8 @@ export class Daylight {
   /** Brings the light from where you are in close: 0 leaves it where it was, 1 is all the way. */
   borrow(lamp: Lamp | null, t = 0): void {
     this.#close = lamp ? t : 0;
+    const was = this.#lent;
+    this.#lent = lamp ? [t, ...lamp.from.toArray(), ...lamp.to.toArray()].join() : '';
     if (!lamp || t === 0) {
       if (this.#borrowed) {
         this.#borrowed.light.angle = 0;
@@ -348,8 +350,16 @@ export class Daylight {
     light.intensity = MathUtils.lerp(home.strength * this.sky.skyShare * (this.#shares[sky.place] ?? 1), lamp.strength * Math.max(this.sky.skyShare, LIGHT.closeInDark), t);
     light.angle = MathUtils.lerp(home.spread, lamp.spread, t);
     light.shadow.camera.near = MathUtils.lerp(home.near, lamp.near, t);
+    if (this.#lent === was) return;
     light.shadow.camera.updateProjectionMatrix();
     light.shadow.needsUpdate = true;
+  }
+  /** Where it was last time, and how far in. */
+  #lent = '';
+
+  /** Whether any shadows are due to be drawn again, other than what's in a drawer. */
+  get due(): boolean {
+    return this.lights.some((light) => light.shadow.needsUpdate && light !== this.#borrowed?.light);
   }
 
   /** The shadows cast by the light over a drawer are out of date. */

@@ -34,6 +34,10 @@ const TOUCH = 0.0006;
 /** How far apart to look for somewhere with room, and ways round to try: as it was, then square to the sides. */
 const LOOK_EVERY = 0.022;
 const WAYS_ROUND = [null, 0, Math.PI / 2, Math.PI, -Math.PI / 2] as const;
+/** How much of that to do at a time with somebody watching, in square metres of trying, so the picture never stops. It carries on a moment later. */
+const AT_ONCE = 1.5;
+/** How far something may have been pushed meanwhile for the search to carry on. */
+const SAME_PLACE = 0.012;
 
 export class Pile {
   readonly nx: number;
@@ -54,6 +58,10 @@ export class Pile {
   #overfull = false;
   /** How hard to look for room for something, as square metres of trying, before giving up. */
   patience = Infinity;
+  /** Searches that aren't finished: what for, where it was, and how far they've got. */
+  readonly #searches = new Map<Body, { readonly x: number; readonly z: number; readonly out: number; readonly i: number; readonly best: Found }>();
+  /** Whether there's somebody waiting. */
+  #inPlay = false;
   #restless = true;
   #sinceSettled = SETTLE_EVERY;
 
@@ -92,6 +100,7 @@ export class Pile {
       return shared > 3;
     });
     this.bodies.splice(at, 1);
+    this.#searches.delete(body);
     this.#restless = true;
     return above;
   }
@@ -132,12 +141,16 @@ export class Pile {
     if (sliding) this.#restless = true;
     this.#sinceSettled += dt;
     // Everything eases into place, so working it out half as often doesn't show.
-    if (this.#restless && this.#sinceSettled >= SETTLE_EVERY) {
+    const settled = this.#restless && this.#sinceSettled >= SETTLE_EVERY;
+    if (settled) {
+      this.#inPlay = true;
       this.settle();
-      this.#restless = false;
+      this.#inPlay = false;
+      this.#restless = this.#searches.size > 0;
       this.#sinceSettled = 0;
     }
-    let moving = sliding || this.#restless;
+    // The shade under things has changed even if there's nothing left to move, as when the last one's taken out.
+    let moving = sliding || this.#restless || settled;
     for (const body of this.bodies) if (body.ease(dt, 15)) moving = true;
     return moving;
   }
@@ -198,12 +211,24 @@ export class Pile {
   #findRoom(body: Body, was: Rest): Rest {
     const { target } = body;
     const { x, z, angle } = target;
-    let best = { rest: was, x, z, angle };
+    const so = this.#searches.get(body);
+    const going = this.#inPlay && so && Math.hypot(so.x - x, so.z - z) < SAME_PLACE ? so : null;
+    this.#searches.delete(body);
+    let best: Found = going?.best ?? { rest: was, x, z, angle };
     const reach = Math.hypot(this.width, this.depth);
-    let tries = this.patience;
-    for (let out = 0; out < reach; out += LOOK_EVERY) {
+    let tries = this.#inPlay ? AT_ONCE : this.patience;
+    for (let out = going?.out ?? 0; out < reach; out += LOOK_EVERY) {
       const around = Math.max(1, Math.round((Math.PI * 2 * out) / LOOK_EVERY));
-      for (let i = 0; i < around; i++) {
+      for (let i = going?.out === out ? going.i : 0; i < around; i++) {
+        if (tries < 0) {
+          if (!this.#inPlay) {
+            out = reach;
+            break;
+          }
+          this.#searches.set(body, { x, z, out, i, best });
+          Object.assign(target, { x, z, angle });
+          return was;
+        }
         const way = (i / around) * Math.PI * 2 + out * 40;
         const [tryX, tryZ] = [x + Math.cos(way) * out, z + Math.sin(way) * out];
         if (Math.abs(tryX) > this.width / 2 || Math.abs(tryZ) > this.depth / 2) continue;
@@ -211,11 +236,11 @@ export class Pile {
           Object.assign(target, { x: tryX, z: tryZ, angle: round === null ? angle : angle + Math.atan2(Math.sin(round - angle), Math.cos(round - angle)) });
           this.#keepInside(body);
           if (!this.#mightFit(body)) continue;
-          const rest = this.#rest(body);
+          const rest = this.#rest(body, best.rest.top);
+          if (!rest) continue;
           if (rest.fits) return rest;
           // Small things are quicker to try, so they get more goes.
           tries -= body.profile.halfX * body.profile.halfZ;
-          if (tries < 0) out = reach;
           if (rest.top < best.rest.top) best = { rest, x: target.x, z: target.z, angle: target.angle };
         }
       }
@@ -397,7 +422,9 @@ export class Pile {
    * How something would come to rest where it is. It sinks as low as it can, which leaves it on
    * three points with its weight somewhere between them, or two if it's long and narrow.
    */
-  #rest(body: Body): Rest {
+  #rest(body: Body): Rest;
+  #rest(body: Body, than: number): Rest | null;
+  #rest(body: Body, than = Infinity): Rest | null {
     const { target, profile } = body;
     const { nx, width, depth, field } = this;
     const count = this.#cover(body);
@@ -409,6 +436,7 @@ export class Pile {
     const [midX, midZ] = [target.x + offX, target.z + offZ];
     if (this.#xs.length < count) [this.#xs, this.#zs, this.#needs] = [new Float32Array(count * 2), new Float32Array(count * 2), new Float32Array(count * 2)];
     const [xs, zs, needs] = [this.#xs, this.#zs, this.#needs];
+    const limitTop = this.height * FULL;
     let most = 0;
     for (let i = 0; i < count; i++) {
       const at = this.#cells[i]!;
@@ -416,6 +444,8 @@ export class Pile {
       zs[i] = (Math.floor(at / nx) + 0.5) * CELL - depth / 2 - midZ;
       needs[i] = field[at]! - this.#bottoms[i]!;
       most = Math.max(most, needs[i]!);
+      // However it tips, it can't get lower than what's under it, so there's no need to work out how it would lie.
+      if (than < Infinity && needs[i]! + this.#tops[i]! > limitTop && needs[i]! + this.#tops[i]! >= than) return null;
     }
     const narrow = Math.min(profile.halfX, profile.halfZ) < NARROW;
     const long = profile.halfX > profile.halfZ ? ([cos, -sin] as const) : ([sin, cos] as const);
@@ -576,6 +606,9 @@ function covers({ profile, target }: Body, x: number, z: number): boolean {
 }
 
 const sizeOf = ({ profile }: Body) => profile.halfX * profile.halfZ;
+
+/** A place tried, and how it would lie there. */
+type Found = { readonly rest: Rest; readonly x: number; readonly z: number; readonly angle: number };
 
 type Rest = { readonly y: number; readonly slopeX: number; readonly slopeZ: number; readonly top: number; readonly fits: boolean };
 

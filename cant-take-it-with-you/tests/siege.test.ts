@@ -94,8 +94,10 @@ describe('hiding', () => {
   /** How often anything finds you, sitting in a front room for a minute and a half after making a noise. */
   function found(drawn: boolean, noisy: boolean) {
     let times = 0;
-    for (const [seed, index] of [[7, 0], [7, 2], [3, 1], [11, 0], [12, 1], [15, 2]] as const) {
-      const { world, me, windows, doorstep } = indoors(seed, index, 0);
+    // None that somebody has broken into already: there's no hiding in those.
+    for (const [seed, index] of [[7, 0], [8, 0], [3, 1], [11, 0], [12, 0], [15, 2]] as const) {
+      const { world, me, windows, doorstep, front: door } = indoors(seed, index, 0);
+      expect(world.doors.hurtOf(door), `${seed} ${index}`).toBe(0);
       const front = windows.find((i) => world.windows.plans[i]!.out < 0 && world.windows.plans[i]!.along === 'x' && world.windows.plans[i]!.cover === 'curtains')!;
       cover(world, windows, drawn);
       const plan = world.windows.plans[front]!;
@@ -115,7 +117,7 @@ describe('hiding', () => {
     const [hidden, seen, heard] = [found(true, false), found(false, false), found(true, true)];
     expect(hidden).toBeLessThanOrEqual(1);
     expect(seen).toBeGreaterThan(hidden + 1);
-    expect(heard).toBeGreaterThanOrEqual(5);
+    expect(heard).toBeGreaterThanOrEqual(4);
   }, 60000);
 });
 

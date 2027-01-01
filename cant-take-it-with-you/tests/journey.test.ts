@@ -2,7 +2,7 @@ import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arriveAt, HOME, linesOf, roomAt, STOREY, storeyOf, waysOf } from '../src/house/plan';
+import { arriveAt, HOME, houseAt, linesOf, roomAt, STOREY, storeyOf, waysOf } from '../src/house/plan';
 import { footprintOf, packable, TYPE_KEYS, typeOf } from '../src/items/catalogue';
 import { planDrop } from '../src/items/packing';
 import { drawerOf, siteOf, type Item, type Location, type Space } from '../src/items/store';
@@ -13,7 +13,7 @@ import { forget, Keeper, readHome, type Person, type Shelf } from '../src/save';
 import { UNITS } from '../src/scene/units';
 import { furnish } from '../src/street/furnish';
 import { streetFrom } from '../src/street/street';
-import { BODY, GRIDS, LIFE } from '../src/tuning';
+import { BODY, GRIDS, LEFT, LIFE } from '../src/tuning';
 import { World } from '../src/world/world';
 import { unsound } from './someone';
 
@@ -89,7 +89,7 @@ describe('a street', () => {
     }
   });
 
-  it('has nothing lying about that belongs in a drawer', () => {
+  it('has nothing lying about that belongs in a drawer, unless somebody turned the place over', () => {
     // Shoes by the door, a letter on the mat, and what somebody took off and left by the bed.
     const left = ['shoes', 'letter', 'newspaper', 'umbrella', 'sock', 'shirt', 'jumper', 'towel', 'teaTowel'];
     // Things people keep on the floor.
@@ -97,7 +97,13 @@ describe('a street', () => {
     for (const seed of [7, 8]) {
       const { world } = setOut(seed);
       const floor = world.items().filter(({ type, location }) => packable(type) && location.at[1] < 0.02 && roomAt(world.plan, location.at[0], location.at[2]) >= 0);
-      expect(floor.map(({ type }) => type).filter((type) => !left.includes(type) && !kept.includes(type))).toEqual([]);
+      const { plan, kinds } = streetFrom(seed * 31 + 7919);
+      const { owners } = furnish(plan, kinds, seed * 31 + 7919, 1);
+      const odd = plan.houses.map((_, house) => floor.filter(({ type, location: { at } }) => houseAt(plan, at[0], at[2]) === house && !left.includes(type) && !kept.includes(type)).map(({ type }) => type));
+      owners.forEach(({ since }, house) => {
+        if (since === 'looted' || since === 'rummaged') expect(odd[house]!.length).toBeLessThanOrEqual(LEFT.strewn[since][1]);
+        else expect(odd[house], `${seed} ${house}`).toEqual([]);
+      });
       expect(floor.length).toBeLessThan(30);
       world.free();
     }

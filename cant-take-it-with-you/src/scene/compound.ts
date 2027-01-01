@@ -106,7 +106,7 @@ export function buildCompound(plan: Plan, fence: NonNullable<Plan['fence']>): Ya
         for (const off of [-0.25, 0.25]) {
           const tall = between(own, 1.75, 2.2);
           const iron = sheet(bay / 2 + 0.12, tall, i + off * 3 + seed);
-          iron.position.set(off * bay, tall / 2, 0.055 + off * 0.03);
+          iron.position.set(off * bay, tall / 2, 0.055 + off * 0.06);
           iron.rotation.z = between(own, -0.025, 0.025);
           patch.add(iron);
         }
@@ -164,16 +164,14 @@ export function buildCompound(plan: Plan, fence: NonNullable<Plan['fence']>): Ya
   );
 
   // Out beyond: the lane, hedges with trees in them, and the wires going off somewhere.
-  let n = 0;
   const row = (ax: number, az: number, bx: number, bz: number, tall: number) => {
-    const long = Math.hypot(bx - ax, bz - az);
-    for (let at = 0; at < long; at += 8, n++) {
-      const [s, t] = [at / long, Math.min((at + 8.05) / long, 1)];
-      const [cx, cz, dx, dz] = [ax + (bx - ax) * s, az + (bz - az) * s, ax + (bx - ax) * t, az + (bz - az) * t];
-      const thick = 0.55;
-      const height = tall + Math.sin(n * 2.3) * 0.18;
-      root.add(Math.abs(bx - ax) > Math.abs(bz - az) ? hedge(Math.min(cx, dx), Math.max(cx, dx), cz - thick, cz + thick, height, n, green, 0.5) : hedge(cx - thick, cx + thick, Math.min(cz, dz), Math.max(cz, dz), height, n, green, 0.5));
-      if (rng() < 0.42) root.add(tree(cx + between(rng, 0, 4), cz + between(rng, -0.5, 0.5), between(rng, 4, 7.5), 500 + n));
+    const [long, thick] = [Math.hypot(bx - ax, bz - az), 0.55];
+    const along = Math.abs(bx - ax) > Math.abs(bz - az);
+    const [[x2, x3], [z2, z3]] = [[ax, bx].sort((a, b) => a - b), [az, bz].sort((a, b) => a - b)] as [[number, number], [number, number]];
+    root.add(along ? hedge(x2, x3, az - thick, az + thick, tall, green, { step: 0.5 }) : hedge(ax - thick, ax + thick, z2, z3, tall, green, { step: 0.5 }));
+    for (let at = 0; at < long; at += 8) {
+      const [x, z] = [ax + ((bx - ax) * at) / long, az + ((bz - az) * at) / long];
+      if (rng() < 0.42) root.add(tree(x + between(rng, 0, 4), z + between(rng, -0.5, 0.5), between(rng, 4, 7.5), 500 + Math.round(x * 3 + z * 5)));
     }
   };
   row(x0 - 46, z0 - 26, gate - 3.4, z0 - 26, 1.5);
@@ -214,7 +212,8 @@ export function buildCompound(plan: Plan, fence: NonNullable<Plan['fence']>): Ya
     for (const x of [-way * 0.02, -way * wide]) made.add(pole([x, 0.05, 0], [x, high, 0], 0.024, steel));
     made.add(pole([-way * 0.04, 0.08, 0], [-way * (wide - 0.02), 1.03, 0], 0.016, steel));
     const plate = sheet(wide - 0.1, 0.94, way * 2);
-    plate.position.set(middle, 0.56, 0.035);
+    // Clear of the rails, even where it dips.
+    plate.position.set(middle, 0.56, 0.043);
     made.add(plate);
     leaf.add(joined(made), net0);
     leaf.position.set(gate + way * half, ground + 0.04, z0);

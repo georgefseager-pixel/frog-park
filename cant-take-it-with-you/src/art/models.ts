@@ -858,7 +858,7 @@ function bear(look: string): Group {
   return parts.build();
 }
 
-export const MODELS: Record<string, (look: string) => Group> = {
+export const MODELS: Record<string, (look: string, ajar?: readonly number[]) => Group> = {
   tin,
   batteries,
   bandage,

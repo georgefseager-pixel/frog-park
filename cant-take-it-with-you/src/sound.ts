@@ -2,6 +2,7 @@
  * Every sound, made as it's needed. There are no recordings. Nothing here is required:
  * if a phone won't play sound, or it's muted, the game carries on without.
  */
+import { BIRD_RATE, birdsong, nextSinger, SINGER_KEYS, type Singer } from './birdsong';
 import type { Cry } from './zombies/mind';
 
 type Spot = { readonly x: number; readonly z: number };
@@ -48,7 +49,7 @@ export class Sound {
   #gust = 0;
   #engine: ReturnType<Sound['makeEngine']> | null = null;
   #revs = 0;
-  #song = 3;
+  #song = 6;
 
   /** Phones only allow sound once the screen has been touched, and forget again after a call. */
   wake(): void {
@@ -196,8 +197,8 @@ export class Sound {
     this.#wind!.gain.gain.setTargetAtTime((indoors ? 0.045 : 0.15) * (0.45 + gust), currentTime, 0.9);
     this.#wind!.filter.frequency.setTargetAtTime((indoors ? 150 : 250) + gust * 190, currentTime, 1.2);
     if (birds > 0 && (this.#song -= dt) < 0) {
-      this.#song = 1.2 + Math.random() * 5.5;
-      this.#bird(birds * (indoors ? 0.3 : 1));
+      this.#song = 7 + Math.random() * 13;
+      this.#bird(birds * (indoors ? 0.45 : 1));
     }
     // Your own heart, when there isn't much left.
     if (health < 0.3 && (this.#beat -= dt) < 0) {
@@ -375,6 +376,19 @@ export class Sound {
     this.#burst(to, { at: 0.05, from: 420, to: 180, long: 0.16, loud: loud * 0.4, q: 0.7 });
   }
 
+  /** A boot coming down: on somebody, or on the floor. */
+  stomp(hit: boolean): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    this.#tone(to, { from: 142, to: 46, long: 0.2, loud: hit ? 1.25 : 0.8 });
+    this.#burst(to, { from: hit ? 560 : 900, to: 190, long: 0.15, loud: 0.95, q: 0.7 });
+    if (!hit) return;
+    // Cloth, and something giving underneath it.
+    this.#burst(to, { at: 0.02, from: 1500, to: 480, long: 0.06, loud: 0.5, q: 1.1 });
+    for (let i = 0; i < 3; i++) this.#burst(to, { at: 0.03 + i * 0.022 + Math.random() * 0.01, from: 1900 + Math.random() * 900, long: 0.016, loud: 0.34, q: 4 });
+    this.#burst(to, { at: 0.07, from: 360, to: 150, long: 0.2, loud: 0.4, q: 0.7 });
+  }
+
   /** Somebody going down, all of them. */
   fall(at: Spot, near: boolean): void {
     const to = this.#place(at, 16, !near);
@@ -497,20 +511,38 @@ export class Sound {
     }
   }
 
+  /** Works out a few songs ahead of time, while there's something else to look at. */
+  prepare(): void {
+    if (this.#songs.size) return;
+    for (const who of SINGER_KEYS) this.#songs.set(who, Array.from({ length: who === 'sparrows' ? 4 : 2 }, (_, i) => birdsong(who, i + 1)));
+  }
+  readonly #songs = new Map<Singer, (Float32Array | AudioBuffer)[]>();
+
   /** One bird or another, somewhere off in a hedge. */
   #bird(loud: number): void {
+    const who = nextSinger(Math.random());
+    const songs = this.#songs.get(who);
     const { x, z } = this.#ear;
     const way = Math.random() * Math.PI * 2;
-    const to = this.#place({ x: x + Math.sin(way) * 9, z: z + Math.cos(way) * 9 }, 26);
-    if (!to) return;
-    const kind = Math.floor(Math.random() * 4);
-    const pitch = 0.9 + Math.random() * 0.25;
-    const note = (at: number, from: number, end: number, long: number, share = 1) => this.#tone(to, { at, from: from * pitch, to: end * pitch, long, loud: loud * 0.11 * share, attack: long * 0.3 });
-    if (kind === 0) for (let i = 0; i < 5; i++) note(i * 0.13, i % 2 ? 3300 : 4300, i % 2 ? 3200 : 4200, 0.1);
-    else if (kind === 1) for (let i = 0; i < 9; i++) note(i * 0.062, 3900 - i * 110, 3000 - i * 90, 0.05, 0.8);
-    else if (kind === 2) for (let i = 0; i < 4; i++) note(i * 0.24 + Math.random() * 0.04, 2300 + Math.random() * 900, 2500 + Math.random() * 1100, 0.17);
-    // A pigeon, as there always is.
-    else for (const [at, long, share] of [[0, 0.2, 0.7], [0.26, 0.42, 1], [0.76, 0.34, 0.9], [1.24, 0.16, 0.6], [1.46, 0.18, 0.6]] as const) note(at, 520, 470, long, share * 1.5);
+    const off = who === 'pigeon' ? 20 : 10 + Math.random() * 8;
+    const to = this.#place({ x: x + Math.sin(way) * off, z: z + Math.cos(way) * off }, 34, this.#indoors);
+    if (!to || !songs) return;
+    const context = this.#context!;
+    const i = Math.floor(Math.random() * songs.length);
+    let song = songs[i]!;
+    if (song instanceof Float32Array) {
+      const buffer = context.createBuffer(1, song.length, BIRD_RATE);
+      buffer.getChannelData(0).set(song);
+      songs[i] = song = buffer;
+    }
+    const source = context.createBufferSource();
+    source.buffer = song;
+    // Never quite the same bird twice.
+    source.playbackRate.value = 0.95 + Math.random() * 0.1;
+    const level = context.createGain();
+    level.gain.value = loud * (who === 'pigeon' ? 0.16 : 0.075);
+    source.connect(level).connect(to);
+    source.start(context.currentTime + SOON);
   }
 
   /** The van, turning over. It catches after about `seconds`, and the engine takes it from there. */

@@ -7,7 +7,7 @@ import { restsOf, TYPE_KEYS, typeOf } from '../src/items/catalogue';
 import { drawLump } from '../src/scene/lumps';
 import { swing, UNITS } from '../src/scene/units';
 import { buildVan } from '../src/scene/van';
-import { buildYard } from '../src/scene/yard';
+import { buildHouse } from '../src/scene/house';
 import { streetFrom } from '../src/street/street';
 import { clashes } from './flicker';
 
@@ -52,12 +52,16 @@ describe('surfaces in the same place, which flicker', () => {
     expect(clashes(drawLump({ kind, x: 0, z: 0, turn: 0, seed: 3 }, new MeshStandardMaterial()))).toEqual([]);
   });
 
-  it.each([0, 7, 11, 23])('there are none out of doors, at home or in street %i', (seed) => {
-    const { root } = buildYard(seed ? streetFrom(seed).plan : HOME);
+  it.each([0, 7, 11, 23, 42])('there are none in the houses or out of doors, at home or in street %i', (seed) => {
+    const { root, van, dome, doors } = buildHouse(seed ? streetFrom(seed).plan : HOME);
+    for (const each of [van.root, dome]) each.removeFromParent();
+    doors.forEach((door, i) => door.position.set(i * 2, 40, 0));
     // Leaves go through each other all over the place, and it doesn't show.
     const leaves: Mesh[] = [];
-    root.traverse((each) => each instanceof Mesh && (each.geometry.index ?? each.geometry.getAttribute('position')).count > 21000 && leaves.push(each));
+    root.traverse((each) => each instanceof Mesh && (each.material as MeshStandardMaterial).alphaTest > 0 && leaves.push(each));
     for (const each of leaves) each.removeFromParent();
-    expect(clashes(root)).toEqual([]);
+    // You can see these from the far end of the street, so they need more between them. Nobody sees what's facing into the ground.
+    const found = clashes(root, { same: 0.0012, open: 0.45, pictures: true }).filter(({ at, facing }) => !(facing[1]! < -0.9 && at[1]! < 0));
+    expect(found).toEqual([]);
   });
 });

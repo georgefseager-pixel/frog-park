@@ -4,6 +4,8 @@ import { Game } from './game';
 import { Journey } from './journey';
 import { showNight } from './life/rundown';
 import { forget, homeFromText, Keeper, readHome, type Home, type Shelf } from './save';
+import { Backdrop } from './scene/backdrop';
+import type { Cab } from './scene/cab';
 import { buildHouse } from './scene/house';
 import { paintedLight } from './scene/yard';
 import { fillScreen, screenTrouble } from './screen';
@@ -122,13 +124,6 @@ async function start() {
         walked: () => keeper?.touchPerson(),
         saveNow: () => keeper?.now(),
         drive,
-        park: () => cutTo(async () => {
-          game.putVanAway();
-          sound.engine(null, 0);
-          keeper?.write();
-          // Long enough to hear it stop.
-          await wait(0.5);
-        }),
         sleep: () =>
           cutTo(() => {
             const night = game.night();
@@ -154,12 +149,14 @@ async function start() {
     renderer.compile(scene, camera);
     scene.remove(drawings);
     await breathe();
-    warmUp([house.root, here.view.root]);
+    warmUp([house.root, here.view.root], house.van.cab);
+    sound.prepare();
     return here;
   };
 
-  /** Draws everything there is, once, in a corner nobody can see. Otherwise the first look into each house would be a jolt. */
-  const warmUp = (roots: readonly Object3D[]) => {
+  const backdrop = new Backdrop();
+  /** Draws everything there is, once, in a corner nobody can see, and in the van's mirror. Otherwise the first look into each house would be a jolt. */
+  const warmUp = (roots: readonly Object3D[], cab: Cab) => {
     const hidden: Object3D[] = [];
     const culled: Object3D[] = [];
     for (const root of roots) {
@@ -174,6 +171,10 @@ async function start() {
     renderer.setViewport(0, 0, 4, 4);
     renderer.render(scene, camera);
     renderer.setViewport(size);
+    cab.reflect(renderer, scene);
+    backdrop.take(renderer);
+    backdrop.show(renderer);
+    backdrop.drop();
     for (const object of culled) object.frustumCulled = true;
     for (const object of hidden) object.visible = false;
     freshShadows();
@@ -453,7 +454,8 @@ async function start() {
     renderer.info.reset();
     if (!paused && !still) {
       game.step(dt);
-      if (!away) keeper?.step(dt);
+      // Writing everything down can cost a frame, so it waits until you've let go.
+      if (!away && !game.rummage.busy) keeper?.step(dt);
     }
     const { house, view } = game;
     const { sky, share } = game.light;
@@ -462,8 +464,17 @@ async function start() {
     background.copy(haze).multiply(sky.tint);
     fog.color.copy(background);
     game.reflect((cab) => cab.reflect(renderer, scene));
-    if (game.lookingDown) scene.background = dark;
-    renderer.render(scene, camera);
+    const down = game.lookingDown;
+    if (down) scene.background = dark;
+    if (down && !game.roomChanged && backdrop.fits(renderer)) backdrop.show(renderer);
+    else {
+      renderer.render(scene, camera);
+      if (down) {
+        backdrop.take(renderer);
+        // The shadows next are only what's in the drawer, whether or not the room was drawn.
+        game.light.stir();
+      } else backdrop.drop();
+    }
     game.drawOnTop(() => {
       // The room again without the room: just the drawer and the backpack, over everything.
       scene.background = null;

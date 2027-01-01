@@ -1,7 +1,7 @@
 /** Windows that do things: curtains that draw, a part that opens, and glass that cracks, breaks and can be seen through. */
 import { BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, DoubleSide, Group, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
 import { shiny } from '../art/build';
-import { lightsOf, upright, type RoomPlan, type Side, type WindowPlan } from '../house/plan';
+import { GLASS, lightsOf, upright, type RoomPlan, type Side, type WindowPlan } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
 import { box, brass, joined, lit, paintwork } from './kit';
 import { pane } from './outdoors';
@@ -10,7 +10,7 @@ export const BAR = 0.055;
 /** Big windows have a row of small panes above the part that opens. */
 const TRANSOM = 0.36;
 /** The glass, back from the inside face of the wall. */
-const LINE = -0.14;
+const LINE = -GLASS;
 
 /** Puts something built against a wall at z = 0, facing +z, onto a real one. */
 export function against(group: Group, room: RoomPlan, side: Side, at: number): Group {
@@ -46,7 +46,7 @@ export function windowFrame({ opening: { width, bottom, height }, side, climbs }
     leaf.position.set(lights === 1 ? 0 : way * (width / 2 - width / lights / 2), middle, z + 0.04);
     group.add(leaf);
   }
-  group.add(box([width + 0.12, 0.035, 0.3], [0, bottom - 0.012, -0.08], paintwork));
+  group.add(box([width + 0.13, 0.035, 0.3], [0, bottom - 0.012, -0.08], paintwork));
   return group;
 }
 

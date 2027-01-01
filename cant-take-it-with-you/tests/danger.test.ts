@@ -43,11 +43,11 @@ function out(seed = 7, trips = 1) {
 describe('noise', () => {
   it('goes further the heavier a thing is, as the design doc says', () => {
     const [chair, sofa, bed] = [typeOf('chair').weight, typeOf('sofa').weight, typeOf('bed').weight];
-    expect(carryNoise(chair)).toBeCloseTo(5, 0);
-    expect(carryNoise(bed)).toBe(14);
+    expect(carryNoise(chair)).toBeCloseTo(4, 0);
+    expect(carryNoise(bed)).toBe(12);
     expect(dropNoise(chair, 2.5)).toBeGreaterThan(3);
-    expect(dropNoise(chair, 2.5)).toBeLessThan(6);
-    expect(dropNoise(sofa, 2.5)).toBeGreaterThanOrEqual(15);
+    expect(dropNoise(chair, 2.5)).toBeLessThan(5);
+    expect(dropNoise(sofa, 2.5)).toBeGreaterThanOrEqual(14);
     for (const make of [carryNoise, (kg: number) => dropNoise(kg, 2.5)]) {
       for (let kg = 1; kg < 90; kg++) expect(make(kg)).toBeGreaterThanOrEqual(make(kg - 1));
     }

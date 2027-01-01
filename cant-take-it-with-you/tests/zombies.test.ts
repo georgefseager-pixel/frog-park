@@ -72,7 +72,7 @@ describe('hearing', () => {
     // Through the shut front door, from the hall.
     expect(world.doors.isOpen(front)).toBe(false);
     expect(heard(3, 4)).toBe(false);
-    expect(heard(3, 6)).toBe(true);
+    expect(heard(3, 7)).toBe(true);
     for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x: doorstep.x, z: doorstep.z + 0.5 }, { x: 0, z: 1.4 });
     expect(world.doors.isOpen(front)).toBe(true);
     expect(heard(3, 4)).toBe(true);
@@ -332,10 +332,55 @@ describe('fighting back', () => {
     }
   }, 60000);
 
-  it('bare hands only put it off', () => {
-    expect(fights('stand', null, 1, 6).lived).toBeLessThanOrEqual(3);
-    expect(fights('duel', null, 1, 6).lived).toBeGreaterThanOrEqual(4);
+  it('with nothing but your hands and a boot, one if you’re careful, and never two', () => {
+    expect(fights('duel', null, 1).lived).toBeGreaterThanOrEqual(8);
+    expect(fights('stand', null, 1).unhurt).toBeLessThanOrEqual(6);
+    expect(fights('stand', null, 2).lived).toBeLessThanOrEqual(1);
   }, 30000);
+
+  it('can be stomped on once it’s down, and not before', () => {
+    const { world, journey } = street(RAPIER);
+    const me = new Someone(world, journey, { x: X, z: pavement(world) });
+    const zombie = me.meet(X + 0.9, me.at.z, true);
+    me.face(zombie);
+    me.step();
+    expect(me.danger.move).toBe('Shove');
+    expect(me.horde.underfoot(me.at, me.yaw)).toEqual([]);
+    zombie.floor(me.at, 1);
+    me.step();
+    expect(me.danger.move).toBe('Stomp');
+    // It takes a few, and the wind out of you. Halfway up is too late.
+    let stomps = 0;
+    for (let t = 0; t < 60 && zombie.alive; t += STEP) {
+      const was = zombie.hurt;
+      if (zombie.mood === 'rising') {
+        expect(me.horde.underfoot(me.at, me.yaw)).toEqual([]);
+        zombie.floor(me.at, 0.5);
+      }
+      if (me.danger.move === 'Stomp') me.danger.fight();
+      me.step();
+      if (zombie.hurt > was) stomps++;
+    }
+    expect(zombie.alive).toBe(false);
+    expect(stomps).toBeGreaterThanOrEqual(3);
+    expect(stomps).toBeLessThanOrEqual(7);
+    expect(me.danger.breath.level).toBeLessThan(0.5);
+    me.step();
+    expect(me.danger.move).toBeNull();
+
+    // Somebody else on their feet comes first, and the boot's still there if you want it.
+    const [down, up] = [me.meet(X + 0.8, me.at.z + 0.1), me.meet(X + 1.3, me.at.z - 0.1, true)];
+    down.floor(me.at, 0.5);
+    me.face(up);
+    me.step();
+    expect(me.danger.move).toBe('Shove');
+    expect(me.danger.other).toBe('Stomp');
+    me.weapon = 'crowbar';
+    me.step();
+    expect(me.danger.move).toBe('Swing');
+    expect(me.danger.other).toBe('Shove');
+    world.free();
+  });
 
   it('takes it out of you, and hits nothing it should not', () => {
     const { world, journey } = street(RAPIER);

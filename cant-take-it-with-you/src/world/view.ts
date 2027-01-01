@@ -95,7 +95,7 @@ export class WorldView {
       return;
     }
     const { model } = restsOf(type)[location.wall ? 0 : location.rest % restsOf(type).length]!;
-    const solid = solidOf(type, variation, location.wall ? undefined : model);
+    const solid = solidOf(type, variation, location.wall ? undefined : model, item.ajar);
     let thing = this.#things.get(id);
     if (thing && thing.kind.solid !== solid) {
       this.#dropThing(id);

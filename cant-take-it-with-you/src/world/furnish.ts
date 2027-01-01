@@ -142,6 +142,7 @@ export function furnishStreet(world: World, things: readonly Thing[]): void {
       if (unit) item = store.add(type, variation, { place: 'container', container: drawerOf(unit.id, spot.drawer) });
     }
     if (item) made.set(thing, item);
+    if (item && thing.ajar) store.leave(item.id, thing.ajar);
   }
 }
 

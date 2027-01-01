@@ -3,11 +3,12 @@ import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { arriveAt, houseBlocks, houseOf, isUpstairs, linesOf, waysOf, windowsOf, type Plan } from '../src/house/plan';
-import { typeOf, useOf } from '../src/items/catalogue';
+import { typeOf, useOf, type TypeKey } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
+import { behind, UNITS } from '../src/scene/units';
 import { outOf, type Block } from '../src/player/walk';
 import { outlineOf, type Rect } from '../src/street/floor';
-import { furnish, worthOf, type Furnishing, type Thing } from '../src/street/furnish';
+import { furnish, OPENS, worthOf, type Furnishing, type Thing } from '../src/street/furnish';
 import { TRAITS } from '../src/street/owners';
 import { streetFrom } from '../src/street/street';
 import { BODY, LEFT } from '../src/tuning';
@@ -180,7 +181,7 @@ describe('a thousand streets', () => {
 
   it('is always open at the nearest house on a first trip, and never the same way round twice', () => {
     for (const { seed, plan, left } of streets) {
-      for (const i of left.locked) if (plan.doors[i]!.kind === 'gate' || left.angles[i] || left.hurt[i]) say(seed, `door ${i} is locked and can't be`);
+      for (const i of left.locked) if (plan.doors[i]!.kind === 'gate' || left.angles[i] || left.hurt[i]! >= 1) say(seed, `door ${i} is locked and can't be`);
       if (seed % 2 === 0) continue;
       const { x } = plan.doors.filter(({ kind }) => kind === 'front').sort((a, b) => Math.abs(a.x - plan.van) - Math.abs(b.x - plan.van))[0]!;
       if (left.locked.some((i) => plan.doors[i]!.kind === 'front' && plan.doors[i]!.x === x)) say(seed, 'the nearest front door is locked');
@@ -190,6 +191,52 @@ describe('a thousand streets', () => {
     expect(looks.size).toBe(SEEDS);
     const again = furnish(streets[6]!.plan, streets[6]!.kinds, 7, 1);
     expect(JSON.stringify(again.things.map(({ type, variation, room }) => [type, variation, room]))).toBe(JSON.stringify(streets[6]!.left.things.map(({ type, variation, room }) => [type, variation, room])));
+  });
+
+  it('has some houses that somebody got to first, and never the nearest on a first trip', () => {
+    // What opens together really does.
+    for (const [type, groups] of Object.entries(OPENS)) {
+      const { model, drawers, variations } = typeOf(type as TypeKey);
+      const { bays } = UNITS[model]!(variations[0]!.look);
+      expect(groups.flat().sort(), type).toEqual(Array.from({ length: drawers! }, (_, i) => i));
+      for (const group of groups) if (group.length > 1) expect(group.every((i) => behind(bays[i]!)), type).toBe(true);
+      for (const [i, bay] of bays.entries()) if (!behind(bay)) expect(groups.some((group) => group.length === 1 && group[0] === i), type).toBe(true);
+    }
+    let [houses, seen, gone, messy, smashed, down] = [0, 0, 0, 0, 0, 0];
+    for (const { seed, plan, left } of streets) {
+      const windows = windowsOf(plan);
+      let any = false;
+      plan.houses.forEach(({ outer, rooms }, house) => {
+        houses++;
+        const { since } = left.owners[house]!;
+        const front = plan.doors.findIndex(({ kind, x }) => kind === 'front' && x > outer.x0 && x < outer.x1);
+        const broken = windows.filter(({ room }, i) => room >= rooms[0] && room < rooms[1] && left.windows[i]! & 4);
+        const open = inHouse(plan, left, house).filter(({ ajar }) => ajar);
+        for (const unit of open) {
+          const bays = left.things.flatMap(({ at }) => (at.how === 'in' && at.unit === unit ? [at.drawer] : []));
+          if (bays.some((bay) => unit.ajar![bay])) say(seed, `a drawer of the ${unit.type} was left open with things in it`);
+        }
+        if (broken.some(({ y, climbs }) => y || !climbs)) say(seed, `nobody could have got in by that window`);
+        if (broken.length || left.hurt[front]) any = true;
+        smashed += broken.length;
+        down += left.hurt[front]! >= 1 ? 1 : 0;
+        if (since === 'looted' || since === 'rummaged') gone++;
+        if (open.length) messy++;
+        if (since !== 'looted' && since !== 'rummaged' && open.length) say(seed, `house ${house} is a mess for no reason`);
+        const nearest = plan.houses.every(({ gate }) => Math.abs(gate - plan.van) >= Math.abs(plan.houses[house]!.gate - plan.van));
+        if (seed % 2 && nearest && (since !== 'nothing' || broken.length || left.hurt[front])) say(seed, 'somebody has been in the nearest house already');
+      });
+      if (any) seen++;
+    }
+    clean();
+    expect(gone / houses).toBeGreaterThan(0.2);
+    expect(gone / houses).toBeLessThan(0.33);
+    expect(messy / gone).toBeGreaterThan(0.95);
+    // Something to see from the road on rather more than half of streets.
+    expect(seen / SEEDS).toBeGreaterThan(0.4);
+    expect(seen / SEEDS).toBeLessThan(0.7);
+    expect(smashed / houses).toBeGreaterThan(0.07);
+    expect(down / houses).toBeGreaterThan(0.03);
   });
 
   it('has the mix of people and the amount of food it should', () => {

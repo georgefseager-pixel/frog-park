@@ -133,6 +133,13 @@ export class Someone {
     this.seconds += STEP;
     const held = !!danger.grip;
     const slow = danger.breath.spent ? FIGHT.stagger : 1;
+    const on = danger.treading;
+    if (on) {
+      const away = awayFrom(on, at);
+      const go = Math.min(Math.max(away - FIGHT.stompFrom, 0) / STEP, FIGHT.stompSteps) / Math.max(away, 0.01);
+      if (away > 0.15) this.face(on);
+      going = { x: (on.x - at.x) * go, z: (on.z - at.z) * go };
+    }
     const v = (!held && world.doors.stepBack(at)) || (held ? { x: 0, z: 0 } : { x: going.x * slow, z: going.z * slow });
     world.doors.step(STEP, at, v);
     const pace = Math.hypot(v.x, v.z);

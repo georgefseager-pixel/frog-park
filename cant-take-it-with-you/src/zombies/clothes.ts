@@ -239,7 +239,7 @@ export const PEOPLE: readonly Person[] = [
       collar(ctx, '#d6cfbb', 60, 34);
     },
   },
-  // You. Only your arms are ever seen.
+  // You. Only your arms are ever seen, and a leg now and then.
   {
     hair: '#3a2c22', skin: '#c99f83', length: 0.3, line: 0.7, parting: 0, hem: 0.84, tall: 1, wide: 1, legs: '#45423f', shoes: '#39302a', sole: '#1d1917', brow: '#33281f', stubble: 0, lips: '#a06a5c',
     sleeves: (ctx) => {

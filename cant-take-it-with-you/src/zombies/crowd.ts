@@ -29,11 +29,13 @@ export class Crowd {
         this.#figures.set(zombie, (figure = new Figure(zombie.look)));
         this.root.add(figure.root);
       }
-      figure.step(dt, this.#clock, viewOf(zombie), this.#ground(horde, zombie.y));
+      figure.step(dt, this.#clock, viewOf(zombie, horde), this.#ground(horde, zombie.y));
       const { center } = this.#about;
       center.copy(figure.root.position).setY(figure.root.position.y + 0.9);
       figure.root.visible = shown(zombie) && this.#view.intersectsSphere(this.#about);
       figure.from(center.distanceTo(camera.position));
+      const lying = zombie.prone ? figure.lying : null;
+      if (lying) zombie.lies = { x: lying.x, z: lying.z, y: zombie.y };
       if (figure.stepped) stepped(zombie);
       if (figure.landed) landed(zombie);
     }
@@ -47,7 +49,7 @@ export class Crowd {
   }
 }
 
-const viewOf = (zombie: Zombie): Shown => {
+const viewOf = (zombie: Zombie, horde: Horde): Shown => {
   const { x, z, yaw, mood, time, span, pace, hunting, lift, thumps, struck, blow, gate } = zombie;
-  return { x, z, yaw, mood, time, span, pace, hunting, lift, thumps, struck, blow, glass: gate !== null && gate >= WINDOW };
+  return { x, z, yaw, mood, time, span, pace, hunting, lift, thumps, struck, blow, glass: gate !== null && gate >= WINDOW, flat: zombie.hunting || zombie.roused ? horde.flatBy(zombie) : null };
 };

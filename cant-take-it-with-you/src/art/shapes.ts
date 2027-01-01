@@ -99,17 +99,17 @@ const positionsOf = (group: Group): Float32Array[] =>
   (group.children as Mesh[]).map((child) => child.geometry.getAttribute('position').array as Float32Array);
 
 const solids = new Map<string, Solid>();
-/** `model` picks a different shape for the same thing, such as a bear sitting up. */
-export function solidOf(type: TypeKey, variation: number, model = typeOf(type).model): Solid {
+/** `model` picks a different shape for the same thing, such as a bear sitting up, and `ajar` is how its drawers were left. */
+export function solidOf(type: TypeKey, variation: number, model = typeOf(type).model, ajar: readonly number[] = []): Solid {
   const { variations, kind, size, model: usual } = typeOf(type);
   const { look } = variations[variation] ?? variations[0]!;
-  const key = `${model}-${look}`;
+  const key = `${model}-${look}${ajar.length ? `~${ajar.join('_')}` : ''}`;
   const known = solids.get(key);
   if (known) return known;
 
   const build = MODELS[model];
   if (!build) throw new Error(`No model for ${model}`);
-  const group = build(look);
+  const group = build(look, ajar);
   const low = new Vector3(Infinity, Infinity, Infinity);
   const high = low.clone().negate();
   const p = new Vector3();
@@ -124,9 +124,12 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
   let scale = 1;
   if (model !== usual) scale = solidOf(type, variation).fit.getMaxScaleOnAxis();
   else if (kind !== 'furniture') scale = size[2] / (high.z - low.z);
-  const fit = new Matrix4()
-    .makeScale(scale, scale, scale)
-    .multiply(new Matrix4().makeTranslation(kind === 'furniture' ? -(low.x + high.x) / 2 : 0, -low.y, -(low.z + high.z) / 2));
+  // With a drawer out, it still stands where it does shut.
+  const fit = ajar.length
+    ? solidOf(type, variation, model).fit
+    : new Matrix4()
+        .makeScale(scale, scale, scale)
+        .multiply(new Matrix4().makeTranslation(kind === 'furniture' ? -(low.x + high.x) / 2 : 0, -low.y, -(low.z + high.z) / 2));
   for (const child of group.children as Mesh[]) child.geometry.applyMatrix4(fit);
 
   const all = positionsOf(group);
@@ -147,7 +150,7 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
     hulls,
     meshes: (group.children as Mesh<BufferGeometry, MeshStandardMaterial>[]).map(({ geometry, material }) => ({ geometry, material })),
     rough: () =>
-      (rough ??= (atQuality(0.34, () => build(look)).children as Mesh[]).map((child) => child.geometry.applyMatrix4(fit))),
+      (rough ??= (atQuality(0.34, () => build(look, ajar)).children as Mesh[]).map((child) => child.geometry.applyMatrix4(fit))),
     shade: () =>
       (shade ??= [false, true].flatMap((both) => {
         const geometry = shapeOnly(made.rough().filter((_, i) => (made.meshes[i]!.material.side === DoubleSide) === both));

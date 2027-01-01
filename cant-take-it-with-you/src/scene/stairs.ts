@@ -54,8 +54,8 @@ export function flight(stair: StairPlan, room: RoomPlan, paper: Material): Group
     // The step itself, its front edge a little proud, and the carpet over both.
     group.add(
       box([wide + RAIL.thick + 0.012, 0.032, deep + 0.022], [(wall + outer + open * 0.012) / 2, height - 0.016, mid - way * 0.011], paintwork),
-      box([wide + RAIL.thick, RISE - 0.03, 0.018], [(wall + outer) / 2, height - 0.016 - RISE / 2, front + way * 0.009], shaded),
-      box([strip, 0.01, deep + 0.03], [middle, height + 0.004, mid - way * 0.015], runner),
+      box([wide + RAIL.thick - 0.003, RISE - 0.026, 0.018], [(wall + outer - open * 0.003) / 2, height - 0.018 - RISE / 2, front + way * 0.0115], shaded),
+      box([strip, 0.012, deep + 0.027], [middle, height + 0.003, mid - way * 0.0165], runner),
       box([strip, RISE - 0.006, 0.01], [middle, height - RISE / 2 - 0.004, front + way * 0.001], runner),
       box([strip + 0.07, 0.009, 0.009], [middle, height - RISE + 0.015, front - way * 0.007], brass),
     );
@@ -77,7 +77,7 @@ export function flight(stair: StairPlan, room: RoomPlan, paper: Material): Group
   );
   // Skirting along the bottom of the box, and round its back, which goes up to the ceiling.
   group.add(box([0.02, 0.13, Math.abs(to - from)], [outer + open * 0.008, 0.065, (from + to) / 2], paintwork));
-  group.add(box([wide + RAIL.thick, HEIGHT, 0.02], [(wall + outer) / 2, HEIGHT / 2, to + way * 0.01], paper, room));
+  group.add(box([wide + RAIL.thick, HEIGHT, 0.02], [(wall + outer) / 2, HEIGHT / 2, to + way * 0.013], paper, room));
   group.add(box([wide + RAIL.thick, 0.13, 0.016], [(wall + outer) / 2, 0.065, to + way * 0.028], paintwork));
 
   // Where the handrail meets the ceiling.
@@ -109,15 +109,15 @@ export function gallery(stair: StairPlan, room: RoomPlan, paper: Material): Grou
   // Between one floor and the next: paper up the wall, and boards on the sides you can walk round.
   group.add(
     box([0.02, deep + 0.004, long], [wall - open * 0.008, -deep / 2, mid], paper, room),
-    box([0.02, deep, long], [edge + open * 0.007, -deep / 2, mid], paintwork),
-    box([x1 - x0, deep, 0.02], [(x0 + x1) / 2, -deep / 2, from - way * 0.007], paintwork),
+    box([0.02, deep + 0.006, long - 0.006], [edge + open * 0.007, -deep / 2 - 0.003, mid], paintwork),
+    box([x1 - x0, deep + 0.006, 0.02], [(x0 + x1) / 2, -deep / 2 - 0.003, from - way * 0.007], paintwork),
   );
   // A lip for the floor to finish against.
   group.add(box([RAIL.thick + 0.02, 0.022, long + RAIL.thick], [rail, 0.011, (back + to) / 2], paintwork), box([x1 - x0, 0.022, RAIL.thick + 0.02], [(x0 + x1) / 2, 0.011, (from + back) / 2], paintwork));
   const oak = wood('oak');
   const across = from - (way * RAIL.thick) / 2;
   const high = RAIL.high;
-  group.add(box([0.06, 0.05, long + 0.02], [rail, high - 0.025, (across + to) / 2], oak), box([x1 - x0 + 0.02, 0.05, 0.06], [(x0 + x1) / 2, high - 0.025, across], oak));
+  group.add(box([0.06, 0.05, long + 0.016], [rail, high - 0.025, (across + to) / 2], oak), box([x1 - x0 + 0.02, 0.05, 0.06], [(x0 + x1) / 2, high - 0.025, across], oak));
   const spindle = (x: number, z: number) => group.add(box([SPINDLE, high - 0.06, SPINDLE], [x, (high - 0.05) / 2 + 0.01, z], paintwork));
   const many = Math.round(long / 0.125);
   for (let i = 1; i < many; i++) spindle(rail, across + (way * i * long) / many);

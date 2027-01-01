@@ -1,10 +1,10 @@
 /** You and the van, whether you're at the wheel or beside it. Joins the rules of driving to what you see, hear and feel. */
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
-import { linesOf, onVan, parkedAt, vanBlock, type VanPose } from '../house/plan';
+import { linesOf, parkedAt, vanBlock, type VanPose } from '../house/plan';
 import type { Thumbs } from '../player/thumbs';
 import type { House } from '../scene/house';
 import type { Sound } from '../sound';
-import { CAB, DRIVING, RAMMING, TOUCH } from '../tuning';
+import { CAB, DRIVING, RAILS, RAMMING, TOUCH } from '../tuning';
 import type { World } from '../world/world';
 import type { Spot } from '../zombies/nav';
 import { IDLE, type Pedals } from './drive';
@@ -20,8 +20,8 @@ export class Ride {
   readonly driver: Driver;
   /** At the wheel. */
   seated = false;
-  /** Out in the lane at home, on the way back in. The gate's open for you. */
-  #coming = false;
+  /** At home it knows the way, out through the gate or back to its own place, and takes itself. */
+  #rails: 'out' | 'in' | null = null;
   #gate = 0;
   #gateOpen = false;
   /** The back doors: how far open they are, and whether they ought to be. */
@@ -81,7 +81,12 @@ export class Ride {
     return Math.hypot(now.x - own.x, now.z - own.z) < 0.05;
   }
 
-  /** Home, and through the gate. */
+  /** Taking itself in or out, at home. */
+  get going(): 'out' | 'in' | null {
+    return this.#rails;
+  }
+
+  /** Home, and inside the gate. */
   get within(): boolean {
     const { fence } = this.world.plan;
     return !!fence && vanBlock(this.pose).every(([, z]) => z > fence.z0 + 0.3);
@@ -90,11 +95,46 @@ export class Ride {
   /** You've just driven up to somewhere, and you're still at the wheel. */
   arrive(): void {
     const { fence } = this.world.plan;
-    if (fence) this.#from({ x: fence.gate, z: fence.z0 - CAB.lane, yaw: Math.PI });
     this.driver.run();
     this.sit();
-    // Still rolling as you come round the corner.
-    this.driver.drive.speed = CAB.rollsIn;
+    if (!fence) {
+      // Still rolling as you come round the corner.
+      this.driver.drive.speed = CAB.rollsIn;
+      return;
+    }
+    // Backing in off the lane, so you see the gate shut behind you.
+    const own = parkedAt(this.world.plan);
+    const from = { ...own, z: fence.z0 - RAILS.from };
+    this.world.clearVan(Array.from({ length: Math.ceil((own.z - fence.z0) / 2) + 1 }, (_, i) => ({ ...own, z: own.z - i * 2 })));
+    this.driver.put(from);
+    this.driver.drive.speed = -RAILS.back * 0.7;
+    this.#was = this.speed;
+    this.#rails = 'in';
+    this.#gateOpen = true;
+    this.#gate = 1;
+    this.world.shutGate(false);
+    this.#swingGate();
+    this.#settle();
+  }
+
+  /** Starts it up, and it takes itself out through the gate. Says what's in the way, if anything is. */
+  leave(): string | null {
+    const inWay = this.world.inVansWay(this.pose, this.world.plan.fence!.z0);
+    if (inWay) return inWay;
+    this.#rails = 'out';
+    this.opened = false;
+    this.driver.start();
+    return null;
+  }
+
+  /** You've thought better of it, and it goes back to its place. */
+  goBack(): void {
+    if (this.#rails !== 'out' || !this.within) return;
+    if (this.driver.running) this.#rails = 'in';
+    else {
+      this.#rails = null;
+      this.driver.stop();
+    }
   }
 
   /** Whether you're on your way, and there's nothing more to be done here. */
@@ -109,25 +149,10 @@ export class Ride {
     this.#off = this.#way;
   }
 
-  /** Back at the wheel, as you were. */
+  /** Back at the wheel, as you were. At home it's already in its place. */
   resume(running: boolean): void {
-    if (this.home) this.#from(this.pose);
-    if (running) this.driver.run();
+    if (running && !this.home) this.driver.run();
     this.sit();
-  }
-
-  /** Home's gate stands open for as long as you're outside it. */
-  #from(at: VanPose): void {
-    this.driver.put(at);
-    this.driver.park();
-    this.#coming = !this.within;
-    if (this.#coming) {
-      this.#gateOpen = true;
-      this.#gate = 1;
-      this.world.shutGate(false);
-      this.#swingGate();
-    }
-    this.#settle();
   }
 
   sit(): void {
@@ -155,7 +180,8 @@ export class Ride {
     this.driver.put(parkedAt(this.world.plan));
     this.driver.stop();
     this.world.clearVan();
-    this.#coming = this.#gateOpen = false;
+    this.#rails = null;
+    this.#gateOpen = false;
     this.#gate = 0;
     this.world.shutGate(true);
     if (this.house.gates) this.#swingGate();
@@ -170,18 +196,51 @@ export class Ride {
   }
 
   /** One frame. `thumbs` is only for while you're driving. Returns what was felt, and whether you're on your way out of here. */
-  step(dt: number, thumbs: Thumbs | null, mayLeave: boolean): Felt & { readonly out: boolean } {
+  step(dt: number, thumbs: Thumbs | null): Felt & { readonly out: boolean } {
     const { driver } = this;
+    if (this.home && !this.#off) return this.#ridden(dt, thumbs);
     const asked: Pedals = this.#off ? { go: this.#off, turn: 0 } : thumbs ? { go: eased(thumbs.push.y, 0.1, 1), turn: eased(thumbs.push.x, 0.1, 1.35) } : IDLE;
     this.#asked = asked;
     if (thumbs) this.#glance(dt, thumbs);
     const felt = driver.step(dt, asked);
     if (!asked.go) this.#armed = true;
     if (!this.still) this.#way = Math.sign(this.speed);
-    this.#stepGate(dt, mayLeave);
     this.#bounce(dt, felt);
     this.#grab -= dt;
-    const out = !!thumbs && !this.#off && this.#armed && !this.still && this.#pastTheEnd && (!this.home || mayLeave);
+    const out = !!thumbs && !this.#off && this.#armed && !this.still && this.#pastTheEnd;
+    return { ...felt, out };
+  }
+
+  /** One frame at home, where it drives itself and all you do is look about. */
+  #ridden(dt: number, thumbs: Thumbs | null): Felt & { readonly out: boolean } {
+    const { driver } = this;
+    const { fence } = this.world.plan;
+    if (thumbs) this.#glance(dt, thumbs);
+    let out = false;
+    let felt: Felt = { bump: 0, met: [], knocked: 0, started: false };
+    if (this.#rails && driver.running) {
+      const own = parkedAt(this.world.plan);
+      const outward = this.#rails === 'out';
+      this.#asked = { go: outward ? 0.5 : -0.5, turn: 0 };
+      if (outward && !this.#gateOpen) this.#openGate(true);
+      // It waits for the gate.
+      if (!outward || this.#gate === 1) {
+        const left = driver.glide(dt, outward ? fence!.z0 - 40 : own.z, outward ? RAILS.out : RAILS.back);
+        this.#way = outward ? 1 : -1;
+        if (outward) out = vanBlock(this.pose).every(([, z]) => z < fence!.z0 - 0.4);
+        else if (!left) {
+          this.#rails = null;
+          driver.stop();
+          this.opened = true;
+        }
+      } else if (driver.speed) driver.park();
+      if (!outward && this.#gateOpen && this.within) this.#openGate(false);
+    } else {
+      this.#asked = IDLE;
+      felt = driver.step(dt, IDLE);
+    }
+    this.#stepGate(dt);
+    this.#bounce(dt, felt);
     return { ...felt, out };
   }
 
@@ -191,7 +250,6 @@ export class Ride {
     const outline = vanBlock(this.pose);
     const ahead = Math.sign(this.speed);
     const way = { x: -Math.sin(this.pose.yaw) * ahead, z: -Math.cos(this.pose.yaw) * ahead };
-    if (plan.fence) return !this.#coming && way.z < 0 && outline.every(([, z]) => z < plan.fence!.z0 - 0.4);
     const { left, right } = linesOf(plan);
     const exit = plan.exit ?? 1;
     const edge = exit < 0 ? left : right;
@@ -213,21 +271,14 @@ export class Ride {
     this.#lead = MathUtils.damp(this.#lead, this.speed < -0.05 ? 0 : this.driver.drive.wheels * 0.34, 4, dt);
   }
 
-  #stepGate(dt: number, mayLeave: boolean): void {
-    const { fence } = this.world.plan;
-    if (!fence) return;
-    const at = { x: fence.gate, z: fence.z0 };
-    if (this.#coming && this.within) {
-      this.#coming = this.#gateOpen = false;
-      this.sound.gate(at, true);
-    } else if (!this.#gateOpen && !this.#coming && mayLeave && this.driver.running && this.#asked.go > 0) {
-      const { z } = onVan(this.pose, 0, -4.4);
-      if (z - fence.z0 < 7) {
-        this.#gateOpen = true;
-        this.world.shutGate(false);
-        this.sound.gate(at, false);
-      }
-    }
+  #openGate(open: boolean): void {
+    const { gate, z0 } = this.world.plan.fence!;
+    this.#gateOpen = open;
+    if (open) this.world.shutGate(false);
+    this.sound.gate({ x: gate, z: z0 }, !open);
+  }
+
+  #stepGate(dt: number): void {
     const goal = this.#gateOpen ? 1 : 0;
     if (this.#gate === goal) return;
     this.#gate = goal > this.#gate ? Math.min(goal, this.#gate + dt / 1.1) : Math.max(goal, this.#gate - dt / 1.4);

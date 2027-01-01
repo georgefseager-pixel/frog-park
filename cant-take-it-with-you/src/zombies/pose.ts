@@ -26,8 +26,8 @@ export type Doing = {
 };
 
 const { clamp, lerp, smoothstep } = MathUtils;
-const THIGH = 0.4;
-const SHIN = 0.415;
+export const THIGH = 0.4;
+export const SHIN = 0.415;
 
 /** Sinks down with its feet where they were. */
 function crouch(stance: Stance, deep: number, apart = 0): void {

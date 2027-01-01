@@ -194,7 +194,7 @@ describe('the van and them', () => {
     expect(blows.at(-2)).toBe('cracked');
     expect(blows.at(-1)).toBe('smashed');
     expect(van.struck(at)).toBe('held');
-    for (let t = 0; t < RAMMING.grabs; t += STEP) van.step(STEP, null, true);
+    for (let t = 0; t < RAMMING.grabs; t += STEP) van.step(STEP, null);
     expect(van.struck(at)).toBe('through');
     // The other side is another window, and the back's only metal.
     expect(van.struck(onVan(world.van, -1.4, -3.1))).toBe('held');
@@ -213,7 +213,7 @@ describe('getting in and out', () => {
       const { left, right } = linesOf(world.plan);
       for (let t = 0; t < 12; t += STEP) {
         thumb.push = { x: Math.sin(t * 1.7) * 0.5, y: 0.45 };
-        van.step(STEP, thumbs, true);
+        van.step(STEP, thumbs);
         if (Math.round(t / STEP) % 60) continue;
         const spot = besideVan(world);
         if (!spot) continue;
@@ -222,7 +222,7 @@ describe('getting in and out', () => {
         expect(outOf(vanBlock(world.van), spot.x, spot.z).away, `${seed} ${t}`).toBeGreaterThan(0.25);
       }
       thumb.push = { x: 0, y: 0 };
-      for (let t = 0; t < 4; t += STEP) van.step(STEP, thumbs, true);
+      for (let t = 0; t < 4; t += STEP) van.step(STEP, thumbs);
       expect(van.still).toBe(true);
       expect(van.rise()).not.toBeNull();
       expect(van.seated).toBe(false);
@@ -277,47 +277,84 @@ describe('home', () => {
     world.free();
   });
 
-  it('opens its gate for you when you may go, and shuts it behind you when you’re back', () => {
-    const journey = Journey.begin(7);
-    const world = journey.arrive(RAPIER);
+  it('takes the van out through the gate by itself, whatever your thumbs are doing', () => {
+    const world = Journey.begin(7).arrive(RAPIER);
     const fence = world.plan.fence!;
     const van = ride(world);
-    const nose = () => Math.min(...vanBlock(van.pose).map(([, z]) => z));
-    van.driver.run();
     van.sit();
-    thumb.push = { x: 0, y: 0 };
-    van.step(STEP, thumbs, false);
-    thumb.push = { x: 0, y: 0.5 };
-    // Too late to go out again: the gate stays shut, and so do you.
-    for (let t = 0; t < 12; t += STEP) expect(van.step(STEP, thumbs, false).out).toBe(false);
-    expect(nose()).toBeGreaterThan(fence.z0 - 0.1);
-    for (let t = 0; t < 3; t += STEP) {
-      thumb.push = { x: 0, y: -0.5 };
-      van.step(STEP, thumbs, true);
+    // Sitting there does nothing, and neither does pushing.
+    thumb.push = { x: 1, y: 1 };
+    for (let t = 0; t < 3; t += STEP) expect(van.step(STEP, thumbs).out).toBe(false);
+    expect(van.inPlace).toBe(true);
+    expect(van.leave()).toBeNull();
+    const shut = world.vanWay.length;
+    let [out, time, sideways] = [false, 0, 0];
+    for (; time < 20 && !out; time += STEP) {
+      out = van.step(STEP, thumbs).out;
+      sideways = Math.max(sideways, Math.abs(van.pose.x - parkedAt(world.plan).x));
+      // Never through a gate that's still opening.
+      if (vanBlock(van.pose).some(([, z]) => z < fence.z0 + 1)) expect(van.gateMoving).toBe(false);
     }
-    let out = false;
-    thumb.push = { x: 0, y: 0 };
-    for (let t = 0; t < 1; t += STEP) van.step(STEP, thumbs, true);
-    thumb.push = { x: 0, y: 0.5 };
-    for (let t = 0; t < 20 && !out; t += STEP) out = van.step(STEP, thumbs, true).out;
     expect(out).toBe(true);
+    expect(world.vanWay.length).toBeLessThan(shut);
+    expect(sideways).toBe(0);
+    expect(time).toBeLessThan(8);
+    world.free();
+  });
+
+  it('can be told to go back, and won’t drive into furniture', () => {
+    const journey = Journey.begin(7);
+    const world = journey.arrive(RAPIER);
+    const van = ride(world);
+    van.sit();
+    van.leave();
+    for (let t = 0; t < 4 && van.inPlace; t += STEP) van.step(STEP, thumbs);
+    for (let t = 0; t < 0.6; t += STEP) van.step(STEP, thumbs);
+    expect(van.inPlace).toBe(false);
+    van.goBack();
+    for (let t = 0; t < 10 && van.going; t += STEP) expect(van.step(STEP, thumbs).out).toBe(false);
+    expect(van.inPlace).toBe(true);
+    expect(van.driver.running).toBe(false);
     world.free();
 
-    // And back.
-    const again = Journey.begin(7).arrive(RAPIER);
-    const home = ride(again);
-    home.arrive();
-    expect(home.within).toBe(false);
-    thumb.push = { x: 0, y: 0 };
-    home.step(STEP, thumbs, false);
-    thumb.push = { x: 0, y: 0.5 };
-    for (let t = 0; t < 25 && !home.within; t += STEP) expect(home.step(STEP, thumbs, false).out).toBe(false);
-    expect(home.within).toBe(true);
-    home.putAway();
-    expect(home.inPlace).toBe(true);
-    expect(home.pose).toMatchObject(parkedAt(again.plan));
-    expect(home.rise()).not.toBeNull();
-    expect(again.vanParked).toBe(true);
+    const { x, z } = parkedAt(journey.arrive(RAPIER).plan);
+    const chair = journey.store.add('armchair', 0, { place: 'world', at: [x, YARD.ground + 0.001, z - 6.5], turn: [0, 0, 0, 1], rest: 0, wall: false }).id;
+    const again = journey.arrive(RAPIER);
+    const blocked = ride(again);
+    blocked.sit();
+    expect(blocked.leave()).toBe(chair);
+    expect(blocked.going).toBeNull();
     again.free();
+  });
+
+  it('backs itself in coming home, shuts the gate, and stops just where it lives', () => {
+    const world = Journey.begin(7).arrive(RAPIER);
+    const van = ride(world);
+    van.arrive();
+    expect(van.within).toBe(false);
+    thumb.push = { x: -1, y: 1 };
+    let time = 0;
+    for (; time < 25 && van.going; time += STEP) expect(van.step(STEP, thumbs).out).toBe(false);
+    expect(time).toBeLessThan(9);
+    for (let t = 0; t < 2; t += STEP) van.step(STEP, thumbs);
+    expect(van.pose).toEqual(parkedAt(world.plan));
+    expect(van.driver.running).toBe(false);
+    expect(world.vanParked).toBe(true);
+    expect(van.gateMoving).toBe(false);
+    expect(van.rise()).not.toBeNull();
+    world.free();
+  });
+
+  it('is back in its own place if you closed the game on the way in or out', () => {
+    const journey = Journey.begin(7);
+    const world = journey.arrive(RAPIER);
+    const van = ride(world);
+    van.arrive();
+    for (let t = 0; t < 1; t += STEP) van.step(STEP, thumbs);
+    expect(van.inPlace).toBe(false);
+    van.putAway();
+    expect(van.inPlace).toBe(true);
+    expect(van.going).toBeNull();
+    world.free();
   });
 });

@@ -210,6 +210,16 @@ export function swing({ leaves }: Unit, share: number, limits: readonly number[]
   });
 }
 
+/** Whether a bay is behind a door, or under a lid. */
+export const behind = ({ group }: Bay): boolean => group.userData.inside === true;
+
+/** How far open a door is that somebody didn't bother to shut: never far enough to walk into. */
+const LEFT_OUT = 0.2;
+export const ajarOf = ({ bays, leaves }: Unit, ajar: readonly number[]): number => {
+  const [leaf] = leaves;
+  return leaf && bays.some((bay, i) => behind(bay) && ajar[i]) ? Math.asin(Math.min(LEFT_OUT / leaf.reach, 0.7)) / Math.abs(leaf.open) : 0;
+};
+
 /** Turned knobs, a pair to a drawer. */
 function knobs(parts: Parts, material: MeshStandardMaterial, y: number, z: number, apart: number) {
   for (const side of [-1, 1]) {

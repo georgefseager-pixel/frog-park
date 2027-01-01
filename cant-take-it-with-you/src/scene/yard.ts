@@ -14,13 +14,13 @@ import {
   TubeGeometry,
   Vector3,
 } from 'three';
-import { linesOf, OUTER, SIDES, STOREY, topOf, upright, wallsOf, YARD, type Fence, type HousePlan, type Plan } from '../house/plan';
+import { linesOf, OUTER, SIDES, topOf, upright, wallsOf, YARD, type Fence, type HousePlan, type Plan } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
 import { buildCompound, type Yard } from './compound';
-import { box, brass, gloss, joined, lit, matt, paintwork, panel, type Spot } from './kit';
+import { box, brass, gloss, joined, lit, matt, paintwork, panel, shadeOnly, wall, type Spot } from './kit';
 import { barrier, drawLump, lampPost, wheelieBin } from './lumps';
 import { brick, roofTiles } from './outdoors';
-import { hedge, shrub, treeline, tree, tufts } from './plants';
+import { hedge, ivy, shrub, treeline, tree, tufts } from './plants';
 import { skyDome, stuffs, textured, type Stuffs } from './stuffs';
 
 /** Hipped roof on a house of this size, with its gutters. `y` is the top of the walls. */
@@ -76,7 +76,7 @@ function chimney(x: number, y: number, z: number, from: number, material: Materi
  * The high wall of some old park, all along the other side of the road, with ivy on it and trees looking over.
  * Nothing at the edge of a street looks like somewhere you could go, or you'd spend the day trying to.
  */
-function parkWall(root: Group, x0: number, x1: number, z: number, kind: string, rng: Rng, { bricks, stone, green }: Stuffs): void {
+function parkWall(root: Group, x0: number, x1: number, z: number, kind: string, rng: Rng, { bricks, stone }: Stuffs): void {
   const { ground } = YARD;
   const [tall, thick, bay] = [2.15, 0.24, 4.6];
   const wall = bricks(kind);
@@ -85,9 +85,8 @@ function parkWall(root: Group, x0: number, x1: number, z: number, kind: string, 
     root.add(box([0.46, tall + 0.2, 0.46], [x, ground + tall / 2 + 0.1, z], wall), box([0.56, 0.1, 0.56], [x, ground + tall + 0.25, z], stone));
     // It starts at the bottom and has got further in some places than others.
     if (rng() < 0.45) {
-      const [wide, high] = [between(rng, 1, 2.9), between(rng, 1, 2.35)];
-      const from = x + between(rng, 0.3, bay - wide - 0.3);
-      root.add(hedge(from, from + wide, z + thick / 2 - 0.05, z + thick / 2 + 0.11, high, rng() * 50, green, 0.2));
+      const [wide, high] = [between(rng, 1.3, 3.5), between(rng, 1.5, 3)];
+      root.add(ivy(x + between(rng, 0.4 + wide / 2, bay - 0.4 - wide / 2), z + thick / 2, wide, high, tall, rng));
     }
   }
 }
@@ -121,6 +120,8 @@ function paling({ along, at, from, to }: Fence, rng: Rng, { ply, stone }: Stuffs
   for (let i = 0; i <= bays; i++) put(Math.min(Math.max(from + (i * long) / bays, from + 0.05), to - 0.05), 0, 0.09, high + 0.05, 0.09, (high + 0.05) / 2, ply);
   const count = Math.max(1, Math.round(long / 0.15));
   for (let i = 0; i < count; i++) put(from + ((i + 0.5) * long) / count, (i % 2 ? 1 : -1) * 0.007, long / count + 0.012, high - 0.16 + rng() * 0.02, 0.014, high / 2 + 0.07, ply);
+  for (const board of group.children.slice(-count)) board.castShadow = false;
+  put((from + to) / 2, 0, long, high - 0.15, 0.002, high / 2 + 0.07, shadeOnly);
   put((from + to) / 2, 0, long, 0.16, 0.05, 0.08, stone);
   for (const up of [0.42, high - 0.3]) put((from + to) / 2, 0.028, long, 0.07, 0.03, up, ply);
   return group;
@@ -284,10 +285,10 @@ export function buildYard(plan: Plan): Yard {
   const line = matt('#aca692');
   for (let x = w0; x < w1; x += 3) root.add(panel(1.7, 0.1, [x, low + 0.004, (road + far) / 2], 'up', line));
 
-  plan.fences.forEach((fence, i) => {
+  plan.fences.forEach((fence) => {
     const { kind, at, from, to } = fence;
     if (kind === 'panels') root.add(paling(fence, rng, use));
-    else root.add(hedge(at - YARD.hedge.thick / 2, at + YARD.hedge.thick / 2, from, to, YARD.hedge.high + (i % 3) * 0.04, i * 3 + 1, green));
+    else root.add(hedge(at - YARD.hedge.thick / 2, at + YARD.hedge.thick / 2, from, to, YARD.hedge.high, green));
   });
   for (const lump of plan.lumps) root.add(drawLump(lump, green));
   // Posts for the gates to hang on and shut against.
@@ -301,8 +302,7 @@ export function buildYard(plan: Plan): Yard {
     const [a, b] = side < 0 ? [w0, x0] : [x1, w1];
     flat(a, b, wall, front + 0.1, ground, lawn);
     const [c, d] = side < 0 ? [w0, x0 - 0.75] : [x1 + 0.75, w1];
-    const pieces = Math.round((d - c) / 9);
-    for (let i = 0; i < pieces; i++) root.add(hedge(c + ((d - c) * i) / pieces, c + ((d - c) * (i + 1)) / pieces + 0.04, pavement + 0.02, pavement + 0.95, 2.05 + between(rng, -0.1, 0.22), i * 5 + 2, green, 0.21));
+    root.add(hedge(c, d, pavement + 0.02, pavement + 0.95, 2.1, green, { step: 0.21 }));
     root.add(treeline(c + 2, d - 1.5, pavement + 2.4, pavement + 6, [3.6, 6], rng));
     root.add(treeline(c, d - 3, front + 6, front + 11, [5, 7.5], rng));
     root.add(tufts(rng, [[side < 0 ? left - 6 : x1, side < 0 ? x0 : right + 6, pavement - 0.16, pavement + 0.02, 700]]));
@@ -361,37 +361,23 @@ export function buildSkin(plan: Plan, { outer, rooms: [from, to], brick: kind, c
     const openings = plan.rooms
       .slice(from, to)
       .filter((room) => room.thick[side] > 0.2)
-      .flatMap(({ openings: found, y = 0 }) => (found[side] ?? []).map((opening) => ({ ...opening, bottom: opening.bottom + y, upstairs: y > 0 })))
-      .sort((a, b) => a.at - b.at);
-    const piece = (a: number, b: number, y0: number, y1: number) => {
-      if (b - a > 0.001 && y1 - y0 > 0.001) root.add(panel(b - a, y1 - y0, at((a + b) / 2, (y0 + y1) / 2, 0), side, bricks));
-    };
-    // One band of bricks to a floor, each with its own holes.
-    const bands = storeys === 2 ? ([[low, STOREY], [STOREY, high]] as const) : ([[low, high]] as const);
-    bands.forEach(([bottom, top], up) => {
-      let done: number = ends[0];
-      for (const { at: middle, width, bottom: sill, height, upstairs } of openings) {
-        if (upstairs !== (up === 1)) continue;
-        const [a, b] = [middle - width / 2, middle + width / 2];
-        piece(done, a, bottom, top);
-        piece(a, b, bottom, sill);
-        piece(a, b, sill + height, top);
-        done = b;
-      }
-      piece(done, ends[1], bottom, top);
-    });
+      .flatMap(({ openings: found, y = 0 }) => (found[side] ?? []).map((opening) => ({ ...opening, bottom: opening.bottom + y })));
+    const holes = openings.map(({ at: middle, width, bottom, height }) => ({ from: middle - width / 2, to: middle + width / 2, low: bottom, high: bottom + height }));
+    root.add(wall(side, line, 0, { from: ends[0], to: ends[1], low, high }, holes, bricks));
     for (const { kind: what, at: middle, width, bottom, height } of openings) {
       const [a, b, top] = [middle - width / 2, middle + width / 2, bottom + height];
       // The way in through the wall, on the outside of the frame.
       const deep = 0.12;
+      // A door is lined with wood, and this comes in front of that.
+      const proud = what === 'window' ? 0.002 : 0.0065;
       const [up, down] = tall ? (['back', 'front'] as const) : (['right', 'left'] as const);
       root.add(
-        panel(deep, height, at(a + 0.002, bottom + height / 2, deep / 2), up, bricks),
-        panel(deep, height, at(b - 0.002, bottom + height / 2, deep / 2), down, bricks),
-        panel(tall ? deep : width, tall ? width : deep, at(middle, top - 0.002, deep / 2), 'down', bricks),
+        panel(deep, height, at(a + proud, bottom + height / 2, deep / 2), up, bricks),
+        panel(deep, height, at(b - proud, bottom + height / 2, deep / 2), down, bricks),
+        panel(tall ? deep : width, tall ? width : deep, at(middle, top - proud, deep / 2), 'down', bricks),
         box(sized(width + 0.3, 0.16, 0.02), at(middle, top + 0.08, -0.008), lintel),
       );
-      if (what === 'window') root.add(box(sized(width + 0.16, 0.06, 0.17), at(middle, bottom - 0.03, 0.03), lintel));
+      if (what === 'window') root.add(box(sized(width + 0.16, 0.06, 0.17), at(middle, bottom - 0.0275, 0.03), lintel));
     }
   }
   root.add(roof(outer.x0, outer.x1, outer.z0, outer.z1, eaves + 0.06, textured(roofTiles(), 0.9)));

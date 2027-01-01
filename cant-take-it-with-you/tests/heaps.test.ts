@@ -77,3 +77,16 @@ group('hard things in a drawer', () => {
     }
   });
 });
+
+it('leaves no shade behind when the last thing is taken out', () => {
+  const pile = empty();
+  const bear = realBody('rabbit', 0, 'rabbit-1', 1);
+  Object.assign(bear.target, { x: 0, z: 0, angle: 0 });
+  pile.add(bear);
+  for (let i = 0; i < 30; i++) pile.step(1 / 60);
+  expect(pile.light(0, 0, 0)).toBeLessThan(0.7);
+  pile.remove(bear);
+  let told = 0;
+  for (let i = 0; i < 30; i++) if (pile.step(1 / 60)) told = pile.light(0, 0, 0);
+  expect(told).toBeGreaterThan(0.95);
+});

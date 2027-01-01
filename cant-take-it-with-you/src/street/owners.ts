@@ -2,7 +2,7 @@
 import type { TypeKey } from '../items/catalogue';
 import type { ContentKind } from '../rummage/fill';
 import type { Rng } from '../rng';
-import { HOME_SHARES } from '../tuning';
+import { HOME_SHARES, LEFT } from '../tuning';
 
 export type Trait = 'clocks' | 'taxidermy' | 'prepper' | 'toys' | 'garden' | 'music' | 'diver' | 'birds' | 'stars' | 'magic' | 'railway' | 'signs';
 
@@ -41,7 +41,7 @@ export const TRAITS = Object.keys(INTERESTS) as Trait[];
 /** How much of it there is: a whole room, a few things about the place, or one box somebody put away. */
 export type Keenness = 'room' | 'about' | 'box';
 /** What else happened there. */
-export type Since = 'nothing' | 'looted' | 'hideout';
+export type Since = 'nothing' | 'rummaged' | 'looted' | 'hideout';
 export type Owner = { readonly traits: readonly { readonly trait: Trait; readonly keenness: Keenness }[]; readonly since: Since };
 
 export function someone(rng: Rng): Owner {
@@ -51,7 +51,8 @@ export function someone(rng: Rng): Owner {
     return roll < 0.4 ? 'room' : roll < 0.75 ? 'about' : 'box';
   };
   const roll = rng();
-  const since: Since = rng() < 0.14 ? 'looted' : rng() < 0.1 ? 'hideout' : 'nothing';
+  const after = rng();
+  const since: Since = after < LEFT.looted ? 'looted' : after < LEFT.looted + LEFT.rummaged ? 'rummaged' : after < LEFT.looted + LEFT.rummaged + LEFT.hideout ? 'hideout' : 'nothing';
   if (roll < HOME_SHARES.ordinary) return { traits: [], since };
   const plain = pick(TRAITS.filter((trait) => !INTERESTS[trait].odd));
   if (roll < HOME_SHARES.ordinary + HOME_SHARES.oneTrait) return { traits: [{ trait: pick(TRAITS), keenness: keenness() }], since };

@@ -19,42 +19,43 @@ export const VAN_SQUARE = 0.25;
 
 /** How far away, in metres, each action is heard. Any noise is dangerous, and heavier is always louder. */
 export const NOISE_METRES = {
-  walk: 4,
-  openDrawer: 3,
-  shove: 4,
-  swing: 5,
+  walk: 3,
+  openDrawer: 2.2,
+  shove: 3.5,
+  swing: 4,
   /** A weapon finding something, and the two of you struggling. */
-  blow: 8,
-  struggle: 7,
-  curtains: 2,
-  window: 5,
-  climb: 6,
+  blow: 7,
+  stomp: 6,
+  struggle: 6,
+  curtains: 1.5,
+  window: 4,
+  climb: 5,
   /** Landing, from upstairs. */
   dropOut: 15,
   /** A window going, whoever did it, and one of them beating on a door or the glass. */
   smash: 22,
   thump: 12,
   doorFalls: 17,
-  forceDoorWithCrowbar: 8,
-  disconnect: 9,
-  run: 10,
+  forceDoorWithCrowbar: 7,
+  disconnect: 8,
+  run: 8,
   /** Taking furniture apart and putting it back together. */
-  dismantle: 12,
+  dismantle: 10,
   runGenerator: 20,
   forceDoorByHand: 25,
   startVan: 30,
   /** The engine, ticking over, creeping along and flat out. It's let out every so often, and a second of it is worth this much of anything else for bringing more of them. */
   drive: { idle: 9, crawl: 11, flatOut: 38, every: 0.5, share: 0.05 },
   /** Getting in or out, and opening the back. */
-  cabDoor: 7,
-  vanDoors: 6,
+  cabDoor: 5.5,
+  vanDoors: 5,
   /** Running into one of them, and into anything that doesn't move. */
   hitWithVan: 24,
   scrape: 8,
   crash: 30,
   /** Furniture, by weight: so much to start with, more for every kilogram, and never more or less than this. */
-  carry: { from: 4, perKilogram: 0.17, least: 5, most: 14 },
-  drop: { from: 3, perKilogram: 0.3, least: 2, most: 18 },
+  carry: { from: 3, perKilogram: 0.15, least: 4, most: 12 },
+  drop: { from: 2.4, perKilogram: 0.26, least: 1.6, most: 16 },
 } as const;
 
 /** Your body and the passing of time. Food, water and health run from 0 to 1. */
@@ -128,15 +129,15 @@ export const ZOMBIES = {
   sightIntoVan: 2.4,
   sightSide: 1.05,
   /** How long they have to look at you before they're sure, at the edge of their sight and right in front of them. */
-  noticeFar: 1.4,
-  noticeNear: 0.2,
+  noticeFar: 1.9,
+  noticeNear: 0.25,
   /** How long it takes one to react to a noise. */
   startle: [0.4, 1],
   /** How long one keeps looking about where you were, and how many more places it tries if it saw you. */
   lookAbout: 3.4,
   searches: 4,
   /** What the others hear when one of them sees you. */
-  calls: 7,
+  calls: 5.5,
   /** It draws back this close, throws itself at you, and has you if it gets this near. It can reach over things this far. */
   lungeFrom: 1.5,
   coil: 0.38,
@@ -177,6 +178,11 @@ export const ZOMBIES = {
   steadies: 0.07,
   /** A blow counts for this much more with it on the floor. */
   onFloor: 1.55,
+  /** What a boot does, to one on the floor, and how far off and how wide round you can go and stomp on one. You have to get this near before it lands. */
+  stomped: 0.27,
+  stompReach: 2.1,
+  stompNear: 1,
+  stompSide: 1.15,
   /** Seconds between one thump on a door and the next. */
   thumpEvery: 1.05,
   /** Keep quiet for this long behind a door, and each thump after that might be its last, this often. Not if it saw you go in. */
@@ -188,7 +194,7 @@ export const ZOMBIES = {
   /** And then takes no notice of what the others are making a fuss about for this long. */
   bored: 30,
   /** How much of a noise gets through a wall or a shut door. */
-  muffled: 0.55,
+  muffled: 0.45,
   /** How far off the ones outside are when you get there, the first time and after that. */
   startsAway: [12, 11],
   /** When you've just got there they're slow to see you for this long, and keep away from where you parked. The first time, and after that. */
@@ -218,11 +224,17 @@ export const FIGHT = {
   missRests: 0.85,
   shoveLands: 0.13,
   shoveRests: 0.7,
+  /** Lifting your foot and bringing it down, and getting your balance back. And how close you get to do it, and how fast. */
+  stompLands: 0.34,
+  stompRests: 0.42,
+  stompFrom: 0.5,
+  stompSteps: 2.7,
   /** How early you can press for the next one. */
   eager: 0.28,
   /** What each costs you. Running is by the second. */
   swing: 0.175,
   shove: 0.13,
+  stomp: 0.18,
   struggle: 0.028,
   run: 0.075,
   /** What comes back every second, standing still and walking, and how long you have to stop first. */
@@ -281,10 +293,21 @@ export const LEFT = {
   window: 0.1,
   drawnToSleep: 0.4,
   drawnToSit: 0.16,
-  /** Places that were looted, with the front door gone altogether. */
-  broken: 0.4,
-  /** The most useful things, which looters took first: what's left of them. */
+  /** How many places have been properly looted, just gone through a bit, or lived in by somebody else since. The rest were left alone. */
+  looted: 0.12,
+  rummaged: 0.18,
+  hideout: 0.08,
+  /** How often you can see where somebody got in, or tried to: where it was looted, gone through, and left alone. */
+  brokenInto: { looted: 1, rummaged: 0.65, hideout: 0.25, nothing: 0.09 },
+  /** How they got in: the front door off its hinges, forced and left hanging open, or a window. */
+  door: 0.25,
+  forced: 0.25,
+  /** The most useful things, which went first: what's left of them after each. */
   lootersLeft: 0.25,
+  rummagersLeft: 0.6,
+  /** How many drawers and cupboards they left standing open and empty, and how much of what was in them they left on the floor. */
+  emptied: { looted: [5, 9], rummaged: [2, 4] },
+  strewn: { looted: [7, 12], rummaged: [3, 5] },
   /** How many things worth stopping for there must be in every house. */
   worthwhile: 3,
 } as const;
@@ -331,6 +354,9 @@ export const DRIVING = {
   startSeconds: 1.5,
 } as const;
 
+/** In and out of the compound, where it knows the way. Metres a second out and back in, and how gently it sets off and stops. */
+export const RAILS = { out: 4.6, back: 2.7, pulls: 1.9, brakes: 1.25, /** Where it starts from coming home, out in the lane. */ from: 4.5 } as const;
+
 /** The van against them. Above this speed they go down, and it keeps this much of its own. Below it, it stops dead. */
 export const RAMMING = {
   floors: 2.3,
@@ -359,9 +385,7 @@ export const CAB = {
   /** The view is wider at the wheel than on foot. */
   fovLandscape: 66,
   fovPortrait: 92,
-  /** How far short of the gate you turn up, coming home. */
-  lane: 15,
-  /** How fast it's still going as you get there, in metres a second. It rolls to a stop by itself. */
+  /** How fast it's still going as you get to a street, in metres a second. It rolls to a stop by itself. */
   rollsIn: 3,
   inSeconds: 0.75,
   outSeconds: 0.5,

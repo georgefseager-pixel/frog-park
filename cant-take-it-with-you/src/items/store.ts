@@ -42,6 +42,8 @@ export type Item = {
   readonly freed?: true;
   /** How many nights it's been kept, for food that won't last. */
   readonly nights?: number;
+  /** How far out each drawer was left, in metres. More than nothing for anything behind a door means the doors are open. */
+  readonly ajar?: readonly number[];
 };
 
 /** Something that's about to exist. */
@@ -102,6 +104,13 @@ export class ItemStore {
     this.onChange();
   }
 
+  /** Somebody left its drawers or doors open, or has shut them again. */
+  leave(id: string, ajar: readonly number[] | null): void {
+    const { ajar: _, ...item } = this.get(id);
+    this.#items.set(id, ajar ? { ...item, ajar } : item);
+    this.onChange();
+  }
+
   /** Food gets older. */
   keep(id: string, nights: number): void {
     this.#items.set(id, { ...this.get(id), nights });
@@ -147,7 +156,8 @@ export class ItemStore {
   /** Moves several things at once, as a swap must. If any can't go, none do. */
   move(moves: Readonly<Record<string, Location>>): void {
     const before = Object.keys(moves).map((id) => this.get(id));
-    for (const item of before) this.#items.set(item.id, { ...item, location: moves[item.id]! });
+    // Nothing's carried about with its drawers hanging out.
+    for (const { ajar: _, ...item } of before) this.#items.set(item.id, { ...item, location: moves[item.id]! });
     try {
       this.#check(Object.keys(moves));
     } catch (error) {

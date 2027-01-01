@@ -1,6 +1,6 @@
 /** Everyone in one place who isn't you: what they can hear, where they come from, and how they get about. */
 import { Vector3 } from 'three';
-import { houseAt, houseBlocks, linesOf, onVan, plotAt, roomUnder, STOREY, storeyOf, vanBlock, VAN_OUT, type Plan, type VanPose } from '../house/plan';
+import { GLASS, houseAt, houseBlocks, linesOf, onVan, plotAt, roomUnder, STOREY, storeyOf, vanBlock, VAN_OUT, type Plan, type VanPose } from '../house/plan';
 import type { Site } from '../items/store';
 import { floorAt, outOf, walkTo, type Block, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
@@ -410,6 +410,25 @@ export class Horde {
     return { x, z };
   }
 
+  /** What one has its hands against, if it's a shut door, a window or the van: a place on the flat of it, and which way that faces. */
+  flatBy(zombie: Zombie): { readonly x: number; readonly z: number; readonly nx: number; readonly nz: number } | null {
+    const { mood, gate, x, z } = zombie;
+    const { world, plan } = this;
+    if (!zombie.up || mood === 'clamber') return null;
+    if (mood === 'beat') {
+      const { van } = world;
+      const side = Math.sign((x - van.x) * Math.cos(van.yaw) - (z - van.z) * Math.sin(van.yaw)) || 1;
+      const at = onVan(van, side * (VAN_OUT.half + 0.01), -3.15);
+      return { x: at.x, z: at.z, nx: side * Math.cos(van.yaw), nz: -side * Math.sin(van.yaw) };
+    }
+    if (gate === null || gate < WINDOW) return world.doors.flatNear(zombie, 0.95);
+    const { along, out, room, side, ...at } = world.windows.plans[gate - WINDOW]!;
+    if (world.windows.isBroken(gate - WINDOW)) return null;
+    const back = out * (plan.rooms[room]!.thick[side] / 2 - GLASS);
+    const way = Math.sign(along === 'x' ? z - at.z : x - at.x) || 1;
+    return along === 'x' ? { x: at.x, z: at.z - back + way * 0.03, nx: 0, nz: way } : { x: at.x - back + way * 0.03, z: at.z, nx: way, nz: 0 };
+  }
+
   /** How high the ground is under one. */
   floor({ x, z, y = 0 }: Spot): number {
     const { left, right } = linesOf(this.plan);
@@ -570,6 +589,44 @@ export class Horde {
       .sort((a, b) => Number(b.up) - Number(a.up) || awayFrom(a, at) - awayFrom(b, at));
   }
 
+  /** Whoever's on the floor and near enough to put a boot into, nearest first. */
+  underfoot(at: Spot, yaw: number, reach: number = ZOMBIES.stompReach): Zombie[] {
+    const [x, z] = [-Math.sin(yaw), -Math.cos(yaw)];
+    const away = ({ lies, x, z, y }: Zombie) => Math.min(lies ? awayFrom(lies, at) : Infinity, awayFrom({ x, z, y }, at));
+    return this.zombies
+      .filter((zombie) => {
+        // Halfway up is too late.
+        if (zombie.mood !== 'floored' || away(zombie) > reach) return false;
+        const to = this.treadOn(zombie, at);
+        const far = Math.hypot(to.x - at.x, to.z - at.z);
+        return far < 0.45 || ((to.x - at.x) * x + (to.z - at.z) * z) / far > Math.cos(ZOMBIES.stompSide);
+      })
+      .filter((zombie) => this.#line(zombie, 0.5, 0.9, false))
+      .sort((a, b) => away(a) - away(b));
+  }
+
+  /** The nearest bit of one lying down that's worth stamping on. */
+  treadOn({ lies, x, z, y }: Zombie, at: Spot): Spot {
+    const feet = { x, z, y };
+    return lies && awayFrom(lies, at) < awayFrom(feet, at) + 0.5 ? lies : feet;
+  }
+
+  /** Brings your foot down on one. */
+  stomp(at: Spot, yaw: number, strength = 1): Landed {
+    const [zombie] = this.underfoot(at, yaw, ZOMBIES.stompNear);
+    if (!zombie) return null;
+    zombie.hurt += ZOMBIES.stomped * strength * (0.85 + this.rng() * 0.3);
+    const blow: Partial<Blow> = { side: this.rng() - 0.5, high: false, hard: 0.55 + 0.45 * strength, trod: true };
+    if (zombie.hurt >= zombie.tough) {
+      zombie.die(at, 0, blow);
+      this.told.cry(zombie, 'fall');
+      return { zombie, did: 'killed', high: false };
+    }
+    zombie.jolt(at, blow);
+    this.told.cry(zombie, 'hurt');
+    return { zombie, did: 'hit', high: false };
+  }
+
   /** Pushes back whoever's in front of you. `strength` is less when you're worn out. Returns who. */
   shove(at: Spot, yaw: number, strength = 1): Zombie[] {
     const caught = this.before(at, yaw, ZOMBIES.shoveReach).slice(0, ZOMBIES.shoves);
@@ -620,11 +677,11 @@ export class Horde {
     return { zombie, did: 'hit', high };
   }
 
-  /** The nearest one that's on to you, and how far off it is. */
-  threat(at: Spot): { readonly zombie: Zombie; readonly away: number } | null {
+  /** The nearest one that's on to you, and how far off it is. Ones on the floor only count if you ask. */
+  threat(at: Spot, prone = true): { readonly zombie: Zombie; readonly away: number } | null {
     let best: { zombie: Zombie; away: number } | null = null;
     for (const zombie of this.zombies) {
-      if (!zombie.roused) continue;
+      if (!zombie.roused || (!prone && zombie.mood === 'floored')) continue;
       const away = awayFrom(zombie, at);
       if (!best || away < best.away) best = { zombie, away };
     }

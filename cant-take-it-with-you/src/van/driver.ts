@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { onVan, VAN_OUT, type Plan, type VanPose } from '../house/plan';
 import { roomFor } from '../player/walk';
-import { BODY, CAB, DRIVING, NOISE_METRES, RAMMING } from '../tuning';
+import { BODY, CAB, DRIVING, NOISE_METRES, RAILS, RAMMING } from '../tuning';
 import type { World } from '../world/world';
 import type { Horde } from '../zombies/horde';
 import type { Zombie } from '../zombies/mind';
@@ -107,6 +107,28 @@ export class Driver {
     const knocked = this.#shove(dt, was);
     this.#rumble(dt);
     return { bump, met, knocked, started };
+  }
+
+  /** Takes itself along the drive at home to `z`, and stops just there. Returns how far there is still to go. */
+  glide(dt: number, z: number, top: number): number {
+    const { drive, world } = this;
+    const left = z - drive.z;
+    const far = Math.abs(left);
+    const want = Math.min(top, Math.sqrt(2 * RAILS.brakes * far) + 0.02) * Math.sign(left) * -Math.cos(drive.yaw);
+    drive.wheels = 0;
+    const rate = Math.abs(want) > Math.abs(drive.speed) ? RAILS.pulls : RAILS.brakes * 1.6;
+    drive.speed += Math.min(Math.max(want - drive.speed, -rate * dt), rate * dt);
+    const gone = -drive.speed * Math.cos(drive.yaw) * dt;
+    if (far < 0.01 || Math.abs(gone) >= far) {
+      drive.z = z;
+      drive.halt();
+      world.parkVan(drive.pose);
+      return 0;
+    }
+    drive.z += gone;
+    world.rollVan(drive.pose);
+    this.#shove(dt, drive.speed);
+    return far - Math.abs(gone);
   }
 
   /** How far off it can be heard at the moment. */

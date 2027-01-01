@@ -1,7 +1,7 @@
 /** Textures for the street: brick, slabs, tarmac, grass, roof tiles, hedges and the sky. */
 import { type Texture } from 'three';
 import { once, paint, single, soft, speckle, tiled, type Ctx } from '../art/paint';
-import { between, makeRng } from '../rng';
+import { between, makeRng, type Rng } from '../rng';
 import { HAZE } from '../tuning';
 
 const BRICKS = { red: [120, 82, 70], brown: [112, 96, 84], buff: [142, 128, 108], grey: [122, 118, 110] } as const;
@@ -173,6 +173,72 @@ export const spray = (): Texture =>
           ctx.beginPath();
           ctx.ellipse(x, y, between(rng, 7, 12), between(rng, 3.5, 5.5), rng() * Math.PI, 0, 7);
           ctx.fill();
+        }
+      }),
+    );
+  });
+
+/** One ivy leaf, five points to it and pale along the veins, with its tip at the bottom. */
+function ivyLeaf(ctx: Ctx, rng: Rng, x: number, y: number, size: number, turn: number, light: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  ctx.scale(size, size);
+  const points = [[0, 1], [0.66, 0.3], [0.62, -0.42]] as const;
+  const dips = [[0.3, 0.42], [0.44, 0.02], [0.26, -0.5]] as const;
+  ctx.beginPath();
+  ctx.moveTo(0, -0.34);
+  for (const side of [1, -1]) {
+    const order = side > 0 ? [2, 1, 0] : [0, 1, 2];
+    for (const k of order) {
+      const [px, py] = points[k]!;
+      const before = side > 0 ? (k === 2 ? dips[2] : dips[k]) : k === 0 ? null : dips[k - 1];
+      if (before) ctx.quadraticCurveTo(side * (before[0] + 0.06), before[1], side * px, py);
+      else ctx.lineTo(px, py);
+    }
+  }
+  ctx.quadraticCurveTo(-0.32, -0.56, 0, -0.34);
+  const [r, g, b] = [40 + light * 62, 56 + light * 66, 32 + light * 36];
+  ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+  ctx.fill();
+  // One half is always a little more in the light.
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = `rgba(255, 250, 200, ${0.05 + rng() * 0.07})`;
+  ctx.fillRect(0, -1, 1, 2.2);
+  ctx.restore();
+  ctx.strokeStyle = `rgba(${r + 62}, ${g + 58}, ${b + 46}, 0.75)`;
+  ctx.lineWidth = 0.045;
+  ctx.beginPath();
+  for (const [vx, vy] of [[0, 0.82], [0.5, 0.23], [-0.5, 0.23], [0.44, -0.34], [-0.44, -0.34]] as const) {
+    ctx.moveTo(0, -0.3);
+    ctx.lineTo(vx, vy);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A sprig of ivy, hanging, with nothing behind it. */
+export const ivyLeaves = (): Texture =>
+  once('ivy', () => {
+    const rng = makeRng(131);
+    return single(
+      paint(512, 512, (ctx) => {
+        ctx.clearRect(0, 0, 512, 512);
+        ctx.strokeStyle = '#4c4a30';
+        ctx.lineWidth = 5;
+        const spots = [[256, 92], [150, 128], [362, 120], [214, 172], [316, 186], [108, 222], [404, 228], [254, 250], [172, 292], [342, 300], [230, 350], [300, 384], [136, 372], [256, 430]] as const;
+        for (const [x, y] of spots) {
+          ctx.beginPath();
+          ctx.moveTo(256, 40);
+          ctx.quadraticCurveTo(256, y * 0.6, x, y - 30);
+          ctx.stroke();
+        }
+        // From the back to the front, the further out the lighter.
+        const order = spots.map((spot, i) => ({ spot, light: (i * 5) % 14 })).sort((a, b) => a.light - b.light);
+        for (const { spot: [x, y], light } of order) {
+          const [size, turn] = [between(rng, 50, 72), (256 - x) * 0.0026 + between(rng, -0.35, 0.35)];
+          ivyLeaf(ctx, rng, x + between(rng, -12, 12), y + between(rng, -10, 10), size, turn, light / 14);
         }
       }),
     );

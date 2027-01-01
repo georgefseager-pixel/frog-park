@@ -13,7 +13,7 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { between, makeRng } from '../rng';
-import { UNITS } from '../scene/units';
+import { ajarOf, behind, swing, UNITS } from '../scene/units';
 import { blanketCheck, ticking } from '../scene/textures';
 import { dull, Parts, pieces, shiny, type XYZ } from './build';
 import { once, paint, single, speckle, tiled } from './paint';
@@ -95,9 +95,16 @@ function bookcase(look: string): Group {
   return parts.build();
 }
 
-/** Something that opens, drawn shut and all in one piece. */
-function shutUnit(name: string, look: string): Group {
-  const { group, width, height, depth } = UNITS[name]!(look);
+/** Something that opens, drawn all in one piece: shut, or with its drawers and doors the way somebody left them. */
+function shutUnit(name: string, look: string, ajar: readonly number[] = []): Group {
+  const unit = UNITS[name]!(look);
+  const { group, width, height, depth } = unit;
+  const share = ajarOf(unit, ajar);
+  swing(unit, share, []);
+  unit.bays.forEach((bay, i) => {
+    if (behind(bay)) bay.group.userData.inside = !share;
+    else bay.group.position.z += ajar[i] ?? 0;
+  });
   group.updateMatrixWorld(true);
   const parts = new Parts();
   const collect = (object: Object3D) => {
@@ -508,11 +515,11 @@ function flatBox(look: string): Group {
 }
 const BOXED: Record<string, string> = { bed: 'BED', wardrobe: 'WARDROBE', bookcase: 'BOOKCASE', diningTable: 'TABLE' };
 
-export const FURNITURE_MODELS: Record<string, (look: string) => Group> = {
+export const FURNITURE_MODELS: Record<string, (look: string, ajar?: readonly number[]) => Group> = {
   sofa,
   armchair,
   bookcase,
-  ...Object.fromEntries(Object.keys(UNITS).map((name) => [name, (look: string) => shutUnit(name, look)])),
+  ...Object.fromEntries(Object.keys(UNITS).map((name) => [name, (look: string, ajar?: readonly number[]) => shutUnit(name, look, ajar)])),
   diningTable,
   chair,
   coffeeTable,

@@ -134,7 +134,7 @@ You pick a region, and the game generates a new street there. The region tells y
 
 ### Driving in, and where to park
 
-You drive the van yourself, from the driver’s seat, into every area and out again. Arriving is the first decision of a trip.
+You drive the van yourself, from the driver’s seat, into every area and out again. Only home’s own drive is done for you. Arriving is the first decision of a trip.
 
 - **Stop far away,** and nobody hears you, but it’s a long way back with a wardrobe.
 - **Drive right up to the house,** and loading is quick, but the engine brings them with you.
@@ -147,7 +147,8 @@ You drive the van yourself, from the driver’s seat, into every area and out ag
 - **Hitting one knocks it down,** and doesn’t kill it. Slowly, it’s like hitting a post: the van stops dead. There’s no gore.
 - **If it looks like a house, you can go in it.** Nothing at the edge of a street is there only for show. What’s beyond is hedges, trees, walls and sky.
 - **The drive there and back is part of the trip.** You see the van on the road and the time going by, never a blank screen that looks as if the game has stopped.
-- **Leaving means driving out,** the way you came in. At home, the van always goes back to its place at the end of the drive: once you’re through the gate, it’s parked for you.
+- **Leaving means driving out,** the way you came in.
+- **Home is different.** The van takes itself out through the gate when you set off, and back in to its place at the end of the drive when you get home. You can look round meanwhile, and change your mind until you reach the gate.
 
 ### People first, then houses
 
@@ -179,6 +180,10 @@ You should never walk into a room already knowing what’s there. The owner make
 - **Clues are optional and can mislead.** A garden full of gnomes doesn’t promise more inside, and the oddest homes may look dull from the street.
 - **Some things don’t belong.** Roughly one container in ten holds something from the wrong room, or something nobody could explain.
 - **Others got there first.** A house may have been looted, or used as a hideout by someone who left their own things behind.
+  - **Looted, or just gone through.** About one house in eight has been properly looted: most of the food, water, tools and bandages are gone, half a dozen drawers hang open and empty, and what nobody wanted is on the floor. More often than that, somebody had a quick look, took a few things and left. Even then there’s always something they missed.
+  - **You can often see how they got in.** The front door is off its hinges, or splintered and hanging open, or a window downstairs is smashed. Now and then there’s a battered door that held, or a broken window with nothing taken.
+  - **It matters once you’re inside.** You can walk straight in, and so can anything else: there’s no shutting yourself in behind a door that isn’t there.
+  - **Most homes haven’t been touched,** and the nearest one on a first trip never has. They should look lived in.
 
 **Let things fall as they may.** Don’t stage big moments or guarantee a special find on each street. Some trips will be extraordinary and some won’t, and the odds alone decide.
 
@@ -351,7 +356,7 @@ Home starts as an empty house with a mattress on the floor. There are no display
 The house stands in its own ground, with a chain-link fence all the way round and a gate across the drive.
 
 - **It’s been made safe, by someone in a hurry:** fence panels, scaffold poles, pallets and sheets of corrugated iron, a padlock and chain. More makeshift yard than castle.
-- **The van has its own spot** at the end of the drive, inside the gate. You drive out through the gate and back in.
+- **The van has its own spot** at the end of the drive, inside the gate. It goes out through the gate and back in by itself.
 - **No zombies, ever.** None at the fence, none wandering past, none in the distance, and none to be heard.
 - **Noise doesn’t matter here.** Run the generator, play records all night, take a wardrobe to pieces. Being as loud as you like is part of what makes it home.
 - **It should be a relief to get back.** The gate shuts behind the van, and the sound changes: birds, wind, your own front door.
@@ -514,25 +519,28 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 
 | Action | Heard from about |
 | --- | --- |
-| Walking | 4 m |
-| Running | 10 m |
-| Carrying furniture | 5 m for a chair, up to 14 m for something very heavy |
-| Shifting a bed about a room | 14 m |
-| Taking furniture apart, or putting it back together | 12 m, for as long as it takes |
-| Disconnecting a cooker | 9 m, for as long as it takes |
-| Dropping something | 4 m for a chair, 15 m or more for something heavy |
+| Walking | 3 m |
+| Running | 8 m |
+| Carrying furniture | 4 m for a chair, up to 12 m for something very heavy |
+| Shifting a bed about a room | 12 m |
+| Taking furniture apart, or putting it back together | 10 m, for as long as it takes |
+| Disconnecting a cooker | 8 m, for as long as it takes |
+| Dropping something | 3 to 4 m for a chair, 14 m or more for something heavy |
 | Forcing a door by hand | 25 m |
-| Forcing a door with a crowbar | 8 m |
-| Opening a window, or climbing through one | 5 to 6 m |
-| Shoving or swinging | 5 m, and 8 m when it lands |
+| Forcing a door with a crowbar | 7 m |
+| Opening a window, or climbing through one | 4 to 5 m |
+| Shoving or swinging | 4 m, and 7 m when it lands |
+| Stomping on one that’s down | 6 m |
 | Breaking a window | 22 m |
 | A zombie banging on a door | 12 m, so one brings others |
 | A door coming down | 17 m |
 | Starting the van | 30 m |
 | Driving | 9 m with the engine ticking over, 11 m at a crawl, 35 m or more at speed |
 | Running into something | 8 m for a scrape, 24 m for a zombie, 30 m for a crash |
-| Getting in or out of the van | 7 m |
+| Getting in or out of the van | 5 to 6 m |
 | Running a generator | 20 m, for as long as it’s on. Only out on a trip: at home, noise does nothing |
+
+They don’t hear you too easily. Walk, keep your distance and take care, and it’s being seen that gives you away: they need a second or two to be sure of you, and the one that is calls the others.
 
 **Any noise is dangerous.** Nearly everything you do can be heard by something, and some things carry much further than others. Heavier is always louder. Whenever a new action is added, decide how far away it can be heard.
 
@@ -559,6 +567,7 @@ The heart of a trip is being in someone’s house with something outside that wa
 - **Blows have weight:** a wind-up, a jolt when they land, and a moment to recover. Miss, and you’re open.
 - **One or two, if you’re ready.** A rested player with a crowbar can deal with one, and two at a push. A crowd always wins.
 - **A shove buys a second or two,** which is usually better spent leaving.
+- **One that’s gone down can be stomped on** before it gets up. It takes a few, each costs breath, and you can’t do it with furniture in your arms. Its friends won’t wait while you’re at it.
 
 ### Death
 
@@ -677,7 +686,7 @@ Phases 0 to 6 are built. Build one phase at a time, and play it on a real phone 
 
 ### Phase 6: Driving and the compound
 
-- **Build:** driving the van by hand, in and out of every area, streets laid out for it, parking anywhere and loading there, engine noise, and the compound at home with its fence and gate. Two-storey houses, with stairs that zombies use too.
+- **Build:** driving the van by hand, in and out of every area except home, where it drives itself, streets laid out for it, parking anywhere and loading there, engine noise, and the compound at home with its fence and gate. Two-storey houses, with stairs that zombies use too.
 - **Leave out:** fuel until Phase 7, and other vehicles until Phase 9.
 - **Done when:** the van can be parked anywhere it fits and loaded there, it can’t get stuck for good, there are no zombies anywhere at home, and a trip starts and ends at home’s gate.
 - **Play test:** did you think about where to park? Was it a relief to get home?

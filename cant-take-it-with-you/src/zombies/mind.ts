@@ -102,6 +102,8 @@ export type Blow = {
   /** Where on it: which side of its body, and whether it was the head. */
   readonly side: number;
   readonly high: boolean;
+  /** A boot, from above. */
+  readonly trod?: true;
 };
 
 export class Zombie {
@@ -126,6 +128,8 @@ export class Zombie {
   /** The last thing that hit it, and how many have. */
   blow: Blow | null = null;
   struck = 0;
+  /** Where the middle of it lies, once it's down. Whoever draws it knows best. */
+  lies: Spot | null = null;
   /** How fast it's moving, for its legs. */
   pace = 0;
   /** Which door or window it's at, and how many times it has hit it. */
@@ -261,6 +265,8 @@ export class Zombie {
     const [least, most] = ZOMBIES.floored;
     this.knock(from, 1, speed, blow);
     this.dizzy = 0;
+    const way = this.blow?.way ?? { x: 0, z: 0 };
+    this.lies = { x: this.x + way.x * 0.7, z: this.z + way.z * 0.7, y: this.y };
     this.#become('floored', least + this.rng() * (most - least));
   }
 
@@ -270,13 +276,13 @@ export class Zombie {
     this.#become('dead', 0);
   }
 
-  /** Hit while it's on the floor already: it only takes longer to get up. */
+  /** Hit while it's on the floor already: it only takes longer to get up. A boot doesn't even do that. */
   jolt(from: Spot, blow: Partial<Blow> = {}): void {
     if (!this.prone) return;
     const far = Math.max(awayFrom(this, from), 0.01);
     this.blow = { way: { x: (this.x - from.x) / far, z: (this.z - from.z) / far }, hard: 0.4, side: 0, high: false, ...blow };
     this.struck++;
-    this.#become('floored', Math.max(this.mood === 'floored' ? this.time : 0, 1.6));
+    this.#become('floored', Math.max(this.mood === 'floored' ? this.time : 0, blow.trod ? 0 : 1.6));
   }
 
   /** Lets go of you. */
@@ -319,7 +325,9 @@ export class Zombie {
         if ((this.time -= dt) <= 0) this.#become('rising', ZOMBIES.rises);
         return;
       case 'rising':
-        if ((this.time -= dt) <= 0) this.#become('chase');
+        if ((this.time -= dt) > 0) return;
+        this.lies = null;
+        this.#become('chase');
         return;
       case 'stagger':
         this.#slide(dt, around);

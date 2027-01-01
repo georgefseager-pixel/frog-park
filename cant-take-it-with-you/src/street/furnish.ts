@@ -2,7 +2,7 @@
  * What's in a street: every stick of furniture, everything on it and in it, and how the houses were
  * left. Only lists come out of here. `world/furnish.ts` makes them real.
  */
-import { COUNTER, houseOf, upright, wellOf, windowsOf, type Plan, type Side } from '../house/plan';
+import { COUNTER, houseOf, upright, wellOf, windowsOf, type Plan, type Side, type WindowPlan } from '../house/plan';
 import { restsOf, typeOf, type TypeKey } from '../items/catalogue';
 import { makeRng, type Rng } from '../rng';
 import { fillContainer, freshOn, oneLike, oneOf, whole, type ContentKind } from '../rummage/fill';
@@ -26,7 +26,15 @@ export type Spot =
   | { readonly how: 'shelf'; readonly unit: Thing; readonly level: number; readonly rest: number; readonly gap: number }
   | { readonly how: 'in'; readonly unit: Thing; readonly drawer: number };
 
-export type Thing = { readonly type: TypeKey; readonly variation: number; readonly at: Spot; /** Which room it's in. */ readonly room: number };
+export type Thing = {
+  readonly type: TypeKey;
+  readonly variation: number;
+  readonly at: Spot;
+  /** Which room it's in. */
+  readonly room: number;
+  /** How far out its drawers were left, by whoever went through them: see `Item`. */
+  ajar?: readonly number[];
+};
 
 export type Furnishing = {
   /** In an order they can be put down in: nothing comes before what it stands on. */
@@ -43,6 +51,19 @@ export type Furnishing = {
 const FOLDED = 1;
 const SPINE = 2;
 /** How much room things need in front of them to be got at. */
+/** What can be left standing open, and which of its drawers and shelves come open together. Lids fall shut by themselves. */
+export const OPENS: Partial<Record<TypeKey, readonly (readonly number[])[]>> = {
+  chest: [[0], [1], [2]],
+  cabinet: [[0]],
+  wardrobe: [[0, 1, 2, 3], [4]],
+  sideboard: [[0], [1], [2, 3]],
+  fridge: [[0, 1, 2, 3]],
+  larder: [[0, 1, 2, 3, 4]],
+  kitchenDrawers: [[0], [1], [2]],
+  kitchenCupboard: [[0, 1]],
+  sinkUnit: [[0]],
+};
+
 const REACH: Partial<Record<TypeKey, number>> = {
   chest: 0.64, cabinet: 0.64, sideboard: 0.64, wardrobe: 0.64, fridge: 0.66, larder: 0.64, blanketBox: 0.64, cooker: 0.6, bookcase: 0.5, longcase: 0.4,
   sofa: 0.42, armchair: 0.36, bed: 0.4, mattress: 0, suitcase: 0.6, cardboardBox: 0.6, railway: 0.3, telescope: 0,
@@ -799,11 +820,14 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
   const locked: number[] = [];
   const owners: Owner[] = [];
   const things: Thing[] = [];
+  // On a first trip the nearest house is just as its owner left it.
   const nearest = plan.houses.reduce((best, { gate }, i) => (Math.abs(gate - plan.van) < Math.abs(plan.houses[best]!.gate - plan.van) ? i : best), 0);
 
   plan.houses.forEach((_, index) => {
     const house = new House(plan, kinds, index, rng, freshOn(trip));
-    const owner = someone(rng);
+    const open = trip === 1 && index === nearest;
+    const known = someone(rng);
+    const owner: Owner = open ? { ...known, since: 'nothing' } : known;
     owners.push(owner);
     house.builtIn();
     const given = owner.traits.find(({ keenness }) => keenness === 'room');
@@ -829,7 +853,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     }
     sills(house);
     porch(house);
-    if (owner.since === 'looted') loot(house);
+    if (owner.since === 'looted' || owner.since === 'rummaged') loot(house, owner.since);
     if (owner.since === 'hideout') hole(house);
     // Nobody's house is a waste of time.
     for (let tries = 0; tries < 30 && house.things.reduce((sum, thing) => sum + worthOf(thing), 0) < LEFT.worthwhile; tries++) {
@@ -842,20 +866,29 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     const [front] = doorsOf('front');
     const backs = doorsOf('back');
     const inner = doorsOf('inside');
-    const open = trip === 1 && index === nearest;
-    if (owner.since === 'looted' && house.chance(LEFT.broken)) hurt[front!] = 1;
-    else if (!open && house.chance(owner.since === 'hideout' ? 0.9 : LEFT.front)) locked.push(front!);
+    const mess = owner.since === 'looted' || owner.since === 'rummaged';
+    const forced = !open && house.chance(LEFT.brokenInto[owner.since]) ? wayIn(house, windows, mess) : null;
+    if (forced === 'door') hurt[front!] = 1;
+    else if (forced === 'forced') [hurt[front!], angles[front!]] = [house.between(0.5, 0.8), 1.5];
+    // Somebody had a go at it, and it held.
+    else if (forced === 'tried') {
+      hurt[front!] = house.between(0.35, 0.75);
+      if (house.chance(0.6)) locked.push(front!);
+    } else if (!(mess && forced === null) && !open && house.chance(owner.since === 'hideout' ? 0.9 : LEFT.front)) locked.push(front!);
     for (const back of backs) if (house.chance(LEFT.back)) locked.push(back);
     if (house.chance(LEFT.inside)) locked.push(house.pick(inner));
-    for (const door of inner) if (!locked.includes(door) && house.chance(LEFT.ajar)) angles[door] = 1.5;
-    windows.forEach(({ room, cover, climbs, opening, y }, i) => {
+    for (const door of inner) if (!locked.includes(door) && house.chance(mess ? LEFT.ajar * 2 : LEFT.ajar)) angles[door] = 1.5;
+    windows.forEach(({ room, cover, climbs, y }, i) => {
       if (!house.rooms.includes(room)) return;
       const kind = kinds[room]!;
       const sleeps = kind === 'bedroom' || kind === 'spare' || kind === 'box';
       if (cover === 'curtains' && house.chance(owner.since === 'hideout' ? 0.95 : sleeps ? LEFT.drawnToSleep : LEFT.drawnToSit)) glass[i] = 1;
+      if (i === forced) {
+        glass[i]! += 4;
+        return;
+      }
       const shutOut = locked.includes(front!) && backs.every((back) => locked.includes(back));
       if (climbs && !y && owner.since !== 'hideout' && house.chance(LEFT.window * (shutOut ? 2.5 : 1))) glass[i]! += 2;
-      else if (owner.since === 'looted' && !y && opening.bottom < 1.2 && house.chance(0.12)) glass[i]! += 4;
     });
     things.push(...house.things);
   });
@@ -902,15 +935,45 @@ function porch(house: House): void {
   if (house.chance(0.2)) beside('milk', 0.52, 0.16);
 }
 
-/** Somebody's been through it, and didn't put anything back. */
-function loot(house: House): void {
+/** How somebody got into a house, or tried to: the front door one way or another, or the number of a window downstairs. */
+function wayIn(house: House, windows: readonly WindowPlan[], gotIn: boolean): 'door' | 'forced' | 'tried' | number {
+  const roll = house.rng();
+  // Where nothing's been touched, the door held.
+  if (roll < LEFT.door + LEFT.forced) return !gotIn ? 'tried' : roll < LEFT.door ? 'door' : 'forced';
+  const low = windows.flatMap(({ room, climbs, y }, i) => (climbs && !y && house.rooms.includes(room) ? [i] : []));
+  return low.length ? house.pick(low) : 'tried';
+}
+
+/** Goes through a few drawers and cupboards, and leaves them open with nothing in them. Returns what was in them. */
+function turnOut(house: House, many: number): Thing[] {
+  const found: Thing[] = [];
+  const places = house.things.flatMap((unit) => (OPENS[unit.type] ?? []).map((bays) => ({ unit, bays })));
+  const full = () => new Set(house.things.flatMap(({ at }) => (at.how === 'in' ? [at.unit] : []))).size;
+  for (let done = 0; done < many && places.length; ) {
+    const [{ unit, bays }] = places.splice(Math.floor(house.rng() * places.length), 1) as [(typeof places)[number]];
+    const inside = house.things.filter(({ at }) => at.how === 'in' && at.unit === unit && bays.includes(at.drawer));
+    // They missed the best of it, and some of the places to look.
+    if (!inside.length || inside.some((thing) => worthOf(thing) > 0) || full() < 8) continue;
+    for (const bay of bays) house.empty(unit, bay);
+    unit.ajar = Array.from({ length: typeOf(unit.type).drawers! }, (_, i) => (bays.includes(i) ? AJAR[i % AJAR.length]! : (unit.ajar?.[i] ?? 0)));
+    found.push(...inside);
+    done++;
+  }
+  return found;
+}
+/** How far out, in metres. */
+const AJAR = [0.13, 0.08, 0.17];
+
+/** Somebody's been through it, a bit or thoroughly, and didn't put anything back. */
+function loot(house: House, how: 'looted' | 'rummaged'): void {
   const useful: readonly TypeKey[] = ['tin', 'bottle', 'bandage', 'longLife', 'packet', 'batteries', 'jar', 'crowbar', 'cricketBat', 'jerrycan', 'potatoes'];
-  house.drop(({ type }) => useful.includes(type) && !house.chance(LEFT.lootersLeft));
-  // What they turned out and didn't want.
-  const cloths = house.things.filter(({ type, at }) => at.how === 'in' && typeOf(type).cloth);
-  const out = new Set(Array.from({ length: Math.min(whole(house.rng, [4, 8]), cloths.length) }, () => house.pick(cloths)));
-  house.drop((thing) => out.has(thing));
-  for (const { type, variation, room } of out) house.loose(type, room, variation);
+  house.drop(({ type }) => useful.includes(type) && !house.chance(how === 'looted' ? LEFT.lootersLeft : LEFT.rummagersLeft));
+  // What they turned out and didn't want, in the room they found it.
+  const out = turnOut(house, whole(house.rng, LEFT.emptied[how])).filter(({ type }) => !useful.includes(type));
+  for (let left = whole(house.rng, LEFT.strewn[how]); left > 0 && out.length; left--) {
+    const [{ type, variation, room }] = out.splice(Math.floor(house.rng() * out.length), 1) as [Thing];
+    house.loose(type, room, variation);
+  }
 }
 
 /** Somebody else has been living there since, and had their own ideas. */

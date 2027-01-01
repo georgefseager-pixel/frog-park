@@ -12,6 +12,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  type Object3D,
   PlaneGeometry,
   Quaternion,
   Skeleton,
@@ -274,14 +275,12 @@ function addArms(skin: Skin, wide: number, fist = false): void {
   }
 }
 
-function bodyOf(look: Person, rng: Rng, rough: boolean): BufferGeometry {
-  const skin = new Skin(rough);
-  const { wide } = look;
-
-  for (const side of [1, -1]) {
+/** Legs in trousers, or bare under a nightdress, and something on their feet. */
+function addLegs(skin: Skin, wide: number, gown = false, sides: readonly number[] = [1, -1]): void {
+  for (const side of sides) {
     const [leg, shin, foot] = side > 0 ? (['legL', 'shinL', 'footL'] as const) : (['legR', 'shinR', 'footR'] as const);
-    const thin = look.gown ? 0.72 : 1;
-    const ankle = look.gown ? [0.033, 0.037] : [0.06, 0.07];
+    const thin = gown ? 0.72 : 1;
+    const ankle = gown ? [0.033, 0.037] : [0.06, 0.07];
     const rings: Ring[] = [
       { at: [side * 0.076 * wide, 0.92, 0], x: 0.078 * wide, z: 0.1, bones: mix('hips', leg, 0.35) },
       { at: [side * 0.086 * wide, 0.82, 0.002], x: 0.081 * wide, z: 0.096, bones: mix('hips', leg, 0.85) },
@@ -293,7 +292,7 @@ function bodyOf(look: Person, rng: Rng, rough: boolean): BufferGeometry {
       { at: [side * 0.104, 0.18, -0.014], x: ankle[0]! * 0.97, z: ankle[1]! * 0.94, bones: [[shin, 1]] },
       // The trousers break over the shoe.
       { at: [side * 0.105, 0.1, -0.008], x: ankle[0]! * 1.06, z: ankle[1]! * 1.04, bones: mix(shin, foot, 0.2) },
-      { at: [side * 0.105, 0.055, -0.006], x: ankle[0]! * (look.gown ? 0.9 : 1.1), z: ankle[1]! * (look.gown ? 0.9 : 1.12), bones: mix(shin, foot, 0.35) },
+      { at: [side * 0.105, 0.055, -0.006], x: ankle[0]! * (gown ? 0.9 : 1.1), z: ankle[1]! * (gown ? 0.9 : 1.12), bones: mix(shin, foot, 0.35) },
     ];
     skin.loft(rings, 14, ([, y], across) => ['leg', across, (0.92 - y) / 0.87], ([, y], across) => (y > 0.7 && Math.abs(across - (side > 0 ? 0.25 : 0.75)) < 0.2 ? 0.62 : 1));
     const sole: Ring[] = [
@@ -305,6 +304,12 @@ function bodyOf(look: Person, rng: Rng, rough: boolean): BufferGeometry {
     ];
     skin.loft(sole, 14, ([, y, z], across) => ['shoe', across, y < 0.01 ? 1 : y < 0.03 ? 0.86 : clamp(0.1 + (z + 0.1) * 2.4, 0, 0.8)]);
   }
+}
+
+function bodyOf(look: Person, rng: Rng, rough: boolean): BufferGeometry {
+  const skin = new Skin(rough);
+  const { wide } = look;
+  addLegs(skin, wide, !!look.gown);
 
   // The body, from the hem up to the collar.
   const long = look.hem < 0.7;
@@ -463,6 +468,16 @@ export function yourArms(fist: boolean): { readonly mesh: SkinnedMesh; readonly 
   }
   return boned(shape, YOU);
 }
+let kicking: BufferGeometry | null = null;
+/** Your right leg, standing the same way. */
+export function yourLegs(): { readonly mesh: SkinnedMesh; readonly bones: Map<BoneName, Bone> } {
+  if (!kicking) {
+    const skin = new Skin();
+    addLegs(skin, 1, false, [-1]);
+    kicking = skin.build();
+  }
+  return boned(kicking, YOU);
+}
 let blob: MeshBasicMaterial | null = null;
 const spotOnFloor = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
@@ -474,9 +489,13 @@ const LYING = [held(SITTING), held(CRAWLING)] as const;
 const ON_ONE_KNEE = held(KNEELING);
 
 /** What there is to see of one. */
-export type Shown = Spot & Doing & { readonly yaw: number; readonly struck: number; readonly blow: Blow | null };
+export type Shown = Spot & Doing & { readonly yaw: number; readonly struck: number; readonly blow: Blow | null; /** Something flat that its hands can't go through: a place on it, and which way it faces. */ readonly flat?: Flat | null };
+type Flat = Spot & { readonly nx: number; readonly nz: number };
 /** What it might land on or against. */
 export type Ground = { readonly floor: (at: Spot) => number; /** Solid things near a place. */ readonly near: (at: Spot, reach: number) => readonly Block[] };
+
+/** Places on a left hand, from the wrist, and how thick it is there. */
+const HAND_ENDS = [[0, 0.02, 0, 0.05], [0, -0.075, 0.035, 0.032], [0, -0.075, -0.03, 0.032], [-0.02, -0.165, 0.03, 0.016], [-0.02, -0.16, -0.02, 0.016]] as const;
 
 /** Something that gets knocked and swings back. */
 class Spring {
@@ -606,6 +625,7 @@ export class Figure {
       this.#apply(stance, fresh ? 1 : 1 - Math.exp(-quick * dt));
     }
     this.#shake(dt);
+    if (shown.flat) for (const side of ['L', 'R'] as const) this.#stop(side, shown.flat);
     this.#shade.position.set(0, 0.006, 0);
     this.#shade.scale.set(0.78, 1, 0.78);
     this.#shade.visible = shown.lift < 0.05;
@@ -616,6 +636,44 @@ export class Figure {
     this.#bones.get('hips')!.position.lerp(at, share);
   }
 
+  /** Keeps a hand from going through something flat, by bending that arm. The hand stays turned the way it was. */
+  #stop(side: 'L' | 'R', { x, z, nx, nz }: Flat): void {
+    const [arm, fore, hand] = (['arm', 'fore', 'hand'] as const).map((part) => this.#bones.get(`${part}${side}`)!) as [Bone, Bone, Bone];
+    const out = new Vector3(nx, 0, nz);
+    const off = (p: Vector3) => (p.x - x) * nx + (p.z - z) * nz;
+    this.root.updateWorldMatrix(true, true);
+    const place = (bone: Bone) => bone.getWorldPosition(new Vector3());
+    const turn = (bone: Object3D) => bone.getWorldQuaternion(new Quaternion());
+    const [shoulder, elbow, wrist] = [place(arm), place(fore), place(hand)];
+    // From the wrist to the ends of the fingers, whichever's furthest in.
+    const deep = Math.max(...HAND_ENDS.map(([ax, ay, az, thick]) => thick - off(hand.localToWorld(new Vector3(side === 'L' ? ax : -ax, ay, az)))));
+    if (deep <= 0) return;
+    const to = wrist.clone().addScaledVector(out, deep);
+    const [upper, lower] = [shoulder.distanceTo(elbow), elbow.distanceTo(wrist)];
+    const way = to.clone().sub(shoulder);
+    const far = MathUtils.clamp(way.length(), Math.abs(upper - lower) + 0.06, upper + lower - 0.002);
+    way.normalize();
+    const reach = (upper ** 2 + far ** 2 - lower ** 2) / (2 * far);
+    const aside = Math.sqrt(Math.max(upper ** 2 - reach ** 2, 0));
+    // The elbow goes on pointing the way it was, or down and away from it if that would put it through too.
+    const pole = elbow.clone().sub(shoulder);
+    const bent = new Vector3();
+    for (let i = 0; i < 5; i++) {
+      const point = pole.clone().addScaledVector(way, -pole.dot(way)).normalize();
+      bent.copy(shoulder).addScaledVector(way, reach).addScaledVector(point, aside);
+      if (off(bent) > 0.055) break;
+      pole.copy(point).addScaledVector(out, 0.5).add(new Vector3(0, -0.3, 0));
+    }
+    const end = shoulder.clone().addScaledVector(way, far);
+    const swing = (from: Vector3, was: Vector3, now: Vector3) => new Quaternion().setFromUnitVectors(was.clone().sub(from).normalize(), now.clone().normalize());
+    const [armTurn, foreTurn, handTurn] = [turn(arm), turn(fore), turn(hand)];
+    const newArm = swing(shoulder, elbow, bent.clone().sub(shoulder)).multiply(armTurn);
+    const newFore = swing(elbow, wrist, end.sub(bent)).multiply(foreTurn);
+    arm.quaternion.copy(turn(arm.parent!).invert().multiply(newArm));
+    fore.quaternion.copy(newArm.clone().invert().multiply(newFore));
+    hand.quaternion.copy(newFore.clone().invert().multiply(handTurn));
+  }
+
   // Being hit ---------------------------------------------------------------------------
 
   #local(way: Spot): Spot {
@@ -623,12 +681,20 @@ export class Figure {
     return { x: way.x * cos - way.z * sin, z: way.x * sin + way.z * cos };
   }
 
+  /** The middle of it, once it's on the floor. */
+  get lying(): Vector3 | null {
+    if (!this.#ragdoll) return null;
+    return this.root.localToWorld(new Vector3().addVectors(this.#ragdoll.point('hips'), this.#ragdoll.point('chest')).multiplyScalar(0.5));
+  }
+
   #flinch({ blow }: Shown, fallen: boolean): void {
     if (!blow) return;
     const { x, z } = this.#local(blow.way);
     const { hard, side, high } = blow;
     if (this.#ragdoll) {
-      if (fallen) this.#ragdoll.jolt((joint) => new Vector3(side * hard, 0.5 * hard, z * 0.4).multiplyScalar(joint === 'head' || joint === 'chest' ? 1.5 : 0.5));
+      // Pinned in the middle, and everything else jumps.
+      if (fallen && blow.trod) this.#ragdoll.jolt((joint) => (/hips|chest|hip|shoulder/.test(joint) ? new Vector3(side * 0.3, -0.6, 0) : new Vector3(side * (Math.random() - 0.2) * 1.6, (joint === 'head' ? 1.5 : 1.1 + Math.random() * 0.7), (Math.random() - 0.5) * 0.8)).multiplyScalar(hard));
+      else if (fallen) this.#ragdoll.jolt((joint) => new Vector3(side * hard, 0.5 * hard, z * 0.4).multiplyScalar(joint === 'head' || joint === 'chest' ? 1.5 : 0.5));
       return;
     }
     this.#trunk.kick(z * 5.5 * hard, side * 6 * hard, -x * 5 * hard + side * 2.5 * hard);

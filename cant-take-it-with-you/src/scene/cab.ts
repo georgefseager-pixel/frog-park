@@ -1,5 +1,5 @@
 /** The inside of the cab, from the driver's seat on the right. In the same place and the same way round as the van it's part of. */
-import { BoxGeometry, type BufferGeometry, CylinderGeometry, DoubleSide, BackSide, ExtrudeGeometry, Group, HalfFloatType, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, type Scene, Shape, TorusGeometry, Vector3, type WebGLRenderer, WebGLRenderTarget } from 'three';
+import { BoxGeometry, type BufferGeometry, CylinderGeometry, DoubleSide, BackSide, ExtrudeGeometry, Group, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, type Scene, ShaderMaterial, Shape, SRGBColorSpace, TorusGeometry, Vector3, type WebGLRenderer, WebGLRenderTarget } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { weathered } from '../art/build';
 import { DIAL, dials, PANEL, roadMap, stack, vinyl } from '../art/dashboard';
@@ -245,22 +245,32 @@ export function buildCab(body: Body, paint: MeshStandardMaterial): Cab {
   });
 
   // The mirror. What's in it is drawn separately, looking back out of the rear windows.
-  const target = new WebGLRenderTarget(WIDE, TALL, { type: HalfFloatType });
+  const target = new WebGLRenderTarget(WIDE, TALL, { colorSpace: SRGBColorSpace, internalFormat: 'RGBA8', samples: 4 });
+  // It's drawn the way the screen is, colours and all, so it can use the same shaders. Drawn any other way, everything
+  // in sight needs another one, and a phone stops for seconds while it makes them, the first time you sit down.
+  Object.assign(target, { isXRRenderTarget: true });
+  const shown = (tint: number) =>
+    new ShaderMaterial({
+      uniforms: { map: { value: target.texture }, tint: { value: tint } },
+      vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D map; uniform float tint; varying vec2 at; void main() { gl_FragColor = vec4(texture2D(map, at).rgb * tint, 1.0); }',
+    });
   const back = new PerspectiveCamera(50, WIDE / TALL, 0.1, 60);
   const mirror = new Group();
   const shape = new PlaneGeometry(0.3, (0.3 * TALL) / WIDE);
   const uv = shape.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
-  const reflection = new Mesh(shape, new MeshBasicMaterial({ map: target.texture, fog: false }));
+  const reflection = new Mesh(shape, shown(1));
   reflection.position.z = 0.012;
   mirror.add(reflection, box([0.325, (0.3 * TALL) / WIDE + 0.025, 0.02], [0, 0, 0], black));
   root.add(mirror);
   // The ones on the doors show a piece of the same, each from its own side.
+  const glimpsed = shown(0.93);
   for (const side of [-1, 1]) {
     const pane = new PlaneGeometry(0.14, 0.235);
     const spots = pane.getAttribute('uv');
     for (let i = 0; i < spots.count; i++) spots.setXY(i, 0.5 - side * 0.06 - side * 0.2 + (0.5 - spots.getX(i)) * 0.26, 0.04 + spots.getY(i) * 0.92);
-    const glimpse = new Mesh(pane, new MeshBasicMaterial({ map: target.texture, color: '#d9dcd6', fog: false }));
+    const glimpse = new Mesh(pane, glimpsed);
     glimpse.position.set(side * 1.243, 1.52, nose - 0.66 + 0.0465);
     glimpse.rotation.y = side * 0.16;
     root.add(glimpse);

@@ -23,10 +23,10 @@ import {
 import { shiny } from '../art/build';
 import { once } from '../art/paint';
 import { wood } from '../art/surfaces';
-import { around, BATH, COUNTER, HEIGHT, houseOf, hungIn, LAVATORY, panels, skirtings, stairsIn, STOREY, topOf, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Plan, type RoomPlan } from '../house/plan';
+import { around, BATH, COUNTER, HEIGHT, houseOf, hungIn, LAVATORY, SIDES, skirtings, stairsIn, STOREY, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Plan, type RoomPlan } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
-import { box, brass, gloss, joined, mapInMetres, matt, paintwork, type Spot } from './kit';
+import { box, brass, gloss, joined, mapInMetres, matt, paintwork, wall, type Spot } from './kit';
 import { Battered, type Pane } from './battered';
 import { carpet, stripes, woodchip } from './outdoors';
 import { cornerShade, floorboards, lino, tiles, trellis, wallpaper } from './textures';
@@ -69,8 +69,8 @@ function shell(plan: Plan, index: number, room: RoomPlan, paper: Material): { gr
   const plaster = new MeshStandardMaterial({ color: '#cfc9ba', aoMap: shade, aoMapIntensity: 1, roughness: 1 });
   const wide = x1 - x0 + thick.left + thick.right;
   const long = z1 - z0 + thick.front + thick.back;
-  const middle = cx + (thick.right - thick.left) / 2;
-  const whole = { x0: middle - wide / 2, x1: middle + wide / 2, z0: cz - long / 2, z1: cz + long / 2 };
+  const [middle, along] = [cx + (thick.right - thick.left) / 2, cz + (thick.back - thick.front) / 2];
+  const whole = { x0: middle - wide / 2, x1: middle + wide / 2, z0: along - long / 2, z1: along + long / 2 };
   const [below, above] = (['hall', 'landing'] as const).map((end) => (plan.stairs ?? []).filter((stair) => stair[end] === index).map(wellOf)) as [Extent[], Extent[]];
   const slabs = (holes: Extent[], y: number, material: Material) => around(whole, holes).map((piece) => box([piece.x1 - piece.x0, 0.1, piece.z1 - piece.z0], [(piece.x0 + piece.x1) / 2, y, (piece.z0 + piece.z1) / 2], material, room));
   const over = new Group();
@@ -78,7 +78,13 @@ function shell(plan: Plan, index: number, room: RoomPlan, paper: Material): { gr
   over.children.forEach((slab) => (slab.castShadow = false));
   const ceiling = joined(over);
   group.add(...slabs(above, -0.05, flooring(room)));
-  for (const { size, at } of panels(room)) group.add(box(size, at, paper, room));
+  for (const side of SIDES) {
+    const upwards = upright(side);
+    // Front and back walls run past the corners, and the side ones just into them.
+    const [from, to] = upwards ? [z0 - 0.06, z1 + 0.06] : [x0 - thick.left, x1 + thick.right];
+    const holes = (room.openings[side] ?? []).map(({ at, width, bottom, height }) => ({ from: at - width / 2, to: at + width / 2, low: bottom, high: bottom + height }));
+    group.add(wall(side, { front: z0, back: z1, left: x0, right: x1 }[side], thick[side], { from, to, low: 0, high: HEIGHT }, holes, paper, room));
+  }
 
   for (const { side, from, to } of skirtings(plan, index)) {
     const [line, inwards, along] = (
@@ -158,7 +164,13 @@ function gate({ width, height }: DoorPlan): Group {
   const group = new Group();
   const ply = wood('pine');
   const boards = Math.round(width / 0.105);
-  for (let i = 0; i < boards; i++) group.add(box([width / boards - 0.007, height - 0.07 - (i % 3) * 0.006, 0.02], [((i + 0.5) * width) / boards, 0.05 + height / 2, 0], ply));
+  for (let i = 0; i < boards; i++) {
+    const board = box([width / boards - 0.007, height - 0.07 - (i % 3) * 0.006, 0.02], [((i + 0.5) * width) / boards, 0.05 + height / 2, 0], ply);
+    board.castShadow = false;
+    group.add(board);
+  }
+  // Solid behind, or the sky glitters through between them as you go by.
+  group.add(box([width - 0.01, height - 0.096, 0.012], [width / 2, 0.05 + height / 2, 0], ply));
   for (const y of [0.34, height - 0.24]) group.add(box([width - 0.04, 0.09, 0.024], [width / 2, y, 0.022], ply));
   for (const face of [-1, 1]) group.add(box([0.11, 0.03, 0.012], [width - 0.1, 1.02, face * 0.018 + 0.006], matt('#2c2a27')));
   return joined(group);
@@ -184,7 +196,7 @@ function leaf(plan: DoorPlan, style: number): Group {
   const wide = width - 0.012;
   const tall = height - 0.012;
   const back = front ? gloss(FRONTS[style % FRONTS.length]![1]) : gloss('#cbc5b4');
-  group.add(box([wide, tall, 0.022], [middle, tall / 2 + 0.004, 0], back));
+  group.add(box([wide - 0.006, tall - 0.006, 0.022], [middle, tall / 2 + 0.004, 0], back));
   const rail = (deep: number, y: number) => group.add(box([wide, deep, 0.04], [middle, y, 0], paint));
   rail(0.2, 0.104);
   rail(0.17, 0.84);
@@ -214,13 +226,15 @@ function leaf(plan: DoorPlan, style: number): Group {
 function casing(along: 'x' | 'z', line: number, at: number, width: number, height: number, deep: number, faces: readonly number[], hinges: boolean): Group {
   const group = new Group();
   const through = deep + 0.004;
+  // Far enough in front of the ends of the wall that a phone can tell them apart from across the road.
+  const proud = 0.004;
   for (const side of [-1, 1]) {
-    group.add(box([0.02, height, through], [side * (width / 2 + 0.009), height / 2, 0], paintwork));
+    group.add(box([0.02, height, through], [side * (width / 2 + 0.01 - proud), height / 2, 0], paintwork));
     for (const face of faces) {
       group.add(box([0.07, height + 0.07, 0.024], [side * (width / 2 + 0.036), (height + 0.07) / 2, face * (deep / 2 + 0.012)], paintwork));
     }
   }
-  group.add(box([width, 0.02, through], [0, height + 0.009, 0], paintwork));
+  group.add(box([width, 0.02, through], [0, height + 0.01 - proud, 0], paintwork));
   for (const face of faces) group.add(box([width + 0.142, 0.07, 0.024], [0, height + 0.035, face * (deep / 2 + 0.012)], paintwork));
   group.add(box([width - 0.01, 0.004, through + 0.02], [0, 0.002, 0], wood('oak')));
   // Where the hinges were.
@@ -260,7 +274,7 @@ function fireplace(paper: Material, room: RoomPlan, { side: where, z, width, dep
     box([0.03, fire.height + lip, lip], [out(depth + 0.014), (fire.height + lip) / 2, z - fire.width / 2 - lip / 2], glaze, room),
     box([0.03, fire.height + lip, lip], [out(depth + 0.014), (fire.height + lip) / 2, z + fire.width / 2 + lip / 2], glaze, room),
     box([0.03, lip, fire.width], [out(depth + 0.014), fire.height + lip / 2, z], glaze, room),
-    box([0.36, 0.03, 1.04], [out(depth + 0.18), 0.015, z], glaze, room),
+    box([0.38, 0.03, 1.04], [out(depth + 0.17), 0.015, z], glaze, room),
     box([0.01, fire.height, fire.width], [out(0.03), fire.height / 2, z], soot, room),
     box([depth, 0.012, fire.width], [out(depth / 2), 0.006, z], soot, room),
   );

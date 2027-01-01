@@ -10,7 +10,7 @@ import { COMPOUND, floorsOf, HOME, houseBlocks, onVan, parkedAt, rectangle, room
 import { floorAt, outlineOf, outOf, roomFor, type Block, type Ground } from '../player/walk';
 import type { Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
-import { BODY, CAB, DRIVING, SIEGE, WORK } from '../tuning';
+import { BODY, DRIVING, SIEGE, WORK } from '../tuning';
 import { Falling, pack, PATCH, patchOf, press, unpack } from './fabric';
 import { Doors, type ByStorey, type SavedDoors } from './doors';
 import { Solids, type Box, type Rapier } from './solids';
@@ -98,7 +98,7 @@ export class World {
         return location.place === 'world' && location.wall;
       },
     };
-    this.#forWheels = [...houseBlocks(plan, false), ...laneOf(plan)];
+    this.#forWheels = houseBlocks(plan, false);
     this.#van = parkedAt(plan);
     this.parkVan();
     this.shutGate(true);
@@ -710,9 +710,22 @@ export class World {
     this.clearVan();
   }
 
+  /** What furniture is standing between the van and the gate, if any. Small things only get knocked aside. */
+  inVansWay(van: VanPose, until: number): string | null {
+    for (const { id, type } of this.items()) {
+      if (typeOf(type).kind !== 'furniture' || typeOf(type).walkOn) continue;
+      const { low, high } = this.boxOf(id);
+      if (high.x > van.x - VAN_OUT.half && low.x < van.x + VAN_OUT.half && low.z < van.z - 0.3 && high.z > until - 1) return id;
+    }
+    return null;
+  }
+
   /** Whatever's standing where the van is, or on top of it, gets stood beside it, on whichever side it's nearer to. */
-  clearVan(): void {
-    const van = this.#van;
+  clearVan(places: readonly VanPose[] = [this.#van]): void {
+    for (const van of places) this.#clearFrom(van);
+  }
+
+  #clearFrom(van: VanPose): void {
     const outline = vanBlock(van);
     const [cos, sin] = [Math.cos(van.yaw), Math.sin(van.yaw)];
     for (const { id, location } of this.items()) {
@@ -850,12 +863,4 @@ export function spreadAt(cloth: Cloth, at: Vector3, turn: Quaternion): Float32Ar
       .toArray(out, i * 3);
   }
   return out;
-}
-
-/** The lane outside the gate at home has hedges down both sides, and there's nowhere to go backwards to. */
-function laneOf({ fence }: Plan): Block[] {
-  if (!fence) return [];
-  const { gate, z0 } = fence;
-  const [near, end, side] = [z0 - 1.6, z0 - CAB.lane - 2.5, 2.5];
-  return [rectangle(gate - side - 8, gate - side, end, near), rectangle(gate + side, gate + side + 8, end, near), rectangle(gate - side, gate + side, end - 4, end)];
 }
