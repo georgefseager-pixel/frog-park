@@ -3,7 +3,7 @@
  * the windows comes from a few lights that move from room to room as you do.
  */
 import { Color, DirectionalLight, Group, HemisphereLight, MathUtils, PointLight, SpotLight, Vector3 } from 'three';
-import { HEIGHT, houseOf, linesOf, plotAt, topOf, upright, VAN, waysOf, windowsOf, YARD, type Plan, type RoomPlan, type Way } from '../house/plan';
+import { HEIGHT, houseOf, linesOf, onVan, parkedAt, plotAt, topOf, upright, VAN, vanBlock, waysOf, windowsOf, YARD, type Plan, type RoomPlan, type VanPose, type Way } from '../house/plan';
 import { setShine } from '../art/build';
 import { LIGHT, RENDER, WINDOWS } from '../tuning';
 import { Sky } from './sky';
@@ -51,11 +51,13 @@ export class Daylight {
   /** How much of its daylight each room is getting, with its curtains as they are. */
   #shares: readonly number[];
   readonly #ways: readonly (Way & { readonly out: number })[];
+  #van: VanPose | null;
   /** Which window each room is lit by. */
   readonly #sources: readonly (number | null)[];
 
   constructor(readonly plan: Plan, room: number, at: { x: number; z: number }, hour = 12) {
     this.#hour = hour;
+    this.#van = parkedAt(plan);
     this.sky = new Sky(hour);
     const windows = windowsOf(plan);
     this.#sources = plan.rooms.map(({ light }, i) => {
@@ -79,23 +81,13 @@ export class Daylight {
           : { from: inFrom(room, -0.7, 2), to: inFrom(room, Math.min(4, deep), 0.4), strength: 26, spread: 1.05, near: 1.35, reach: 9 },
       );
     });
-    const { wall, back } = linesOf(plan);
-    // Open sky over the garden, for the back of the van and anything in the shade of it.
-    this.#places.set(FRONT, {
-      from: new Vector3(plan.van - 1.6, 4.6, wall + YARD.garden - 0.7),
-      to: new Vector3(plan.van, 0, back - VAN.long * 0.35),
-      strength: 95,
-      spread: 0.8,
-      near: 0.6,
-      reach: 16,
-    });
+    this.#overVan(parkedAt(plan));
     // And over the gardens at the back, which the houses keep the sun off.
-    if (plan.name === 'street') {
-      plan.houses.forEach(({ outer, plot }, i) => {
-        const x = (plot.x0 + plot.x1) / 2;
-        this.#places.set(behind(i), { from: new Vector3(x + 1, 7, plot.z1 + 1), to: new Vector3(x, 0, outer.z1 + 1.4), strength: 70, spread: 0.92, near: 0.6, reach: 18 });
-      });
-    }
+    plan.houses.forEach(({ outer, plot }, i) => {
+      const x = (plot.x0 + plot.x1) / 2;
+      const end = plan.fence ? plan.fence.z1 : plot.z1;
+      this.#places.set(behind(i), { from: new Vector3(x + 1, 7, end + 1), to: new Vector3(x, 0, outer.z1 + 1.4), strength: 70, spread: 0.92, near: 0.6, reach: 18 });
+    });
 
     this.beam = new DirectionalLight('#ffd9a0', SUN_STRENGTH);
     this.#sun();
@@ -131,7 +123,21 @@ export class Daylight {
   /** Which bit of the outdoors somewhere is. */
   #outside({ x, z }: { x: number; z: number }): number {
     const house = plotAt(this.plan, x);
-    return this.plan.name === 'street' && z > this.plan.houses[house]!.outer.z1 - 1 ? behind(house) : FRONT;
+    return z > this.plan.houses[house]!.outer.z1 - 1 ? behind(house) : FRONT;
+  }
+
+  /** Open sky over the back of the van, for what's in it and anything in the shade of it. */
+  #overVan(van: VanPose): void {
+    const [from, to] = [onVan(van, -1.6, 5.1), onVan(van, 0, -VAN.long * 0.35)];
+    this.#places.set(FRONT, { from: new Vector3(from.x, 4.6, from.z), to: new Vector3(to.x, 0, to.z), strength: 95, spread: 0.8, near: 0.6, reach: 16 });
+  }
+
+  /** The van has been left somewhere else, or is on the move, when it casts no shadow. */
+  vanAt(van: VanPose | null): void {
+    this.#van = van;
+    if (van) this.#overVan(van);
+    for (const sky of this.skies) if (sky.place === FRONT && sky !== this.#borrowed) this.#set(sky);
+    this.#sun();
   }
 
   /**
@@ -145,7 +151,11 @@ export class Daylight {
     const { outer, plot } = house;
     const { back, wall } = linesOf(plan);
     const { x0, x1 } = plot;
-    const behindIt = plan.name === 'street' ? outer.z1 + 4.5 : outer.z1;
+    const behindIt = outer.z1 + 4.5;
+    // The van too, if it's near enough not to spoil the rest.
+    const ground = this.#van ? vanBlock(this.#van, 0.15) : [];
+    const [vx0, vx1, vz0, vz1] = [Math.min(...ground.map(([x]) => x)), Math.max(...ground.map(([x]) => x)), Math.min(...ground.map(([, z]) => z)), Math.max(...ground.map(([, z]) => z))];
+    const by = this.#van && vx1 > x0 - 3 && vx0 < x1 + 3;
     const target = new Vector3((x0 + x1) / 2, 0, (back - VAN.long - VAN.cab + outer.z1) / 2);
     beam.target.position.copy(target);
     beam.position.copy(target).addScaledVector(SUN, -20);
@@ -159,7 +169,7 @@ export class Daylight {
     for (const [a, b, y0, y1, c, d] of [
       [outer.x0 - 0.1, outer.x1 + 0.1, -0.2, topOf(house) + 0.2, outer.z0 - 0.5, outer.z1 + 0.1],
       [x0 - 0.8, x1 + 0.8, -0.25, 1.6, wall - 1.5, behindIt],
-      ...(plan.van > x0 - 1.5 && plan.van < x1 + 1.5 ? [[plan.van - 1.4, plan.van + 1.4, -0.25, 2.3, back - VAN.long - VAN.cab - 0.2, wall] as const] : []),
+      ...(by ? [[vx0, vx1, -0.25, 2.3, vz0, vz1] as const] : []),
     ] as const) {
       for (const x of [a, b]) for (const y of [y0, y1]) for (const z of [c, d]) {
         const p = new Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
@@ -305,7 +315,7 @@ export class Daylight {
 
   /** Sunlight coming back up off the floor. Rooms at the back get what comes through the doors. */
   #bounceAt(room: number): Vector3 {
-    if (room < 0) return new Vector3(this.plan.van, 0.3, linesOf(this.plan).wall + YARD.garden - 1.5);
+    if (room < 0) return new Vector3(this.plan.houses[this.#region]!.gate, 0.3, linesOf(this.plan).wall + YARD.garden - 1.5);
     const from = inFrom(this.plan.rooms[room]!, 0, 0.32);
     return from.addScaledVector(inFrom(this.plan.rooms[room]!, 1, 0.32).sub(from), Math.min(2.6, (this.plan.rooms[room]!.z1 - this.plan.rooms[room]!.z0) * 0.5)).add(new Vector3(0.4, 0, 0));
   }

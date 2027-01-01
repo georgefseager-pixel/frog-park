@@ -7,7 +7,7 @@ import { ItemStore, type Item, type Placed, type Site } from './items/store';
 import { Life } from './life/body';
 import type { Heap, Home, Person } from './save';
 import { furnish, type Thing } from './street/furnish';
-import { streetFrom } from './street/street';
+import { opened, streetFrom } from './street/street';
 import { LIFE } from './tuning';
 import { fit, furnishHome, furnishStreet } from './world/furnish';
 import type { Rapier } from './world/solids';
@@ -56,7 +56,8 @@ export class Journey {
     this.#hurt = { ...home?.hurt };
     this.#windows = { ...home?.windows };
     // There used to be just the one, and it never changed.
-    this.#street = home?.street ?? (home?.site === 'street' ? STREET : null);
+    const street = home?.street ?? (home?.site === 'street' ? STREET : null);
+    this.#street = street && opened(street);
     this.life = new Life(home?.body);
     // A street from before there was anyone else in it stays that way until the next one.
     this.#zombies = home ? (home.zombies ?? []) : null;
@@ -87,7 +88,7 @@ export class Journey {
     return this.life.hours >= this.#next;
   }
 
-  /** Where you were standing, or null if you've just got out of the van. */
+  /** Where you were standing, or null if you've only just driven in. */
   get person(): Person | null {
     return this.#person;
   }
@@ -104,6 +105,9 @@ export class Journey {
     const fresh = this.#bare && street ? this.#explore() : null;
     const [doors, locked, hurt, windows] = [this.#doors, this.#locked, this.#hurt, this.#windows].map((each) => each[this.#site]);
     const world = new World(rapier, store, shapes, street ? this.#street! : HOME, { ...(doors && { angles: doors }), ...(locked && { locked }), ...(hurt && { hurt }) }, windows);
+    // At home it's always in its own place, unless you were on your way in or out.
+    const van = street || this.#person?.seated ? this.#person?.van : null;
+    if (van) world.parkVan(van);
     if (this.#bare) {
       if (fresh) furnishStreet(world, fresh);
       else furnishHome(world);
@@ -116,6 +120,7 @@ export class Journey {
       fit(world);
       // The kitchen has been moved about since this home was saved, so some things might be standing on nothing.
       if (store.all().length !== items) world.unsettle();
+      world.squareUp();
       world.letFall(this.#falling);
     }
     this.#falling = [];

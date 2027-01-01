@@ -97,7 +97,8 @@ export function stanceFor(doing: Doing, phase: number, seconds: number, droop: n
       stance.head = [-0.24, Math.sin(seconds * 1.7) * 0.5, droop * 0.2];
       stance.neck = [0, Math.sin(seconds * 1.7 - 0.3) * 0.24, 0];
       break;
-    case 'thump': {
+    case 'thump':
+    case 'beat': {
       // `time` counts down to the next blow. One fist and then the other, with its weight behind it.
       const near = clamp(time / ZOMBIES.thumpEvery, 0, 1);
       const back = near < 0.16 ? near / 0.16 : near > 0.72 ? 1 - smoothstep(near, 0.72, 1) : 1;

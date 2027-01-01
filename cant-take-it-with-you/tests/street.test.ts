@@ -122,8 +122,8 @@ describe('a thousand streets', () => {
         // Standing on both sides of each way out.
         const outs = waysOf(plan).filter(({ a, b }) => [a, b].some((r) => r < 0) && [a, b].some((r) => r >= rooms[0] && r < rooms[1]));
         const doors = outs.filter(({ x: dx, z: dz, along }) => [-0.6, 0.6].every((off) => (along === 'x' ? reached(dx, dz + off) : reached(dx + off, dz))));
-        const windows = windowsOf(plan).filter(({ room, climbs, along, x: wx, z: wz, out }) => {
-          if (!climbs || room < rooms[0] || room >= rooms[1]) return false;
+        const windows = windowsOf(plan).filter(({ room, climbs, y, along, x: wx, z: wz, out }) => {
+          if (!climbs || y || room < rooms[0] || room >= rooms[1]) return false;
           return [0.65, -0.65].every((off) => (along === 'x' ? reached(wx, wz + off * out, 0.55) : reached(wx + off * out, wz, 0.55)));
         });
         if (!doors.length) say(seed, `house ${house} can't be entered`);

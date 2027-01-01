@@ -1,11 +1,12 @@
 /** Everyone in one place who isn't you: what they can hear, where they come from, and how they get about. */
 import { Vector3 } from 'three';
-import { houseAt, houseBlocks, linesOf, plotAt, roomUnder, STOREY, storeyOf, type Plan } from '../house/plan';
+import { houseAt, houseBlocks, linesOf, onVan, plotAt, roomUnder, STOREY, storeyOf, vanBlock, type Plan, type VanPose } from '../house/plan';
 import type { Site } from '../items/store';
-import { floorAt, walkTo, type Block, type Ground } from '../player/walk';
+import { floorAt, outOf, walkTo, type Block, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
 import { typeOf } from '../items/catalogue';
-import { NOISE_METRES, ZOMBIES } from '../tuning';
+import { NOISE_METRES, RAMMING, ZOMBIES } from '../tuning';
+import { besideVan, seatIn } from '../van/driver';
 import type { World } from '../world/world';
 import { awayFrom, Zombie, type Around, type Blow, type Cry, type Over, type SavedZombie } from './mind';
 import { Nav, WINDOW, type Field, type Gate, type Link, type Spot } from './nav';
@@ -18,10 +19,12 @@ export type Told = {
   readonly cry: (zombie: Zombie, cry: Cry) => void;
   /** A blow on a door or a window, and what came of it. */
   readonly thump: (gate: number, zombie: Zombie, came: 'held' | 'hurt' | 'through') => void;
+  /** And on the van, while you're in it. */
+  readonly beat?: (zombie: Zombie) => void;
 };
 
 /** How you are, as far as they're concerned. */
-export type Seen = Spot & { readonly dark: boolean; readonly busy: boolean; readonly held: boolean };
+export type Seen = Spot & { readonly dark: boolean; readonly busy: boolean; readonly held: boolean; /** In the van, and how fast it's going. */ readonly driving?: number | null };
 
 /** A weapon, as far as they're concerned. */
 export type Weapon = { readonly hurts: number; readonly pushes: number; readonly reach: number };
@@ -54,6 +57,9 @@ export class Horde {
   /** Seconds left of being let off lightly. */
   #grace = 0;
   #you: Seen = { x: 0, z: 0, dark: false, busy: false, held: false };
+  /** Where you're sitting, if you're in the van. They come for the door of it, and not straight through the side. */
+  #seat: Spot | null = null;
+  #door: { at: Spot; left: number } | null = null;
   #nextLook: number;
 
   constructor(
@@ -110,8 +116,10 @@ export class Horde {
       if (at) this.#add(at);
     }
     const { left, right, far, pavement } = linesOf(plan);
+    // Not along the way in.
+    const [from, to] = [plan.exit === -1 ? plan.houses[0]!.plot.x0 - 4 : left + 0.8, plan.exit === 1 ? plan.houses.at(-1)!.plot.x1 + 4 : right - 0.8];
     for (let i = count(ZOMBIES.outside); i > 0; i--) {
-      const at = this.#clearSpot(nav, () => ({ x: left + 0.8 + rng() * (right - left - 1.6), z: far - 1 + rng() * (pavement - far + 0.5) }), (spot) => awayFrom(spot, you) > away && apart(spot));
+      const at = this.#clearSpot(nav, () => ({ x: from + rng() * (to - from), z: far - 1 + rng() * (pavement - far + 0.5) }), (spot) => awayFrom(spot, you) > away && apart(spot));
       // Its back to you, more or less: you see it before it sees you.
       if (at) this.#add(at, Math.atan2(at.x - you.x, at.z - you.z) + (rng() - 0.5) * 1.8);
     }
@@ -220,8 +228,9 @@ export class Horde {
   /** Every window one of them could get through, and how much trouble it would be. */
   #links(): Link[] {
     const { windows } = this.world;
-    return windows.plans.flatMap(({ climbs }, index) => {
-      const way = climbs ? this.#wayThrough(index) : null;
+    return windows.plans.flatMap(({ climbs, y }, index) => {
+      // None of them has the sense to jump out of one upstairs.
+      const way = climbs && !y ? this.#wayThrough(index) : null;
       if (!way?.inside || !way.outside) return [];
       return [{ index, a: way.outside, b: way.inside, glazed: !windows.passable(index), cost: windows.passable(index) ? 9 : (windows.isDrawn(index) ? 30 : 22) * (1 - windows.hurtOf(index) * 0.6) }];
     });
@@ -336,6 +345,14 @@ export class Horde {
       at.x += ((at.x - this.#you.x) / Math.max(you, 0.01)) * (least - you);
       at.z += ((at.z - this.#you.z) / Math.max(you, 0.01)) * (least - you);
     }
+    // Nobody walks through the van, whether it's moving or not.
+    if (!this.world.vanParked) {
+      const { away, nx, nz } = outOf(vanBlock(this.world.van), at.x, at.z);
+      if (away < ZOMBIES.radius) {
+        at.x += nx * (ZOMBIES.radius - away);
+        at.z += nz * (ZOMBIES.radius - away);
+      }
+    }
     if (from.x < left - 0.3 || from.x > right + 0.3) return at;
     // The barriers don't stop them.
     if (Math.abs(from.x - left) < 0.7 || Math.abs(from.x - right) < 0.7) return at;
@@ -376,15 +393,17 @@ export class Horde {
   #line(from: Spot, high: number, to: number, throughGlass: boolean): boolean {
     const { world } = this;
     const a = new Vector3(from.x, this.floor(from) + high, from.z);
-    const b = new Vector3(this.#you.x, this.floor(this.#you) + to, this.#you.z);
+    const you = this.#seat ?? this.#you;
+    const b = new Vector3(you.x, this.floor(you) + to, you.z);
     const way = b.sub(a);
     const far = way.length();
     if (far < 0.3) return true;
-    return !world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => kind === 'guard' || kind === 'limit' || kind === 'rail' || (throughGlass && kind === 'glass') || (id !== null && typeOf(world.store.get(id).type).kind !== 'furniture'));
+    return !world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => kind === 'guard' || kind === 'limit' || kind === 'rail' || (!!this.#seat && kind === 'van') || (throughGlass && kind === 'glass') || (id !== null && typeOf(world.store.get(id).type).kind !== 'furniture'));
   }
 
   /** Whether one could get its hands on you from where it is. */
   #reaches(from: Spot): 'walk' | 'over' | null {
+    if (this.#seat) return null;
     const nav = this.#map();
     const you = this.#you;
     if (nav.clear(from, you)) return 'walk';
@@ -409,8 +428,50 @@ export class Horde {
     );
   }
 
-  step(dt: number, you: Seen): void {
-    this.#you = you;
+  /** Where they'd go to get at you, sitting in the van. */
+  #doorOf(dt: number): Spot {
+    if (!this.#door || (this.#door.left -= dt) <= 0) this.#door = { at: besideVan(this.world) ?? onVan(this.world.van, 0, 0.4), left: 0.25 };
+    return this.#door.at;
+  }
+
+  /** Whether one is right up against the van, with you in it and not going anywhere. */
+  #beats(from: Spot): Spot | null {
+    if (!this.#seat || Math.abs(this.#you.driving ?? 0) > RAMMING.beats) return null;
+    return outOf(vanBlock(this.world.van), from.x, from.z).away < ZOMBIES.radius + 0.28 ? this.#seat : null;
+  }
+
+  /** The van has got to where some of them are. Says who it hit, and how hard. */
+  meetVan(van: VanPose, speed: number): { readonly zombie: Zombie; readonly speed: number }[] {
+    const met: { zombie: Zombie; speed: number }[] = [];
+    if (this.site === 'home') return met;
+    const outline = vanBlock(van);
+    const fast = Math.abs(speed);
+    const way = { x: -Math.sin(van.yaw) * Math.sign(speed), z: -Math.cos(van.yaw) * Math.sign(speed) };
+    for (const zombie of this.zombies) {
+      if (!zombie.up || Math.abs(zombie.x - van.x) > 6 || Math.abs(zombie.z - van.z) > 6) continue;
+      const { away, nx, nz } = outOf(outline, zombie.x, zombie.z);
+      if (away >= ZOMBIES.radius) continue;
+      // Brushing along the side of one isn't running into it.
+      const head = nx * way.x + nz * way.z;
+      if (fast < 0.35 || head < 0.35) {
+        zombie.x += nx * (ZOMBIES.radius - away);
+        zombie.z += nz * (ZOMBIES.radius - away);
+        continue;
+      }
+      const from = { x: zombie.x - way.x - nx * 0.4, z: zombie.z - way.z - nz * 0.4, y: zombie.y };
+      const hard = Math.min(1.6 + fast * 0.75, 6);
+      if (fast >= RAMMING.floors) zombie.floor(from, hard, { side: this.rng() - 0.5, hard: 1 });
+      else zombie.knock(from, ZOMBIES.shoved, 1.5, { side: this.rng() - 0.5 });
+      this.told.cry(zombie, fast >= RAMMING.floors ? 'fall' : 'hurt');
+      met.push({ zombie, speed: fast });
+    }
+    return met;
+  }
+
+  step(dt: number, given: Seen): void {
+    const seated = typeof given.driving === 'number' && this.site !== 'home';
+    this.#seat = seated ? { ...seatIn(this.world.van), y: 0 } : null;
+    const you: Seen = (this.#you = seated ? { ...given, ...this.#doorOf(dt) } : given);
     this.#mayFind = true;
     this.#grace -= dt;
     if (this.site === 'home') return;
@@ -425,6 +486,11 @@ export class Horde {
       next: (from, goal) => this.#next(from, goal),
       nearby: (from, far) => this.#nearby(from, far),
       thump: (gate, zombie) => this.#thump(gate, zombie),
+      beats: (from) => this.#beats(from),
+      beat: (zombie) => {
+        this.told.beat?.(zombie);
+        this.noise(zombie, NOISE_METRES.thump, 0.1, zombie);
+      },
       over: (gate, from) => this.#over(gate, from),
       grab: this.told.grab,
       bite: this.told.bite,

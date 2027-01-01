@@ -31,6 +31,16 @@ function* tall(count: number): Generator<{ world: World; journey: Journey; plan:
 const foot = ({ x0, x1, from, to }: NonNullable<Plan['stairs']>[number]) => ({ x: (x0 + x1) / 2, z: from - Math.sign(to - from) * 0.45, y: 0 });
 const head = ({ x0, x1, from, to }: NonNullable<Plan['stairs']>[number]) => ({ x: (x0 + x1) / 2, z: to + Math.sign(to - from) * 0.45, y: STOREY });
 
+it('leaves a way out of every upstairs that isn’t the stairs', () => {
+  for (const { world, plan, seed } of tall(6)) {
+    for (const { hall } of plan.stairs!) {
+      const house = houseOf(plan, hall);
+      const ways = world.windows.plans.filter(({ y, climbs, room }, i) => y > 0 && climbs && houseOf(plan, room) === house && world.landing(i, true) && world.landing(i, false));
+      expect(ways.length, `${seed}`).toBeGreaterThan(0);
+    }
+  }
+});
+
 describe('stairs', () => {
   it('take you up, and back down, without a jump or a fall', () => {
     for (const { world, journey, plan, seed } of tall(4)) {

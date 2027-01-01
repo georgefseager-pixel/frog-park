@@ -197,7 +197,7 @@ Practical items keep you alive and let you do things. Fun items are there becaus
 | Furniture | Sofa, bookcase, grandfather clock | Adds surfaces and storage |
 | Fun | Teddy bears, gnomes, taxidermy, road signs, arcade machines, record players, other people’s wedding photos | Ease boredom; many can be read, played or switched on |
 | Animals | Cat, hen, goat, horse | Company that needs feeding; hens lay eggs |
-| Common things | Socks, letters, tea towels, cutlery, phone chargers | Fill the drawers; take them if you want them |
+| Common things | Socks, letters, tea towels, cups, plates, cutlery, phone chargers | Fill the drawers; take them if you want them. Some make home a touch more comfortable |
 
 Items say what they are, with a detail in brackets where it helps, such as “Jumper (Blue)”. No longer descriptions. Aim for well over 60 item types in the first full version, plus the common things that fill drawers, with variations in colour and condition. The list under Must-have finds comes first.
 
@@ -384,11 +384,32 @@ Once you’re back from a trip and have put everything where you want it, you ca
 | A console, records or an arcade machine that works | Eases boredom, less so if it’s the same thing every night |
 | A collection that’s growing | Eases boredom |
 | Somewhere to sit, light in the evening, hot food | More comfortable |
+| A cup to drink from, or a plate and cutlery to eat with | A tiny bit more comfortable. See Little touches |
 | Houseplants you’re keeping alive | A little of both: more comfortable, and less bored |
 
 - **Lots of small things that add up.** Most effects are minor, and no single item makes or breaks a home. The more kinds of thing that count, the better.
 - **More of the same helps less.** A second sofa does much less than a first.
 - **It starts hard and gets better.** With a mattress and an empty house, your character struggles. Someone who survives long enough, and brings enough home, ends up very happy.
+
+### Little touches
+
+Ordinary things make ordinary life slightly nicer. Each is a very small boost to comfort, and they add up.
+
+| You have | So your character |
+| --- | --- |
+| A cup or a glass | Drinks from it, and not straight from the bottle |
+| A plate or a bowl, and cutlery | Eats a proper meal, and not out of the tin with their fingers |
+| A table and a chair | Sits down to eat it |
+| A tea towel, a doormat, a bath mat, curtains, a lampshade | Has a home that feels a bit more looked after |
+
+- **Very minor, every time.** Nobody should go out for a fork because they have to. It should be a pleasant surprise that picking one up did anything.
+- **Only ever a boost.** Going without costs nothing, and your character doesn’t complain about it. Nagging is for the things that matter, such as toilet roll.
+- **They go together.** A plate does a little, and so does a fork. Both, at a table, with hot food, do a little more.
+- **Once is enough.** One cup gives the whole boost. Ten don’t give ten.
+- **The rundown shows it, now and then.** “Ate beans, off a plate.”
+- **It makes junk worth a second look.** The mug at the back of a cupboard, or the odd fork in a drawer, has a use after all.
+
+This is a way of thinking about the whole phase, not a full list. Wherever an everyday thing could make a small difference, let it.
 
 ### Your character’s tastes
 
@@ -648,7 +669,7 @@ Phases 0 to 5 are built. Build one phase at a time, and play it on a real phone 
 
 ### Phase 8: Days at home
 
-- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Growing houseplants, from a dead one and some seeds. Instruments, and learning to play them from books. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help.
+- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Little touches, such as eating off a plate. Growing houseplants, from a dead one and some seeds. Instruments, and learning to play them from books. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help.
 - **Leave out:** anything that makes comfort or boredom a way to die.
 - **Done when:** the rundown matches what’s really in the home, at least 30 kinds of item affect it, and a well-filled home is clearly happier than a bare one.
 - **Play test:** does the rundown make you want to go and find something?

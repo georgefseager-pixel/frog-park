@@ -27,6 +27,8 @@ export type Shown = {
   readonly close?: string | null;
   /** Eating or drinking something while you're searching. */
   readonly use?: string | null;
+  /** You're on the move, and there's nothing to press but the pause button. */
+  readonly moving?: boolean;
   /** Along the top, while searching. */
   readonly words?: string | null;
 };

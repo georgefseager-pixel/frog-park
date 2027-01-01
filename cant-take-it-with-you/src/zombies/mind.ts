@@ -21,6 +21,8 @@ export type Mood =
   /** Beating on a door or a window, and hauling itself over a sill. */
   | 'thump'
   | 'clamber'
+  /** Beating on the van, with you in it. */
+  | 'beat'
   | 'stagger'
   /** On the floor, and getting up off it. */
   | 'floored'
@@ -49,6 +51,9 @@ export type Around = {
   readonly walk: (from: Spot, to: Spot) => Spot;
   /** Hits a shut door or a window. Returns whether there's a way through now. */
   readonly thump: (gate: number, zombie: Zombie) => boolean;
+  /** Whether it's up against the van with you sitting in it, and where you are if so. */
+  readonly beats: (from: Spot) => Spot | null;
+  readonly beat: (zombie: Zombie) => void;
   /** How to get over a window sill, if that window can be got through. */
   readonly over: (gate: number, from: Spot) => Over | null;
   /** Gets its hands on you. Whether it has hold of you, rather than another of them. */
@@ -199,7 +204,7 @@ export class Zombie {
   /** Whether it has seen you and is coming. */
   get hunting(): boolean {
     const { mood } = this;
-    return mood === 'chase' || mood === 'coil' || mood === 'lunge' || mood === 'hold' || mood === 'recover' || ((mood === 'thump' || mood === 'clamber') && this.sure);
+    return mood === 'chase' || mood === 'coil' || mood === 'lunge' || mood === 'hold' || mood === 'recover' || mood === 'beat' || ((mood === 'thump' || mood === 'clamber') && this.sure);
   }
 
   /** Whether it's on to you at all. */
@@ -295,7 +300,7 @@ export class Zombie {
   #become(mood: Mood, time = 0): void {
     this.mood = mood;
     this.time = this.span = time;
-    if (mood !== 'thump') this.thumps = 0;
+    if (mood !== 'thump' && mood !== 'beat') this.thumps = 0;
     if (mood !== 'thump' && mood !== 'clamber') this.gate = null;
   }
 
@@ -379,10 +384,11 @@ export class Zombie {
         around.cry(this, 'attack');
         return;
       }
-      if (this.mood !== 'chase' && this.mood !== 'thump') {
+      if (this.mood !== 'chase' && this.mood !== 'thump' && this.mood !== 'beat') {
         this.#become('chase');
         around.cry(this, 'notice');
       }
+      if (this.mood === 'chase' && around.beats(this)) this.#become('beat', ZOMBIES.thumpEvery * 0.6);
     }
 
     switch (this.mood) {
@@ -430,6 +436,19 @@ export class Zombie {
       case 'thump':
         this.#thump(dt, around);
         return;
+      case 'beat': {
+        const seat = around.beats(this);
+        if (!seat) {
+          this.#become('chase');
+          return;
+        }
+        this.#face(seat, dt, 1.4);
+        if ((this.time -= dt) > 0) return;
+        this.time = this.span = ZOMBIES.thumpEvery * (0.85 + this.rng() * 0.3);
+        this.thumps++;
+        around.beat(this);
+        return;
+      }
       default:
     }
   }

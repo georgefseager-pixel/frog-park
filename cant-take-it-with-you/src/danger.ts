@@ -26,6 +26,8 @@ export type You = Spot & {
   readonly pace: number;
   /** Which rooms you can see into, with -1 for outside, or null while none of them are being drawn. */
   readonly seen: ReadonlySet<number> | null;
+  /** In the van, and how fast it's going, or null on foot. */
+  readonly driving: number | null;
 };
 
 /** A sound that's worth a mark at the edge of the screen for a moment. */
@@ -43,6 +45,8 @@ export type Hooks = {
   readonly jarred: (hard: number, side: number) => void;
   /** A door or a window has just been broken in. */
   readonly broken: (gate: number) => void;
+  /** One of them is beating on the van, with you in it. */
+  readonly beaten: (by: Zombie) => void;
 };
 
 /** One of them with its hands on you, and how close you are to getting it off. */
@@ -110,6 +114,10 @@ export class Danger {
           if (came === 'through') hooks.broken(gate);
           this.#hear(at, 0.9, zombie.hunting, near(zombie));
         },
+        beat: (zombie) => {
+          this.#hear(zombie, 0.9, true, near(zombie));
+          hooks.beaten(zombie);
+        },
       },
       calm ? [] : (journey.zombies ?? []),
     );
@@ -147,6 +155,7 @@ export class Danger {
 
   /** One of them has reached you. The first gets hold of you, and the rest do what they can. */
   #grabbed(zombie: Zombie): boolean {
+    if (this.#you.driving !== null) return false;
     if (this.#grip) {
       this.#hurt(zombie, 'claw');
       return false;
@@ -315,7 +324,7 @@ export class Danger {
     this.#pant(dt);
     this.#stepFight(dt);
     this.#stopped = Math.max(0, this.#stopped - dt);
-    if (!this.calm) this.horde.step(this.#slow(dt), { x: you.x, z: you.z, y: you.y ?? 0, dark, busy: you.busy, held: !!this.#grip });
+    if (!this.calm) this.horde.step(this.#slow(dt), { x: you.x, z: you.z, y: you.y ?? 0, dark, busy: you.busy, held: !!this.#grip, driving: you.driving });
     for (const heard of this.#heard) heard.left -= dt;
     this.#heard = this.#heard.filter(({ left }) => left > 0);
   }

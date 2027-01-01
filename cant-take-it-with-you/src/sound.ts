@@ -46,6 +46,9 @@ export class Sound {
   #quiet = false;
   #beat = 0;
   #gust = 0;
+  #engine: ReturnType<Sound['makeEngine']> | null = null;
+  #revs = 0;
+  #song = 3;
 
   /** Phones only allow sound once the screen has been touched, and forget again after a call. */
   wake(): void {
@@ -92,6 +95,83 @@ export class Sound {
     wind.connect(filter).connect(gain).connect(this.#out);
     wind.start();
     this.#wind = { gain, filter };
+    this.#engine = this.makeEngine(context);
+  }
+
+  /** Four tired cylinders. The notes give it a pitch, the noise makes it rough, and both come in lumps. */
+  private makeEngine(context: AudioContext) {
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    const dull = context.createBiquadFilter();
+    dull.type = 'lowpass';
+    dull.frequency.value = 600;
+    dull.Q.value = 0.8;
+    const pan = context.createStereoPanner();
+    const lumps = context.createGain();
+    lumps.gain.value = 0.62;
+    const chug = context.createOscillator();
+    chug.type = 'triangle';
+    const deep = context.createGain();
+    deep.gain.value = 0.38;
+    chug.connect(deep).connect(lumps.gain);
+    const notes = ([['sawtooth', 0.3], ['square', 0.14], ['sawtooth', 0.12]] as const).map(([type, loud]) => {
+      const note = context.createOscillator();
+      note.type = type;
+      const level = context.createGain();
+      level.gain.value = loud;
+      note.connect(level).connect(lumps);
+      note.start();
+      return note;
+    });
+    const hiss = context.createBufferSource();
+    hiss.buffer = this.#noise;
+    hiss.loop = true;
+    const band = context.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 420;
+    band.Q.value = 0.6;
+    const rough = context.createGain();
+    rough.gain.value = 0.3;
+    hiss.connect(band).connect(rough).connect(lumps);
+    lumps.connect(dull).connect(gain).connect(pan).connect(this.#out);
+    hiss.start();
+    chug.start();
+    return { gain, dull, pan, notes, chug, rough };
+  }
+
+  /** The van's engine, every frame. Null is off. `at` is where it is if you aren't in it, and `hard` how much it's being asked to do. */
+  engine(now: { readonly speed: number; readonly hard: number; readonly at: Spot | null } | null, dt: number): void {
+    if (!this.#ready || !this.#engine) return;
+    const { gain, dull, pan, notes, chug, rough } = this.#engine;
+    const { currentTime } = this.#context!;
+    if (!now) {
+      gain.gain.setTargetAtTime(0, currentTime, 0.12);
+      this.#revs = 0;
+      return;
+    }
+    // Up through the gears.
+    const speed = Math.abs(now.speed);
+    const gears = [0, 2.1, 4.3, 6.6, Infinity];
+    const gear = gears.findIndex((top, i) => i > 0 && speed < top);
+    const [from, to] = [gears[gear - 1]!, Math.min(gears[gear]!, 9)];
+    const wanted = speed < 0.05 ? 0.08 * now.hard : (gear === 1 ? 0.12 : 0.34) + Math.min((speed - from) / (to - from), 1) * 0.5 + now.hard * 0.1;
+    this.#revs += (wanted - this.#revs) * Math.min(1, dt * 5);
+    const fire = 36 + this.#revs * 72;
+    [2, 1, 3.01].forEach((times, i) => notes[i]!.frequency.setTargetAtTime(fire * times, currentTime, 0.04));
+    chug.frequency.setTargetAtTime(fire / 2, currentTime, 0.04);
+    rough.gain.setTargetAtTime(0.22 + now.hard * 0.3, currentTime, 0.1);
+    let [level, top, side] = [0.3 + this.#revs * 0.24 + now.hard * 0.08, 480 + this.#revs * 900, 0];
+    if (now.at) {
+      const { x, z, yaw } = this.#ear;
+      const [dx, dz] = [now.at.x - x, now.at.z - z];
+      const away = Math.hypot(dx, dz);
+      level = 0.42 * Math.max(0, 1 - away / 42) ** 2 * (this.#indoors ? 0.45 : 1);
+      top = (this.#indoors ? 260 : 900) / (1 + away * 0.06);
+      side = away > 0.5 ? ((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / away) * 0.8 : 0;
+    }
+    gain.gain.setTargetAtTime(level, currentTime, 0.1);
+    dull.frequency.setTargetAtTime(top, currentTime, 0.1);
+    pan.pan.setTargetAtTime(side, currentTime, 0.1);
   }
 
   /** Stops everything, as when the game's put away or for the last look round. */
@@ -105,8 +185,8 @@ export class Sound {
     return this.#context?.state === 'running' && !this.#quiet;
   }
 
-  /** Where you are, for which side things come from. */
-  listen(dt: number, at: Spot, yaw: number, indoors: boolean, health: number): void {
+  /** Where you are, for which side things come from. `birds` is how much there is to sing about. */
+  listen(dt: number, at: Spot, yaw: number, indoors: boolean, health: number, birds = 0): void {
     this.#ear = { x: at.x, z: at.z, yaw };
     this.#indoors = indoors;
     if (!this.#ready) return;
@@ -115,6 +195,10 @@ export class Sound {
     const gust = 0.5 + 0.5 * Math.sin(this.#gust * 0.31) * Math.sin(this.#gust * 0.13 + 1);
     this.#wind!.gain.gain.setTargetAtTime((indoors ? 0.045 : 0.15) * (0.45 + gust), currentTime, 0.9);
     this.#wind!.filter.frequency.setTargetAtTime((indoors ? 150 : 250) + gust * 190, currentTime, 1.2);
+    if (birds > 0 && (this.#song -= dt) < 0) {
+      this.#song = 1.2 + Math.random() * 5.5;
+      this.#bird(birds * (indoors ? 0.3 : 1));
+    }
     // Your own heart, when there isn't much left.
     if (health < 0.3 && (this.#beat -= dt) < 0) {
       this.#beat = 0.62 + health * 1.3;
@@ -413,20 +497,82 @@ export class Sound {
     }
   }
 
-  /** The van, turning over and catching. */
-  van(): void {
+  /** One bird or another, somewhere off in a hedge. */
+  #bird(loud: number): void {
+    const { x, z } = this.#ear;
+    const way = Math.random() * Math.PI * 2;
+    const to = this.#place({ x: x + Math.sin(way) * 9, z: z + Math.cos(way) * 9 }, 26);
+    if (!to) return;
+    const kind = Math.floor(Math.random() * 4);
+    const pitch = 0.9 + Math.random() * 0.25;
+    const note = (at: number, from: number, end: number, long: number, share = 1) => this.#tone(to, { at, from: from * pitch, to: end * pitch, long, loud: loud * 0.11 * share, attack: long * 0.3 });
+    if (kind === 0) for (let i = 0; i < 5; i++) note(i * 0.13, i % 2 ? 3300 : 4300, i % 2 ? 3200 : 4200, 0.1);
+    else if (kind === 1) for (let i = 0; i < 9; i++) note(i * 0.062, 3900 - i * 110, 3000 - i * 90, 0.05, 0.8);
+    else if (kind === 2) for (let i = 0; i < 4; i++) note(i * 0.24 + Math.random() * 0.04, 2300 + Math.random() * 900, 2500 + Math.random() * 1100, 0.17);
+    // A pigeon, as there always is.
+    else for (const [at, long, share] of [[0, 0.2, 0.7], [0.26, 0.42, 1], [0.76, 0.34, 0.9], [1.24, 0.16, 0.6], [1.46, 0.18, 0.6]] as const) note(at, 520, 470, long, share * 1.5);
+  }
+
+  /** The van, turning over. It catches after about `seconds`, and the engine takes it from there. */
+  ignition(seconds: number, at: Spot | null = null): void {
+    const to = this.#place(at, 30);
+    if (!to) return;
+    for (let i = 0; i < Math.round(seconds / 0.13); i++) {
+      this.#tone(to, { at: i * 0.13, from: 148, to: 112, long: 0.11, loud: 0.26, attack: 0.02 }, 'sawtooth');
+      this.#burst(to, { at: i * 0.13, from: 480, to: 300, long: 0.1, loud: 0.18 });
+    }
+    this.#tone(to, { at: seconds - 0.05, from: 190, to: 70, long: 0.4, loud: 0.4, attack: 0.02 }, 'sawtooth');
+    this.#burst(to, { at: seconds - 0.05, from: 900, to: 300, long: 0.35, loud: 0.3, q: 0.6, attack: 0.02 });
+  }
+
+  /** A van door, or the two at the back. */
+  cabDoor(heavy = false): void {
     const to = this.#place(null, 1);
     if (!to) return;
-    for (let i = 0; i < 7; i++) {
-      this.#tone(to, { at: i * 0.13, from: 74, to: 56, long: 0.11, loud: 0.3, attack: 0.02 }, 'sawtooth');
-      this.#burst(to, { at: i * 0.13, from: 480, to: 300, long: 0.1, loud: 0.16 });
+    this.#burst(to, { from: 1900, to: 900, long: 0.05, loud: 0.2, q: 2 });
+    this.#creak(to, 0.2);
+    for (const at of heavy ? [0.34, 0.47] : [0.3]) {
+      this.#tone(to, { at, from: 150, to: 60, long: 0.16, loud: 0.5 });
+      this.#burst(to, { at, from: 900, to: 260, long: 0.1, loud: 0.45, q: 0.7 });
     }
-    for (let i = 0; i < 44; i++) {
-      const at = 0.92 + i * (0.05 - Math.min(i, 20) * 0.0008);
-      const loud = 0.34 * Math.min(1, (44 - i) / 20);
-      this.#tone(to, { at, from: 62 + Math.min(i, 16), to: 44, long: 0.06, loud }, 'triangle');
-      this.#burst(to, { at, from: 210, to: 120, long: 0.05, loud: loud * 0.6, q: 0.7 });
-    }
+  }
+
+  /** The van against something that doesn't move. `hard` is from 0 to 1. */
+  crash(hard: number): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    this.#tone(to, { from: 130 - hard * 40, to: 42, long: 0.14 + hard * 0.2, loud: 0.45 + hard * 0.7 });
+    this.#burst(to, { from: 1200, to: 280, long: 0.12 + hard * 0.25, loud: 0.3 + hard * 0.6, q: 0.6 });
+    for (let i = 0; i < 3 + hard * 5; i++) this.#burst(to, { at: 0.03 + i * 0.05 + Math.random() * 0.04, from: 2200 + Math.random() * 2200, long: 0.07, loud: 0.06 + hard * 0.14, q: 9 });
+  }
+
+  /** And against somebody: duller, and over at once. */
+  ranInto(hard: number): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    this.#tone(to, { from: 105, to: 38, long: 0.24, loud: 0.7 + hard * 0.6 });
+    this.#burst(to, { from: 380, to: 130, long: 0.18, loud: 0.5 + hard * 0.4, q: 0.7 });
+  }
+
+  /** A hand on the outside of the van, heard from in it. */
+  cabThump(): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    this.#tone(to, { from: 170, to: 64, long: 0.22, loud: 0.85 });
+    this.#burst(to, { from: 640, to: 240, long: 0.14, loud: 0.6, q: 1.1 });
+    this.#burst(to, { at: 0.02, from: 2600, long: 0.05, loud: 0.1, q: 7 });
+  }
+
+  /** Chain and wire. `shut` is the padlock going on. */
+  gate(at: Spot, shut: boolean): void {
+    const to = this.#place(at, 24);
+    if (!to) return;
+    for (let i = 0; i < 9; i++) this.#burst(to, { at: i * 0.07 + Math.random() * 0.05, from: 2600 + Math.random() * 2600, long: 0.05, loud: 0.16, q: 8 });
+    this.#creak(to, 0.5);
+    if (!shut) return;
+    this.#tone(to, { at: 0.5, from: 240, to: 110, long: 0.16, loud: 0.4 });
+    for (let i = 0; i < 6; i++) this.#burst(to, { at: 0.54 + i * 0.06, from: 3000 + Math.random() * 2400, long: 0.05, loud: 0.13, q: 8 });
+    this.#burst(to, { at: 1.06, from: 3400, long: 0.025, loud: 0.4, q: 5 });
   }
 
   // Them --------------------------------------------------------------------------------

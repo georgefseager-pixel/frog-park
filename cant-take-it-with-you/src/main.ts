@@ -115,6 +115,13 @@ async function start() {
         walked: () => keeper?.touchPerson(),
         saveNow: () => keeper?.now(),
         drive,
+        park: () => cutTo(async () => {
+          game.putVanAway();
+          sound.engine(null, 0);
+          keeper?.write();
+          // Long enough to hear it stop.
+          await wait(0.5);
+        }),
         sleep: () =>
           cutTo(() => {
             const night = game.night();
@@ -167,8 +174,6 @@ async function start() {
     })();
   };
   const drive = () => {
-    if (cutting) return;
-    sound.van();
     cutTo(() => {
       // All in one go, so there's never a moment when half of it could be saved.
       game.interrupt();
@@ -351,6 +356,7 @@ async function start() {
     painted(sky.tint);
     background.copy(haze).multiply(sky.tint);
     fog.color.copy(background);
+    game.reflect((cab) => cab.reflect(renderer, scene));
     if (game.lookingDown) scene.background = dark;
     renderer.render(scene, camera);
     game.drawOnTop(() => {

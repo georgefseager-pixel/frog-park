@@ -7,6 +7,8 @@ export class Thumbs {
   /** Right and forward, each from -1 to 1. */
   readonly stick = { x: 0, y: 0 };
   running = false;
+  /** The same, for driving with: all the way out to the edge, and not evened out. */
+  readonly push = { x: 0, y: 0 };
   #touches = new Map<number, Touch>();
   #turn = { x: 0, y: 0 };
   #ring = document.querySelector<HTMLElement>('#stick')!;
@@ -48,6 +50,11 @@ export class Thumbs {
     this.#rest();
   }
 
+  /** Whether a thumb is down to look about with. */
+  get looking(): boolean {
+    return [...this.#touches.values()].some(({ role }) => role === 'look');
+  }
+
   /** How far the view has been dragged since last asked, in pixels. */
   takeTurn(): { x: number; y: number } {
     const turn = { ...this.#turn };
@@ -68,6 +75,9 @@ export class Thumbs {
     const amount = Math.min(Math.max(0, (far - TOUCH.stickDeadZone) / (TOUCH.walkAt - TOUCH.stickDeadZone)), 1);
     this.stick.x = far ? (dx / far) * amount : 0;
     this.stick.y = far ? (-dy / far) * amount : 0;
+    const out = Math.max(far, 1);
+    this.push.x = dx / out;
+    this.push.y = -dy / out;
     // A thumb in a hurry isn't steady. Once you're running, easing off a little doesn't stop you.
     this.running = far >= (this.running ? TOUCH.runUntil : TOUCH.runAt);
     this.#ring.hidden = false;
@@ -78,7 +88,7 @@ export class Thumbs {
   }
 
   #rest(): void {
-    this.stick.x = this.stick.y = 0;
+    this.stick.x = this.stick.y = this.push.x = this.push.y = 0;
     this.running = false;
     this.#ring.hidden = true;
   }

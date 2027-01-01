@@ -2,7 +2,7 @@
  * Keeps the home between visits, written as things change. Only ever touches storage names
  * that start with this game's own, because other games share the same storage.
  */
-import type { Plan } from './house/plan';
+import type { Plan, VanPose } from './house/plan';
 import { ItemStore, type SavedStore, type Site } from './items/store';
 import type { Body } from './life/body';
 import { SAVE_VERSION } from './version';
@@ -16,8 +16,11 @@ const PERSON = `${PREFIX}person`;
 
 /** Where things lie in a drawer: id, across, along and turn, bottom of the heap first. */
 export type Heap = readonly (readonly [id: string, x: number, z: number, angle: number])[];
-/** Where you're standing. `y` is how high up, if you aren't downstairs. */
-export type Person = { readonly x: number; readonly z: number; readonly y?: number; readonly yaw: number; readonly pitch: number };
+/**
+ * Where you're standing, or sitting if you're at the wheel. `y` is how high up, if you aren't downstairs.
+ * The van is here because it moves as often as you do. From before it could, it's where it always was.
+ */
+export type Person = { readonly x: number; readonly z: number; readonly y?: number; readonly yaw: number; readonly pitch: number; readonly seated?: true; readonly van?: VanPose; /** Whether you left its engine on. */ readonly running?: true };
 
 /** How far each door is open, in the order of the plan. */
 export type Doors = Readonly<Partial<Record<Site, readonly number[]>>>;
@@ -100,9 +103,9 @@ function latelyIn(shelf: Shelf, { site = 'home', trips = 0 }: Main): Partial<Lat
   try {
     const saved = JSON.parse(shelf.getItem(PERSON) ?? 'null') as (Person & Omit<Lately, 'person'>) | null;
     if (!saved || saved.site !== site || (saved.trips ?? trips) !== trips) return {};
-    const { x, z, y = 0, yaw, pitch, body, zombies } = saved;
-    if (![x, y, z, yaw, pitch].every(Number.isFinite)) return {};
-    return { person: { x, z, ...(y ? { y } : {}), yaw, pitch }, ...(body ? { body } : {}), ...(zombies ? { zombies } : {}) };
+    const { x, z, y = 0, yaw, pitch, body, zombies, seated, van, running } = saved;
+    if (![x, y, z, yaw, pitch, ...(van ? [van.x, van.z, van.yaw] : [])].every(Number.isFinite)) return {};
+    return { person: { x, z, ...(y ? { y } : {}), yaw, pitch, ...(seated ? { seated } : {}), ...(van ? { van } : {}), ...(running ? { running } : {}) }, ...(body ? { body } : {}), ...(zombies ? { zombies } : {}) };
   } catch {
     return {};
   }

@@ -54,6 +54,7 @@ The project owner’s ideas, not to be built until their phase:
 - **Phase 6, driving:** the player drives the van, in and out of every area, and chooses where to park. Close is quick to load but brings zombies with the noise, far is a long carry. Streets built now should leave room for it.
 - **Phase 6, the compound:** home gets a chain-link fence and a gate, and should feel safe. There are no zombies there at all, not at the fence, not in the distance, not heard, and noise at home does nothing. Need, or wanting more, is what sends you out. The van keeps its spot at the end of the drive.
 - **Phase 8, instruments:** a guitar does next to nothing for boredom until your character can play it, which takes a beginner’s book, then harder ones.
+- **Phase 8, little touches:** cups to drink from, plates and cutlery to eat with, and the like each give a very minor boost to comfort, and add up. Only ever a boost: going without costs nothing. See “Little touches” in `design.md`, and look for more of them.
 - **Phase 8, houseplants:** a dead plant and a packet of seeds make a pot you can grow something in, and ending the day asks whether to spend some water on it. The project owner gave this as the model for the kind of extra mechanic the game should have more of.
 
 ## Working here

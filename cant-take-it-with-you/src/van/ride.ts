@@ -1,0 +1,340 @@
+/** You and the van, whether you're at the wheel or beside it. Joins the rules of driving to what you see, hear and feel. */
+import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
+import { linesOf, onVan, parkedAt, vanBlock, type VanPose } from '../house/plan';
+import type { Thumbs } from '../player/thumbs';
+import type { House } from '../scene/house';
+import type { Sound } from '../sound';
+import { CAB, DRIVING, RAMMING, TOUCH } from '../tuning';
+import type { World } from '../world/world';
+import type { Spot } from '../zombies/nav';
+import { IDLE, type Pedals } from './drive';
+import { besideVan, Driver, seatIn, type Felt } from './driver';
+
+/** What a blow from outside did. */
+export type Blow = 'held' | 'cracked' | 'smashed' | 'through';
+
+/** Ignores a thumb that isn't quite straight, and leaves the middle of the range gentle. */
+const eased = (v: number, dead: number, curve: number) => Math.sign(v) * (Math.max(Math.abs(v) - dead, 0) / (1 - dead)) ** curve;
+
+export class Ride {
+  readonly driver: Driver;
+  /** At the wheel. */
+  seated = false;
+  /** Out in the lane at home, on the way back in. The gate's open for you. */
+  #coming = false;
+  #gate = 0;
+  #gateOpen = false;
+  /** The back doors: how far open they are, and whether they ought to be. */
+  #doors = 0;
+  opened = false;
+  /** How it's sitting, with whatever bounce there is in it. */
+  readonly #sits = { y: 0, pitch: 0, roll: 0, dPitch: 0, dRoll: 0 };
+  #was = 0;
+  /** Where you're looking, from straight ahead: right, and up. */
+  readonly #look = { x: 0, y: 0, left: 0 };
+  #lead = 0;
+  #asked: Pedals = IDLE;
+  /** Whether you've let go since you last got to the end of the road. */
+  #armed = true;
+  #big = 0;
+  #sinceMirror = 1;
+  /** Blows each side window has taken, left and then right, and seconds until the next hand comes in. */
+  readonly #hits: [number, number] = [0, 0];
+  #grab = 0;
+
+  constructor(
+    readonly world: World,
+    readonly house: House,
+    readonly sound: Sound,
+  ) {
+    this.driver = new Driver(world);
+    for (const side of [-1, 1] as const) house.van.cab.hurt(side, 0);
+    this.#settle();
+    if (house.gates) this.#swingGate();
+  }
+
+  get home(): boolean {
+    return this.world.site === 'home';
+  }
+
+  get speed(): number {
+    return this.driver.speed;
+  }
+
+  get pose(): VanPose {
+    return this.world.van;
+  }
+
+  /** Sitting still enough to get out of. */
+  get still(): boolean {
+    return Math.abs(this.speed) < 0.05;
+  }
+
+  /** At home and in its own place, with nothing left to do but get out. */
+  get inPlace(): boolean {
+    if (!this.home) return true;
+    const [now, own] = [this.pose, parkedAt(this.world.plan)];
+    return Math.hypot(now.x - own.x, now.z - own.z) < 0.05;
+  }
+
+  /** Home, and through the gate. */
+  get within(): boolean {
+    const { fence } = this.world.plan;
+    return !!fence && vanBlock(this.pose).every(([, z]) => z > fence.z0 + 0.3);
+  }
+
+  /** You've just driven up to somewhere, and you're still at the wheel. */
+  arrive(): void {
+    const { fence } = this.world.plan;
+    if (fence) this.#from({ x: fence.gate, z: fence.z0 - CAB.lane, yaw: Math.PI });
+    this.driver.run();
+    this.sit();
+  }
+
+  /** Back at the wheel, as you were. */
+  resume(running: boolean): void {
+    if (this.home) this.#from(this.pose);
+    if (running) this.driver.run();
+    this.sit();
+  }
+
+  /** Home's gate stands open for as long as you're outside it. */
+  #from(at: VanPose): void {
+    this.driver.put(at);
+    this.driver.park();
+    this.#coming = !this.within;
+    if (this.#coming) {
+      this.#gateOpen = true;
+      this.#gate = 1;
+      this.world.shutGate(false);
+      this.#swingGate();
+    }
+    this.#settle();
+  }
+
+  sit(): void {
+    this.seated = true;
+    this.opened = false;
+    this.#look.x = this.#look.y = this.#lead = 0;
+    this.#armed = false;
+  }
+
+  /** Gets out. Null if there's no room to. */
+  rise(): (Spot & { readonly yaw: number }) | null {
+    const spot = besideVan(this.world);
+    if (!spot) return null;
+    this.driver.park();
+    this.seated = false;
+    const { x, z } = this.pose;
+    // Facing away from it, whichever side that is.
+    const middle = onVan(this.pose, 0, -2.2);
+    const side = (spot.x - x) * Math.cos(this.pose.yaw) - (spot.z - z) * Math.sin(this.pose.yaw);
+    const off = Math.abs(side) > 1 ? onVan(this.pose, 0, -3.15) : middle;
+    return { ...spot, yaw: Math.atan2(-(spot.x - off.x), -(spot.z - off.z)) };
+  }
+
+  /** Puts it where it lives, at the end of the drive, with its back to the house. */
+  putAway(): void {
+    this.driver.put(parkedAt(this.world.plan));
+    this.driver.stop();
+    this.#coming = this.#gateOpen = false;
+    this.#gate = 0;
+    this.world.shutGate(true);
+    if (this.house.gates) this.#swingGate();
+    this.opened = true;
+    this.#doors = 1;
+    this.#settle();
+  }
+
+  /** Once you've said you'd rather stay, going on means letting go first. */
+  stay(): void {
+    this.#armed = false;
+  }
+
+  /** One frame. `thumbs` is only for while you're driving. Returns what was felt, and whether you're on your way out of here. */
+  step(dt: number, thumbs: Thumbs | null, mayLeave: boolean): Felt & { readonly out: boolean } {
+    const { driver } = this;
+    const asked: Pedals = thumbs ? { go: eased(thumbs.push.y, 0.1, 1), turn: eased(thumbs.push.x, 0.1, 1.35) } : IDLE;
+    this.#asked = asked;
+    if (thumbs) this.#glance(dt, thumbs);
+    const felt = driver.step(dt, asked);
+    if (!asked.go) this.#armed = true;
+    this.#stepGate(dt, mayLeave);
+    this.#bounce(dt, felt);
+    this.#grab -= dt;
+    const out = !!thumbs && this.#armed && !this.still && this.#pastTheEnd && (!this.home || mayLeave);
+    return { ...felt, out };
+  }
+
+  /** How far out of the place the leading end of it is, and whether that's the way it's going. */
+  get #pastTheEnd(): boolean {
+    const { plan } = this.world;
+    const outline = vanBlock(this.pose);
+    const ahead = Math.sign(this.speed);
+    const way = { x: -Math.sin(this.pose.yaw) * ahead, z: -Math.cos(this.pose.yaw) * ahead };
+    if (plan.fence) return !this.#coming && way.z < 0 && outline.every(([, z]) => z < plan.fence!.z0 - 0.4);
+    const { left, right } = linesOf(plan);
+    const exit = plan.exit ?? 1;
+    const edge = exit < 0 ? left : right;
+    return way.x * exit > 0.2 && outline.some(([x]) => (x - edge) * exit > 0.4);
+  }
+
+  /** The right thumb looks about. Let go, and before long you're looking at the road again. */
+  #glance(dt: number, thumbs: Thumbs): void {
+    const turn = thumbs.takeTurn();
+    const look = this.#look;
+    look.x = MathUtils.clamp(look.x + turn.x * TOUCH.lookRadiansPerPixel, -CAB.looksAside, CAB.looksAside);
+    look.y = MathUtils.clamp(look.y - turn.y * TOUCH.lookRadiansPerPixel, -CAB.looksDown, CAB.looksUp);
+    if (thumbs.looking) look.left = CAB.looksBack;
+    else if ((look.left -= dt) < 0 && !this.still) {
+      look.x = MathUtils.damp(look.x, 0, 5, dt);
+      look.y = MathUtils.damp(look.y, 0, 5, dt);
+    }
+    // Your eyes go where it's turning.
+    this.#lead = MathUtils.damp(this.#lead, this.speed < -0.05 ? 0 : this.driver.drive.wheels * 0.34, 4, dt);
+  }
+
+  #stepGate(dt: number, mayLeave: boolean): void {
+    const { fence } = this.world.plan;
+    if (!fence) return;
+    const at = { x: fence.gate, z: fence.z0 };
+    if (this.#coming && this.within) {
+      this.#coming = this.#gateOpen = false;
+      this.sound.gate(at, true);
+    } else if (!this.#gateOpen && !this.#coming && mayLeave && this.driver.running && this.#asked.go > 0) {
+      const { z } = onVan(this.pose, 0, -4.4);
+      if (z - fence.z0 < 7) {
+        this.#gateOpen = true;
+        this.world.shutGate(false);
+        this.sound.gate(at, false);
+      }
+    }
+    const goal = this.#gateOpen ? 1 : 0;
+    if (this.#gate === goal) return;
+    this.#gate = goal > this.#gate ? Math.min(goal, this.#gate + dt / 1.1) : Math.max(goal, this.#gate - dt / 1.4);
+    // It doesn't stand in the way until it's shut.
+    if (this.#gate === 0) this.world.shutGate(true);
+    this.#swingGate();
+  }
+
+  /** Out into the lane, away from the van inside. */
+  #swingGate(): void {
+    const turn = MathUtils.smootherstep(this.#gate, 0, 1) * 1.75;
+    this.house.gates!.forEach((leaf, i) => (leaf.rotation.y = (i ? -1 : 1) * turn));
+  }
+
+  /** Whether the gate has only just moved, so its shadow has too. */
+  get gateMoving(): boolean {
+    return this.#gate > 0 && this.#gate < 1;
+  }
+
+  // How it feels ------------------------------------------------------------------------
+
+  #settle(): void {
+    const { y, pitch, roll } = this.world.vanSits;
+    Object.assign(this.#sits, { y, pitch, roll, dPitch: 0, dRoll: 0 });
+    this.draw(0);
+  }
+
+  /** It sits on tired springs: squatting, diving, and leaning out of corners. */
+  #bounce(dt: number, { bump, met }: Felt): void {
+    const sits = this.#sits;
+    const { drive } = this.driver;
+    const to = this.world.vanSits;
+    const pull = dt > 0 ? MathUtils.clamp((this.speed - this.#was) / dt, -12, 12) : 0;
+    const aside = (this.speed * this.speed * Math.tan(drive.wheels)) / DRIVING.wheelbase;
+    this.#was = this.speed;
+    if (bump) sits.dPitch -= Math.min(bump, 6) * 0.09 * Math.sign(pull || 1) * -1;
+    for (const { speed } of met) {
+      sits.dPitch += 0.05 + speed * 0.02;
+      sits.dRoll += (Math.random() - 0.5) * 0.24;
+    }
+    const steps = Math.max(1, Math.ceil(dt / 0.012));
+    for (let i = 0; i < steps; i++) {
+      const t = dt / steps;
+      sits.dPitch += ((to.pitch + pull * 0.0042 - sits.pitch) * 130 - sits.dPitch * 11) * t;
+      sits.dRoll += ((to.roll - aside * 0.011 - sits.roll) * 110 - sits.dRoll * 9) * t;
+      sits.pitch += sits.dPitch * t;
+      sits.roll += sits.dRoll * t;
+    }
+    sits.y = MathUtils.damp(sits.y, to.y, 15, dt);
+    this.house.van.cab.sway(dt, aside * 0.4 + sits.dRoll * 2, -pull * 0.35);
+  }
+
+  /** Puts the van where it is, doors, wheel and all. */
+  draw(dt: number): void {
+    const { root, cab } = this.house.van;
+    const { y, pitch, roll } = this.#sits;
+    const { x, z, yaw } = this.pose;
+    // It shakes as it ticks over.
+    const hum = this.driver.running ? 0.0011 : 0;
+    const shake = () => (Math.random() - 0.5) * 2 * hum;
+    root.position.set(x, y + shake(), z);
+    root.rotation.set(pitch + shake() * 0.5, yaw, -roll + shake() * 0.7);
+    const goal = this.opened && !this.seated ? 1 : 0;
+    this.#doors = goal > this.#doors ? Math.min(goal, this.#doors + dt / 0.9) : Math.max(goal, this.#doors - dt / 0.5);
+    this.house.van.swing(MathUtils.smootherstep(this.#doors, 0, 1));
+    cab.show(this.driver.drive.wheels, this.speed, this.driver.running || this.driver.starting);
+    const backwards = this.seated && (this.speed < -0.05 || this.#asked.go < -0.05);
+    this.#big = MathUtils.damp(this.#big, backwards ? 1 : 0, backwards ? 7 : 2.5, dt);
+    cab.mirrorAt(this.#big);
+    this.#sinceMirror += dt;
+  }
+
+  /** Whether the back doors are on the move. */
+  get swinging(): boolean {
+    return this.#doors > 0 && this.#doors < 1;
+  }
+
+  /** The mirror only needs drawing now and then, and more often when it's what you're driving by. */
+  get mirrorDue(): boolean {
+    if (!this.seated || this.#sinceMirror < (this.#big > 0.3 ? 0.03 : 0.11)) return false;
+    this.#sinceMirror = 0;
+    return true;
+  }
+
+  /** The engine, wherever you're hearing it from. */
+  hum(dt: number): void {
+    const { driver, sound } = this;
+    sound.engine(driver.running ? { speed: this.speed, hard: Math.abs(this.#asked.go), at: this.seated ? null : driver.engineAt } : null, dt);
+  }
+
+  /** Where your eyes are, and what they're on. `slump` is how far you've gone over the wheel. */
+  eyes(aspect: number, slump = 0): { at: Vector3; turn: Quaternion; fov: number } {
+    const { root, cab } = this.house.van;
+    root.updateWorldMatrix(true, false);
+    const tall = 1 - MathUtils.smoothstep(aspect, 0.5, 1.5);
+    const { x, y } = this.#look;
+    // Looking over your shoulder means leaning round.
+    const lean = MathUtils.clamp(x / CAB.looksAside, -1, 1);
+    const at = cab.eye.clone().add(new Vector3(lean * 0.07, -Math.abs(lean) * 0.02 - slump * 0.34, -slump * 0.16));
+    const turn = new Quaternion().setFromEuler(new Euler(y - 0.075 - tall * 0.03 - slump * 0.75, -x - this.#lead, slump * 0.5, 'YXZ'));
+    return { at: root.localToWorld(at), turn: root.getWorldQuaternion(new Quaternion()).multiply(turn), fov: MathUtils.lerp(CAB.fovLandscape, CAB.fovPortrait, tall) };
+  }
+
+  get seat(): { x: number; z: number } {
+    return seatIn(this.pose);
+  }
+
+  // Them --------------------------------------------------------------------------------
+
+  /** One of them has hit the van from outside. The side windows are all there is between you. */
+  struck(from: Spot): Blow {
+    const { x, z, yaw } = this.pose;
+    const [dx, dz] = [from.x - x, from.z - z];
+    const across = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+    const along = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+    if (Math.abs(across) < 0.9 || along > -1.7 || along < -4.5) return 'held';
+    const side = across < 0 ? 0 : 1;
+    const hits = ++this.#hits[side];
+    this.house.van.cab.hurt(across < 0 ? -1 : 1, Math.min(hits / RAMMING.window, 1));
+    if (hits < RAMMING.window) return hits > 2 ? 'cracked' : 'held';
+    if (hits === RAMMING.window) {
+      this.#grab = RAMMING.grabs * 0.7;
+      return 'smashed';
+    }
+    if (this.#grab > 0) return 'held';
+    this.#grab = RAMMING.grabs;
+    return 'through';
+  }
+}

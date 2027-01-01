@@ -1,6 +1,7 @@
 /** One place, and you in it: walking about, searching, carrying, and packing the van. */
 import {
   Box3,
+  Euler,
   Frustum,
   type Group,
   MathUtils,
@@ -15,10 +16,10 @@ import {
   Vector3,
 } from 'three';
 import { Danger, type You } from './danger';
-import { arriveAt, HEIGHT, isUpstairs, linesOf, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type Way } from './house/plan';
+import { HEIGHT, isUpstairs, linesOf, onVan, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type Way } from './house/plan';
 import { packable, typeOf, useOf, type ToolKey, type TypeKey } from './items/catalogue';
 import { drawerOf, type Item, type ItemStore } from './items/store';
-import type { Life } from './life/body';
+import type { Harm, Life } from './life/body';
 import { spendNight, type Night } from './life/night';
 import { Gauges } from './life/gauges';
 import { Thumbs } from './player/thumbs';
@@ -31,8 +32,10 @@ import { Daylight } from './scene/daylight';
 import { hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
-import { BODY, DRAWER, FIGHT, LAST, LIFE, NOISE_METRES, RENDER, SIEGE, STOW, TOUCH, WINDOWS, WORK } from './tuning';
+import { BODY, CAB, DRAWER, DRIVING, FIGHT, LAST, LEAVING, LIFE, NOISE_METRES, RENDER, SIEGE, STOW, TOUCH, WINDOWS, WORK } from './tuning';
 import { Buttons, wordsFor, type Press } from './ui';
+import { partOf } from './van/driver';
+import { Ride } from './van/ride';
 import { Stow, STOW_FOV, type StowFrame } from './van/stow';
 import { LOCKED } from './world/doors';
 import { Hands } from './world/hands';
@@ -64,7 +67,7 @@ const BAG_HEIGHT = 0.5;
 const VAN_LIGHT = { strength: 38, spread: 0.62, near: 0.4, from: new Vector3(0.9, 3.6, 0.7), to: new Vector3(0.15, 0, 0) };
 
 /** `last` is the look round home when it's all over, which nothing interrupts. */
-type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'van' | 'leave' | 'last';
+type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'van' | 'drive' | 'leave' | 'last';
 type Pose = { readonly at: Vector3; readonly turn: Quaternion; fov: number };
 
 /** Furniture that has been swapped for a copy with moving parts. */
@@ -120,6 +123,8 @@ export type Outside = {
   readonly saveNow: () => void;
   /** Off to the other place. */
   readonly drive: () => void;
+  /** Home, and ready to put the van back where it goes. */
+  readonly park: () => void;
   /** Going to bed. */
   readonly sleep: () => void;
   /** You're dead. There's no going back from here. */
@@ -140,6 +145,7 @@ export class Game {
   readonly front: Group;
   readonly #buttons: Buttons;
   readonly danger: Danger;
+  readonly ride: Ride;
   readonly #gauges = new Gauges();
   readonly #impacts = new Impacts();
   readonly #thumbs = new Thumbs((x, y) => this.#tap(x, y));
@@ -199,8 +205,10 @@ export class Game {
   #target: string | null = null;
   #chosen: { id: string; left: number } | null = null;
   #sinceLook = 0;
-  /** Whether it's the van you're looking at. */
-  #atVan = false;
+  /** Which part of the van you're looking at, if it's near enough to use. */
+  #atVan: 'back' | 'cab' | null = null;
+  /** Seconds spent looking back at what you're leaving. */
+  #parting = 0;
   /** How far into the van's own view you are. */
   #vanIn = 0;
   #grumbled = 0;
@@ -224,7 +232,13 @@ export class Game {
     readonly sound: Sound,
   ) {
     this.front = front;
-    const { x, z, y = 0, yaw, pitch }: Person = journey.person ?? arriveAt(world.plan);
+    this.ride = new Ride(world, house, sound);
+    const { person } = journey;
+    if (!person) this.ride.arrive();
+    else if (person.seated) this.ride.resume(!!person.running);
+    else if (person.running) this.ride.driver.run();
+    if (this.ride.seated) this.#mode = 'drive';
+    const { x, z, y = 0, yaw, pitch }: Person = this.ride.seated ? { ...this.ride.seat, yaw: this.ride.pose.yaw, pitch: 0 } : person!;
     this.#at = { x, z, y: floorAt(world.groundAt(y), x, z) };
     this.#yaw = yaw;
     this.#pitch = pitch;
@@ -253,7 +267,9 @@ export class Game {
         this.#kickSide = side;
       },
       broken: () => outside.changed(),
+      beaten: (by) => this.#beaten(by),
     }, outside.calm);
+    if (!outside.calm) this.ride.driver.horde = this.danger.horde;
     scene.add(house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root);
     const { food, water, dark } = this.life;
     this.#told = { food: this.#lack(food), water: this.#lack(water), dark };
@@ -305,12 +321,14 @@ export class Game {
     return {
       ...this.#at,
       yaw: this.#yaw,
-      busy: this.#mode !== 'walk' || !!this.#climb,
+      busy: !this.ride.seated && (this.#mode !== 'walk' || !!this.#climb),
       weapon,
-      laden: !!this.hands.item && !weapon,
+      // Both hands on the wheel.
+      laden: this.ride.seated || (!!this.hands.item && !weapon),
       stride: this.#stride,
       pace: this.#pace,
       seen: this.ready && this.#aboveIt ? null : this.#seen,
+      driving: this.ride.seated ? this.ride.speed : null,
     };
   }
 
@@ -342,7 +360,17 @@ export class Game {
 
   get person(): Person {
     const { x, y, z } = this.#at;
-    return { x, z, ...(storeyOf(y) ? { y } : {}), yaw: this.#yaw, pitch: this.#pitch };
+    const { seated, pose, driver, home } = this.ride;
+    return {
+      x,
+      z,
+      ...(storeyOf(y) ? { y } : {}),
+      yaw: this.#yaw,
+      pitch: this.#pitch,
+      ...(seated ? { seated } : {}),
+      ...(seated || !home ? { van: pose } : {}),
+      ...(driver.running ? { running: true as const } : {}),
+    };
   }
 
   resize(): void {
@@ -369,6 +397,7 @@ export class Game {
     }
     this.#passTime(dt);
     if (this.#mode === 'walk' && this.#dying === null) this.#walk(dt);
+    this.#drive(dt);
     this.#stepWork(dt);
     this.#stepDoors(dt);
     this.#blend = Math.min(1, this.#blend + dt / this.#blendSeconds);
@@ -391,15 +420,141 @@ export class Game {
       this.#look(dt);
       // It's going in the van, not down behind it. And a weapon is in your fist, where your arms are drawn.
       const armed = !!this.#weapon;
-      if (this.#atVan || this.#dying !== null || armed) this.hands.root.visible = false;
-      this.stow.carry(this.#atVan && this.hands.item && !armed ? this.camera.position : null);
+      if (this.#atVan === 'back' || this.#dying !== null || armed) this.hands.root.visible = false;
+      this.stow.carry(this.#atVan === 'back' && this.hands.item && !armed ? this.camera.position : null);
     }
     this.#lightRoom(dt);
     this.#showRooms();
     this.view.update(this.camera, this.canvas.clientHeight, this.#drawn);
     this.#say();
-    this.sound.listen(dt, this.#at, this.#yaw, this.#roomNow() >= 0, this.life.health);
-    this.#gauges.show(dt, this.life, this.#mode === 'walk' || this.#mode === 'leave' ? 'walking' : 'searching', this.danger.sensed, this.danger.breath);
+    this.sound.listen(dt, this.#at, this.ride.seated ? this.ride.pose.yaw : this.#yaw, this.#roomNow() >= 0, this.life.health, this.#birds);
+    this.#gauges.show(dt, this.life, this.#mode === 'walk' || this.#mode === 'drive' || this.#mode === 'leave' ? 'walking' : 'searching', this.danger.sensed, this.danger.breath);
+  }
+
+  /** They sing at home, by day, and nowhere else. */
+  get #birds(): number {
+    return this.world.site === 'home' && !this.life.dark ? 1 : 0;
+  }
+
+  // The van -----------------------------------------------------------------------------
+
+  /** The van goes on being the van whether you're in it or not. */
+  #drive(dt: number): void {
+    const { ride, sound, light } = this;
+    const driving = this.#mode === 'drive' && this.#dying === null;
+    const { bump, met, knocked, started, out } = ride.step(dt, driving ? this.#thumbs : null, this.journey.rested);
+    if (ride.seated) {
+      Object.assign(this.#at, ride.seat, { y: 0 });
+      this.#height = 0;
+      this.#yaw = ride.pose.yaw;
+      this.#pitch = -0.04;
+      this.#pace = 0;
+      this.world.solids.stand(this.#at.x, 0, this.#at.z);
+    }
+    ride.draw(dt);
+    ride.hum(dt);
+    if (ride.swinging || ride.gateMoving) this.view.shadowsStale = true;
+    if (bump > 0.5) {
+      sound.crash(MathUtils.clamp((bump - 0.5) / 7, 0, 1));
+      this.#kick = Math.max(this.#kick, Math.min(bump / 5, 1));
+    }
+    for (const { speed } of met) {
+      sound.ranInto(MathUtils.clamp(speed / 7, 0, 1));
+      this.#kick = Math.max(this.#kick, 0.5);
+    }
+    if (knocked) this.view.shadowsStale = true;
+    if (started && ride.seated && !this.journey.trips && !this.#toldHow) {
+      this.#toldHow = true;
+      this.#buttons.tell('Left thumb drives. Right thumb looks round', 5);
+    }
+    if (!out) return;
+    ride.driver.park();
+    if (ride.home) {
+      this.outside.drive();
+      return;
+    }
+    ride.stay();
+    ride.opened = true;
+    this.#parting = 0;
+    light.vanAt(ride.pose);
+    this.#go('leave');
+    this.#buttons.hush();
+  }
+  #toldHow = false;
+
+  #getIn(): void {
+    if (this.hands.item && !this.#weapon) return;
+    this.#syncHands();
+    this.ride.sit();
+    this.sound.cabDoor();
+    this.danger.noise(this.#at, NOISE_METRES.cabDoor);
+    this.#go('drive');
+    this.#atVan = null;
+    this.#gap = null;
+    // It may not be here long, so nothing's shaded by it from now on.
+    this.light.vanAt(null);
+    this.view.shadowsStale = true;
+    this.outside.changed();
+  }
+
+  #getOut(): void {
+    const spot = this.ride.rise();
+    if (!spot) {
+      this.#buttons.tell('There’s no room to get out');
+      return;
+    }
+    this.#go('walk');
+    this.#stand(spot);
+    this.sound.cabDoor();
+    this.danger.noise(this.#at, NOISE_METRES.cabDoor);
+    this.light.vanAt(this.ride.pose);
+    this.view.shadowsStale = true;
+    this.outside.saveNow();
+  }
+
+  #stand({ x, z, yaw }: { readonly x: number; readonly z: number; readonly yaw: number }): void {
+    Object.assign(this.#at, { x, z, y: floorAt(this.world.groundAt(), x, z) });
+    this.#height = this.#at.y;
+    this.#yaw = yaw;
+    this.#pitch = -0.04;
+  }
+
+  /** Home again: the van's in its place, the gate's shut, and you're standing beside it. */
+  putVanAway(): void {
+    this.interrupt();
+    this.ride.putAway();
+    const spot = this.ride.rise();
+    this.#mode = 'walk';
+    this.#blend = 1;
+    if (spot) this.#stand(spot);
+    this.light.vanAt(this.ride.pose);
+    this.view.shadowsStale = true;
+    this.#aimCamera();
+  }
+
+  /** One of them is beating on the van, with you in it. */
+  #beaten(by: Zombie): void {
+    if (!this.ride.seated || this.#dying !== null) return;
+    const { sound, ride } = this;
+    sound.cabThump();
+    this.#kick = Math.max(this.#kick, 0.3);
+    const blow = ride.struck(by);
+    if (blow === 'cracked') sound.rattle(by, true);
+    else if (blow === 'smashed') {
+      sound.glass(by, true);
+      this.danger.noise(this.#at, NOISE_METRES.smash);
+      this.#kick = 1;
+    } else if (blow === 'through') this.#hurt('claw', by);
+  }
+
+  /** What's behind you, for the mirror. Drawn before everything else. */
+  reflect(draw: (cab: House['van']['cab']) => void): void {
+    if (this.#inside && this.ride.mirrorDue) draw(this.house.van.cab);
+  }
+
+  /** Whether it's the inside of the van you can see, rather than the outside. */
+  get #inside(): boolean {
+    return this.#mode === 'drive' && this.#blend > 0.5;
   }
 
   // Being alive -------------------------------------------------------------------------
@@ -457,7 +612,7 @@ export class Game {
     this.#hurt(how, from);
   }
 
-  #hurt(how: 'bite' | 'claw' | 'glass', from: { readonly x: number; readonly z: number }): void {
+  #hurt(how: Harm, from: { readonly x: number; readonly z: number }): void {
     const { life } = this;
     const { wounds } = life;
     if (this.#dying !== null || life.dead) return;
@@ -469,17 +624,18 @@ export class Game {
     // Away from wherever it came from.
     const side = (from.x - this.#at.x) * Math.cos(this.#yaw) - (from.z - this.#at.z) * Math.sin(this.#yaw);
     this.#joltSide = side > 0 ? 1 : -1;
-    if (this.#mode !== 'walk') this.#lookUp(from);
+    if (this.#mode !== 'walk' && !this.ride.seated) this.#lookUp(from);
     if (life.dead) this.#die();
     else {
-      if (life.wounds > wounds) this.#buttons.tell(how === 'glass' ? 'You’ve cut yourself' : 'You’re bleeding');
+      if (how === 'fall') this.#buttons.tell('You landed badly');
+      else if (life.wounds > wounds) this.#buttons.tell(how === 'glass' ? 'You’ve cut yourself' : 'You’re bleeding');
       this.outside.saveNow();
     }
   }
 
   /** Whatever you were looking into is shut, and you're back in the room, facing it. */
   #lookUp({ x, z }: { readonly x: number; readonly z: number }): void {
-    if (this.#mode === 'walk' || this.#dying !== null) return;
+    if (this.#mode === 'walk' || this.ride.seated || this.#dying !== null) return;
     this.rummage.finish();
     this.stow.letGo();
     this.#go('walk');
@@ -494,7 +650,7 @@ export class Game {
     this.#work = null;
     this.#climb = null;
     this.interrupt();
-    this.#go('walk');
+    this.#go(this.ride.seated ? 'drive' : 'walk');
     this.#buttons.hush();
     this.outside.died();
   }
@@ -592,6 +748,7 @@ export class Game {
   lookBack(): number {
     this.interrupt();
     this.#stopLive();
+    this.putVanAway();
     this.#mode = 'last';
     this.#blend = 1;
     this.danger.horde.clear();
@@ -662,8 +819,8 @@ export class Game {
     this.#from.turn.copy(camera.quaternion);
     this.#from.fov = camera.fov;
     this.#blend = 0;
-    const seconds = { drawer: DRAWER.openSeconds, van: STOW.openSeconds, leave: STOW.openSeconds } as Partial<Record<Mode, number>>;
-    const back = { drawer: DRAWER.closeSeconds, van: STOW.closeSeconds, leave: STOW.closeSeconds } as Partial<Record<Mode, number>>;
+    const seconds = { drawer: DRAWER.openSeconds, van: STOW.openSeconds, drive: CAB.inSeconds, leave: LEAVING.seconds } as Partial<Record<Mode, number>>;
+    const back = { drawer: DRAWER.closeSeconds, van: STOW.closeSeconds, drive: CAB.outSeconds } as Partial<Record<Mode, number>>;
     this.#blendSeconds = seconds[mode] ?? back[this.#mode] ?? DRAWER.crouchSeconds;
     this.#mode = mode;
     this.#touched = this.#pressed = null;
@@ -680,10 +837,14 @@ export class Game {
     }
     if (this.#mode === 'leave') {
       if (press === 'main') this.outside.drive();
-      else this.#go('walk');
+      else this.#stay();
       return;
     }
     if (this.#dying !== null) return;
+    if (this.#mode === 'drive') {
+      this.#atWheel(press);
+      return;
+    }
     if (press === 'use') {
       const held = this.store.inHands();
       const id = this.#touched && this.store.has(this.#touched) ? this.#touched : held?.id;
@@ -702,9 +863,9 @@ export class Game {
       if (press === 'main') this.#work = null;
       return;
     }
-    if (this.#atVan && (press === 'main' || press === 'other')) {
-      if (press === 'main') this.openVan();
-      else if (!hands.item || weapon) this.drive();
+    if (this.#atVan && press === 'main' && (this.#atVan === 'back' || !hands.item || weapon)) {
+      if (this.#atVan === 'back') this.openVan();
+      else this.#getIn();
       return;
     }
     if (press === 'bag') {
@@ -769,7 +930,8 @@ export class Game {
       return this.#carries('crowbar') ? { label, main: 'Lever open', other: 'Break glass' } : { label: 'Window (Shut)', main: 'Break glass' };
     }
     const curtains = cover === 'curtains' ? (windows.isDrawn(index) ? 'Open curtains' : 'Draw curtains') : null;
-    if (windows.passable(index)) return { label, main: 'Climb out', other: curtains, tip: broken ? null : 'Shut' };
+    const up = windows.plans[index]!.y > 0;
+    if (windows.passable(index)) return { label, main: up ? 'Drop out' : 'Climb out', other: curtains, tip: broken ? null : 'Shut' };
     const open = climbs ? 'Open window' : null;
     return curtains ? { label, main: curtains, other: open } : { label, main: open };
   }
@@ -808,7 +970,7 @@ export class Game {
         this.outside.changed();
       }, heave, WORK.heave);
       return;
-    } else if (says === 'Climb in' || says === 'Climb out') {
+    } else if (says === 'Climb in' || says === 'Climb out' || says === 'Drop out') {
       this.#startClimb(index);
       return;
     } else return;
@@ -844,13 +1006,16 @@ export class Game {
   }
 
   #stepClimb(dt: number, climb: Climb): void {
-    climb.time = Math.min(1, climb.time + dt / WINDOWS.climbSeconds);
-    const { from, to, time, window } = climb;
+    const { from, to, window } = climb;
     const { along, x, z } = this.world.windows.plans[window]!;
+    const drop = from.floor - to.floor > 1;
+    const time = (climb.time = Math.min(1, climb.time + dt / (drop ? WINDOWS.dropSeconds : WINDOWS.climbSeconds)));
     const [half, second] = [MathUtils.smoothstep(time, 0, 0.5), MathUtils.smoothstep(time, 0.5, 1)];
     const over = along === 'x' ? { x: MathUtils.lerp(from.x, to.x, 0.8), z } : { x, z: MathUtils.lerp(from.z, to.z, 0.8) };
     for (const axis of ['x', 'z'] as const) this.#at[axis] = MathUtils.lerp(MathUtils.lerp(from[axis], over[axis], half), to[axis], second);
-    this.#height = this.#at.y = MathUtils.lerp(from.floor, to.floor, time);
+    // Upstairs, you let yourself down as far as your arms go, and then let go.
+    const down = MathUtils.smoothstep(time, 0.45, 0.8) * 0.34 + Math.max((time - 0.84) / 0.16, 0) ** 2 * 0.66;
+    this.#height = this.#at.y = MathUtils.lerp(from.floor, to.floor, drop ? down : time);
     this.#yaw = MathUtils.lerp(from.yaw, to.yaw, MathUtils.smoothstep(time, 0, 0.7));
     this.#pitch = MathUtils.lerp(from.pitch, -0.12, half) - Math.sin(time * Math.PI) * 0.2;
     if (climb.cut && time > 0.5) {
@@ -860,8 +1025,12 @@ export class Game {
     this.world.solids.stand(this.#at.x, this.#height, this.#at.z);
     if (time < 1) return;
     this.#climb = null;
-    this.sound.step(true, 12);
-    this.danger.noise(this.#at, NOISE_METRES.climb);
+    if (drop) {
+      this.#kick = 1;
+      this.#hurt('fall', this.#at);
+    }
+    this.sound.step(true, drop ? 60 : 12);
+    this.danger.noise(this.#at, drop ? NOISE_METRES.dropOut : NOISE_METRES.climb);
     this.#heldRoom = this.#roomNow();
   }
 
@@ -1037,24 +1206,50 @@ export class Game {
     this.#vanFrame = this.stow.frame(clientWidth, clientHeight, this.#insets('van'));
   }
 
-  /** Leaving the street means losing what's still on it, so that's shown first. Home will still be here. */
-  drive(): void {
-    if (this.#mode !== 'walk') return;
-    if (this.world.site === 'home' && !this.journey.rested) {
-      this.#buttons.tell('Too late to go out again today');
-      return;
+  /** What the two buttons do while you're sitting in it. */
+  #wheelWords(): { readonly main: string | null; readonly other?: string | null } {
+    const { ride } = this;
+    const { running, starting } = ride.driver;
+    if (!this.ready || starting || !ride.still) return { main: null };
+    if (!running) return { main: 'Start', other: 'Get out' };
+    // Home, but not where it lives.
+    if (ride.home && !ride.inPlace) return { main: ride.within ? 'Park' : null };
+    return { main: 'Switch off', other: 'Get out' };
+  }
+
+  #atWheel(press: Press): void {
+    const { main, other } = this.#wheelWords();
+    const says = press === 'main' ? main : press === 'other' ? other : null;
+    const { driver, home } = this.ride;
+    if (says === 'Get out') this.#getOut();
+    else if (says === 'Park') this.outside.park();
+    else if (says === 'Switch off') {
+      driver.stop();
+      this.outside.changed();
+    } else if (says === 'Start') {
+      if (home && !this.journey.rested) {
+        this.#buttons.tell('Too late to go out again today');
+        return;
+      }
+      driver.start();
+      this.sound.ignition(DRIVING.startSeconds);
     }
-    if (this.world.site === 'home') this.outside.drive();
-    else this.#go('leave');
-    this.#buttons.hush();
+  }
+
+  /** Not yet. */
+  #stay(): void {
+    this.ride.opened = false;
+    this.ride.stay();
+    this.#go('drive');
   }
 
   /** What's out at the front that wasn't when you came, and would be left behind. */
+  get #left() {
+    return this.world.items().filter((item) => roomAt(this.world.plan, item.location.at[0], item.location.at[2], item.location.at[1]) < 0 && !this.journey.asFound(item));
+  }
+
   get leftOutside(): string[] {
-    return this.world
-      .items()
-      .filter((item) => roomAt(this.world.plan, item.location.at[0], item.location.at[2]) < 0 && !this.journey.asFound(item))
-      .map((item) => wordsFor(item));
+    return this.#left.map((item) => wordsFor(item));
   }
 
   /** In front of you, or as near as keeps the whole view of it inside the room. */
@@ -1395,8 +1590,10 @@ export class Game {
     if (!this.ready || this.#dying !== null || this.#climb || this.danger.move) return;
     const { clientWidth, clientHeight } = this.canvas;
     const hit = this.hands.item && !this.#weapon ? null : pick(this.world, this.camera, px, py, clientWidth, clientHeight);
-    if (!hit && this.#vanOn(this.#rayAt(px, py).direction)) {
-      this.openVan();
+    const van = hit ? null : this.#vanOn(this.#rayAt(px, py).direction);
+    if (van) {
+      if (van === 'back') this.openVan();
+      else this.#getIn();
       return;
     }
     if (!hit || this.world.isMoving(hit.id)) return;
@@ -1471,12 +1668,12 @@ export class Game {
         this.#buttons.tell('It won’t go through there in one piece');
       }
     }
-    const { left, right, kerb, pavement } = linesOf(this.world.plan);
+    const { left, right, far, pavement } = linesOf(this.world.plan);
     const past = Math.min(this.#at.x - left, right - this.#at.x);
-    // The pavement goes on, but the player doesn't.
-    if (past < 0.25 + BODY.radius + 0.02 && this.#at.z > kerb && this.#at.z < pavement && Math.abs(wantX) > 0.5 && wantX > 0 === this.#at.x > (left + right) / 2 && this.#grumbled <= 0) {
+    // The road goes on, but not for anyone on foot.
+    if (this.world.site === 'street' && past < 0.25 + BODY.radius + 0.02 && this.#at.z > far && this.#at.z < pavement && Math.abs(wantX) > 0.5 && wantX > 0 === this.#at.x > (left + right) / 2 && this.#grumbled <= 0) {
       this.#grumbled = 3.5;
-      this.#buttons.tell(this.journey.site === 'home' ? 'Too far from home' : 'Too far from the van');
+      this.#buttons.tell('Too far to go on foot');
     }
     const gone = Math.hypot(this.#at.x - x, this.#at.z - z);
     const speed = (this.#pace = dt > 0 ? gone / dt : 0);
@@ -1506,15 +1703,24 @@ export class Game {
     };
   }
 
-  /** Whether the van is the first thing that way, near enough to use. */
-  #vanOn(way: Vector3): boolean {
-    return this.world.solids.ray(this.camera.position, way, STOW.reach)?.kind === 'van';
+  /** Which part of the van is the first thing that way, if it's near enough to use. */
+  #vanOn(way: Vector3): 'back' | 'cab' | null {
+    const from = this.camera.position;
+    const hit = this.world.solids.ray(from, way, STOW.reach);
+    if (hit?.kind !== 'van') return null;
+    const part = partOf(this.ride.pose, from.x + way.x * hit.away, from.z + way.z * hit.away);
+    return part === 'side' ? null : part;
   }
 
   /** Works out what you're looking at, for the buttons. */
   #look(dt: number): void {
     if (this.#work || this.#climb || this.#dying !== null) return;
-    this.#atVan = !this.#chosen && this.#vanOn(this.camera.getWorldDirection(new Vector3()));
+    this.#atVan = this.#chosen ? null : this.#vanOn(this.camera.getWorldDirection(new Vector3()));
+    if (this.#atVan === 'back' && !this.ride.opened) {
+      this.ride.opened = true;
+      this.sound.cabDoor(true);
+      this.danger.noise(this.#at, NOISE_METRES.vanDoors);
+    }
     if (this.hands.item && !this.#weapon) {
       this.#target = this.#gap = null;
       this.view.light(null);
@@ -1622,14 +1828,17 @@ export class Game {
       this.#buttons.show({ label: work.words, main: 'Stop' });
       return;
     }
-    const driving = this.world.site === 'home' ? 'Drive off' : 'Drive home';
+    if (this.#mode === 'drive') {
+      this.#buttons.show({ ...this.#wheelWords(), big: true, moving: true });
+      return;
+    }
     if (this.#mode === 'front') {
       this.#buttons.show({ close: 'Step back', words: this.#live!.unit.words });
       return;
     }
     if (hands.item && !weapon) {
       const small = packable(hands.item.type);
-      if (this.#atVan) {
+      if (this.#atVan === 'back') {
         this.#buttons.show({ label: wordsFor(hands.item), main: 'Load', big: true, bag: small ? 'Pack' : null });
         return;
       }
@@ -1646,7 +1855,7 @@ export class Game {
     }
     const bag = weapon ? 'Pack' : 'Backpack';
     if (this.#atVan && !this.#target) {
-      this.#buttons.show({ label: 'Van', main: 'Open', other: driving, bag });
+      this.#buttons.show({ label: 'Van', main: this.#atVan === 'back' ? 'Open' : 'Get in', bag });
       return;
     }
     const target = this.#target && this.store.has(this.#target) ? this.store.get(this.#target) : null;
@@ -1711,6 +1920,7 @@ export class Game {
     if (this.#mode === 'front') return this.#frontPose(this.#live!.unit);
     if (this.#mode === 'van') return { ...this.stow.pose(this.#vanFrame), fov: STOW_FOV };
     if (this.#mode === 'leave') return this.#leavingPose();
+    if (this.#mode === 'drive') return this.#drivingPose();
     // Tall screens need a taller view, or the room turns into a slot.
     const tall = 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5);
     // Down on the floor, and over on your side.
@@ -1736,16 +1946,50 @@ export class Game {
     };
   }
 
-  /** From over the gardens: the back of the van, and the pavement either side of it. */
+  /** At the wheel, and thrown about with it. */
+  #drivingPose(): Pose {
+    const over = this.#dying === null ? 0 : MathUtils.smoothstep(this.#dying, 0, 0.95) ** 1.7;
+    const { at, turn, fov } = this.ride.eyes(this.camera.aspect, over);
+    const jolt = this.#jolt * this.#joltSide;
+    turn.multiply(new Quaternion().setFromEuler(new Euler(-Math.abs(jolt) * 0.07 - this.#kick * 0.05, jolt * 0.05, jolt * 0.12, 'YXZ')));
+    return { at, turn, fov };
+  }
+
+  /** The back of the van with everything in it, and then whatever's still lying about, from above. Back and forth, until you've decided. */
   #leavingPose(): Pose {
-    const { van: gate } = this.world.plan;
-    const { back, wall } = linesOf(this.world.plan);
-    const front = wall + YARD.garden;
+    this.#parting += this.#dt;
+    const { pose } = this.ride;
     const tall = this.camera.aspect < 1;
-    // Over the garden path, high enough to see the whole width of the pavement.
-    const at = tall ? new Vector3(gate + 0.2, YARD.ground + 4.5, front - 0.7) : new Vector3(gate + 0.9, YARD.ground + 3, front - 1.6);
-    const to = new Vector3(gate, YARD.ground + (tall ? 0.1 : 0.55), back + (tall ? 0.4 : 0.1));
-    return { at, turn: new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(at, to, new Vector3(0, 1, 0))), fov: tall ? 74 : 48 };
+    const look = (at: Vector3, to: Vector3, fov: number): Pose => ({ at, turn: new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(at, to, new Vector3(0, 1, 0))), fov });
+    const point = (across: number, along: number, y: number) => {
+      const { x, z } = onVan(pose, across, along);
+      return new Vector3(x, YARD.road + y, z);
+    };
+    const packed = tall ? look(point(0.5, 4.3, 2.9), point(0, -0.6, 1), 66) : look(point(1.1, 3.6, 2.3), point(0, -0.7, 1.05), 46);
+    const heap = this.#heap;
+    if (!heap) return packed;
+    // Seen from the side away from the house, so that it isn't in the way.
+    const house = this.world.plan.houses.reduce((best, next) => (Math.abs((next.outer.x0 + next.outer.x1) / 2 - heap.x) < Math.abs((best.outer.x0 + best.outer.x1) / 2 - heap.x) ? next : best));
+    const side = heap.z > (house.outer.z0 + house.outer.z1) / 2 ? 1 : -1;
+    const left = look(new Vector3(heap.x, heap.y + 5.6, heap.z + side * 3.4), heap, tall ? 62 : 48);
+    const { stays, glides } = LEAVING;
+    const round = this.#parting % ((stays + glides) * 2);
+    const t = MathUtils.smootherstep(round, stays, stays + glides) - MathUtils.smootherstep(round, stays * 2 + glides, (stays + glides) * 2);
+    return { at: packed.at.lerp(left.at, t), turn: packed.turn.slerp(left.turn, t), fov: MathUtils.lerp(packed.fov, left.fov, t) };
+  }
+
+  /** The middle of the biggest lot of things you're leaving outside, or null if there's nothing. */
+  get #heap(): Vector3 | null {
+    const all = this.#left.map(({ id }) => {
+      const { low, high } = this.world.boxOf(id);
+      return low.clone().add(high).multiplyScalar(0.5);
+    });
+    let best: Vector3[] = [];
+    for (const one of all) {
+      const near = all.filter((other) => other.distanceTo(one) < 3);
+      if (near.length > best.length) best = near;
+    }
+    return best.length ? best.reduce((sum, at) => sum.add(at), new Vector3()).divideScalar(best.length) : null;
   }
 
   /** What's about to be lost, in a few words. */
@@ -1876,7 +2120,7 @@ export class Game {
   }
 
   #lightRoom(dt: number): void {
-    if (this.#mode === 'walk' && !this.rummage.stage.visible) this.#room = this.#roomNow();
+    if ((this.#mode === 'walk' || this.ride.seated) && !this.rummage.stage.visible) this.#room = this.#roomNow();
     const { doors, windows } = this.world;
     this.light.step(dt, this.#room, this.world.plan.doors.map((_, i) => doors.isOpen(i)), windows.plans.map((_, i) => windows.drawn(i)), this.#at);
 
@@ -1936,8 +2180,8 @@ export class Game {
       shell.visible = out || [...seen].some((room) => room >= from && room < to);
     });
     house.outside.visible = out;
-    house.backdrops.visible = here >= 0;
-    house.van.roof.visible = this.#vanIn < 0.35;
+    house.van.seated(this.#inside);
+    house.van.roof.visible = this.#vanIn < 0.35 && !this.#inside;
     plan.doors.forEach(({ kind }, i) => {
       const way = this.#ways.find(({ door }) => door === i);
       house.doors[i]!.visible = way ? shown(way.a) || shown(way.b) || (kind !== 'inside' && out) : out;
@@ -1949,7 +2193,8 @@ export class Game {
     });
     // Things are drawn where you can see them, and cast shadows in the house you're at.
     const rooms = over && here >= 0 ? new Set([-1, ...plan.rooms.keys()].filter((room) => room < 0 || (room >= first && room < last && !beneath(room)))) : null;
-    this.#drawn = { seen: rooms ?? (over ? null : seen), region };
+    // And behind you, where the mirror shows it.
+    this.#drawn = { seen: rooms ?? (over ? null : seen), region, round: this.#inside };
   }
   #drawn: Drawn = { seen: null, region: 0 };
 
@@ -2018,6 +2263,14 @@ export class Game {
       dying: this.#dying,
       frame: this.#frame,
       stand: (x: number, z: number, yaw: number, pitch: number, y = 0) => {
+        if (this.ride.seated) {
+          this.ride.driver.stop();
+          this.ride.seated = false;
+          this.#mode = 'walk';
+          this.#blend = 1;
+          this.light.vanAt(this.ride.pose);
+          this.view.shadowsStale = true;
+        }
         Object.assign(this.#at, { x, z, y: floorAt(this.world.groundAt(y), x, z) });
         this.#height = this.#at.y;
         this.#yaw = yaw;

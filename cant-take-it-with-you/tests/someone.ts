@@ -70,7 +70,7 @@ export class Someone {
   laden = false;
   seconds = 0;
   /** How many times each thing has happened. */
-  readonly count = { grabs: 0, bites: 0, claws: 0, caught: 0, broken: [] as number[] };
+  readonly count = { grabs: 0, bites: 0, claws: 0, caught: 0, beaten: 0, broken: [] as number[] };
   #tap = 0;
   #blink = 0;
   #everywhere: Set<number>;
@@ -98,6 +98,7 @@ export class Someone {
       caught: () => this.count.caught++,
       jarred: () => {},
       broken: (gate) => void this.count.broken.push(gate),
+      beaten: () => this.count.beaten++,
     });
   }
 
@@ -107,7 +108,7 @@ export class Someone {
 
   #you(busy: boolean, pace: number) {
     const { at, yaw, weapon, laden } = this;
-    return { ...at, yaw, busy, weapon, laden, stride: 0, pace, seen: this.#everywhere };
+    return { ...at, yaw, busy, weapon, laden, stride: 0, pace, seen: this.#everywhere, driving: null };
   }
 
   /** Puts one of them somewhere, either minding its own business or already after you. */
@@ -161,8 +162,8 @@ export class Someone {
     const { left, right, far } = linesOf(world.plan);
     const back = Math.max(...world.plan.houses.map(({ plot }) => plot.z1));
     const gates = world.doors.shutOnes.map(({ index, plan: { x, z, along, width, y = 0 }, locked, blocked }) => ({ index, x, z, y, along, width, cost: locked || blocked || this.horde.zombies.some((each) => each.up && awayFrom(each, { x, z, y }) < 1.6) ? 300 : 0.5 }));
-    const links = world.windows.plans.flatMap(({ climbs }, index) => {
-      const [a, b] = climbs ? [world.landing(index, true), world.landing(index, false)] : [null, null];
+    const links = world.windows.plans.flatMap(({ climbs, y }, index) => {
+      const [a, b] = climbs && !y ? [world.landing(index, true), world.landing(index, false)] : [null, null];
       return a && b && world.windows.passable(index) ? [{ index, a, b, cost: 4 }] : [];
     });
     const blocks = ([0, 1] as const).map((storey) => [...houseBlocks(world.plan, false, storey), ...world.footprints[storey], ...world.doors.openBlocks[storey]]);

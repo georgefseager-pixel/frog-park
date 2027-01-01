@@ -102,6 +102,8 @@ export type HousePlan = {
   readonly plot: { readonly x0: number; readonly x1: number; readonly z1: number };
   /** How many floors it has, if it's more than one. */
   readonly storeys?: number;
+  /** Somewhere to put a car in front of it, from side to side, with a gap in the wall to get there. */
+  readonly drive?: readonly [from: number, to: number];
 };
 
 /** Something that runs along the ground and can't be got past. `at` is the line it follows. */
@@ -114,7 +116,11 @@ export type Fence = {
 };
 
 /** Something standing about outside. */
-export type Lump = { readonly kind: 'shed' | 'bins' | 'car' | 'greenhouse'; readonly x: number; readonly z: number; readonly turn: 0 | 1; readonly seed: number };
+export type LumpKind = 'shed' | 'bins' | 'car' | 'greenhouse' | 'lamp' | 'skip' | 'works' | 'branch' | 'pallets' | 'drums' | 'poles' | 'butt' | 'tyres';
+export type Lump = { readonly kind: LumpKind; readonly x: number; readonly z: number; readonly turn: 0 | 1; readonly seed: number };
+
+/** Where the van is: the middle of its back edge, on the ground. At 0 it points away from the houses, the way you do. */
+export type VanPose = { readonly x: number; readonly z: number; readonly yaw: number };
 
 export type Plan = {
   readonly name: 'home' | 'street';
@@ -130,10 +136,16 @@ export type Plan = {
   readonly lumps: readonly Lump[];
   /** The inside face of the front garden walls. Everything across the street is measured from here. */
   readonly wall: number;
-  /** Middle of the van, along the road, and how far you can go either way. */
+  /** Where the van is when you come, along the road, and how far you can go either way. */
   readonly van: number;
   readonly left: number;
   readonly right: number;
+  /** Which end of the road is open: -1 is the left. Streets saved before the van could be driven don't say. */
+  readonly exit?: -1 | 1;
+  /** Just where the van is when you come, and which way it points. */
+  readonly start?: VanPose;
+  /** Home only: the fence all the way round, and the middle of the gate in the front of it. */
+  readonly fence?: Extent & { readonly gate: number };
   /** Somewhere safe on the floor, for anything that would otherwise be lost. */
   readonly safe: readonly [number, number, number];
 };
@@ -286,6 +298,19 @@ export const HOME: Plan = {
     chimney: { room: 1, side: 'left', z: -0.75, ...HEARTH },
     bathroom: null,
   }),
+  fences: [],
+  // What was left over, along the fence and out of the way.
+  lumps: [
+    { kind: 'pallets', x: -7.6, z: -18.2, turn: 0, seed: 1 },
+    { kind: 'pallets', x: -7.6, z: -16.9, turn: 1, seed: 2 },
+    { kind: 'poles', x: -7.9, z: -11.5, turn: 1, seed: 3 },
+    { kind: 'drums', x: 14.4, z: -18.8, turn: 0, seed: 4 },
+    { kind: 'tyres', x: 12.9, z: -18.7, turn: 0, seed: 5 },
+    { kind: 'butt', x: 8.1, z: -2.3, turn: 0, seed: 6 },
+    { kind: 'shed', x: -6.9, z: 10.1, turn: 0, seed: 7 },
+    { kind: 'pallets', x: 13.9, z: 10.2, turn: 0, seed: 8 },
+  ],
+  fence: { x0: -8.5, x1: 15.5, z0: -19.5, z1: 11.5, gate: 6.6 },
   safe: [0.4, 0.4, 1.6],
 };
 
@@ -424,7 +449,30 @@ export function linesOf({ wall, van, left, right }: Plan) {
   return { wall, pavement, kerb, road, far, back, van: { x: van, z: back - VAN.long / 2 }, left, right };
 }
 
-/** Where you find yourself after a drive: on the pavement, beside the open back of the van. */
+/** Half its width, and how far it goes from its back edge: to just past its back doors, and to its front bumper. */
+export const VAN_OUT = { half: 1.1, back: 0.06, front: -4.4 } as const;
+
+/** A point on the van, from across it and along it, as seen from above. */
+export function onVan({ x, z, yaw }: VanPose, across: number, along: number): { x: number; z: number } {
+  const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
+  return { x: x + across * cos + along * sin, z: z - across * sin + along * cos };
+}
+
+/** The ground it covers, and a bit more if you ask. */
+export function vanBlock(pose: VanPose, more = 0): Block {
+  const { half, back, front } = VAN_OUT;
+  return ([[-1, 1], [1, 1], [1, -1], [-1, -1]] as const).map(([side, end]) => {
+    const { x, z } = onVan(pose, side * (half + more), end > 0 ? back + more : front - more);
+    return [x, z] as const;
+  });
+}
+
+/** Where the van starts in a place. */
+export function parkedAt(plan: Plan): VanPose {
+  return plan.start ?? { x: plan.van, z: linesOf(plan).back, yaw: 0 };
+}
+
+/** Somewhere to stand on the pavement, level with where the van comes in. */
 export function arriveAt(plan: Plan): { x: number; z: number; yaw: number; pitch: number } {
   const { pavement } = linesOf(plan);
   return { x: plan.van + 0.1, z: pavement - 0.62, yaw: Math.PI, pitch: -0.02 };
@@ -514,7 +562,7 @@ export type WindowPlan = {
   readonly cover: 'curtains' | 'frosted' | 'none';
   /** The part that opens, from one end to the other, along the wall. */
   readonly sash: readonly [number, number];
-  /** Whether a person could get through it. */
+  /** Whether a person could get through it. Upstairs, only outwards, and it's a drop. */
   readonly climbs: boolean;
 };
 
@@ -542,8 +590,7 @@ export function windowsOf({ rooms }: Plan): WindowPlan[] {
             out,
             cover: frosted ? 'frosted' : room.curtains && !opening.bare ? 'curtains' : 'none',
             sash: lights === 1 ? [at - width / 2, at + width / 2] : [at + width / 2 - pane, at + width / 2],
-            // Nobody climbs out of one upstairs.
-            climbs: !room.y && pane > 0.55 && height > 0.9 && bottom < 1.15,
+            climbs: pane > 0.55 && height > 0.9 && bottom < 1.15,
           };
         }),
     ),
@@ -767,11 +814,12 @@ export const LAVATORY = { z: (back: number) => back - 0.96, out: 0.34 };
 const MARGIN = 4;
 /** The boxes that make up the gardens, the street and the van. */
 export function yardSolids(plan: Plan): Solid[] {
+  if (plan.fence) return compoundSolids(plan, plan.fence);
   const out: Solid[] = [];
   const box = (kind: Solid['kind'], x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
     out.push({ kind, size: [Math.abs(x1 - x0), y1 - y0, Math.abs(z1 - z0)], at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
   const { houses } = plan;
-  const { wall, pavement, kerb, road, far, left, right, back, van } = linesOf(plan);
+  const { wall, pavement, road, far, left, right } = linesOf(plan);
   const [ground, low] = [YARD.ground, YARD.road];
   const [x0, x1] = [Math.min(houses[0]!.plot.x0, left) - MARGIN, Math.max(houses.at(-1)!.plot.x1, right) + MARGIN];
   const end = Math.max(...houses.map(({ plot }) => plot.z1));
@@ -798,9 +846,9 @@ export function yardSolids(plan: Plan): Solid[] {
   // Low front walls, with a gap to come and go by.
   const post = YARD.gateWide / 2;
   const top = ground + YARD.wall.height;
-  for (const { plot, gate } of houses) {
-    box('fixture', plot.x0, gate - post, ground, top, pavement, wall);
-    box('fixture', gate + post, plot.x1, ground, top, pavement, wall);
+  for (const house of houses) {
+    const { gate } = house;
+    for (const [a, b] of wallsOf(house)) box('fixture', a, b, ground, top, pavement, wall);
     for (const side of [-1, 1]) box('fixture', gate + side * (post + 0.13) - 0.16, gate + side * (post + 0.13) + 0.16, ground, top + 0.16, pavement - 0.03, wall + 0.03);
   }
   for (const { kind, along, at, from, to } of plan.fences) {
@@ -811,23 +859,68 @@ export function yardSolids(plan: Plan): Solid[] {
   for (const lump of plan.lumps) {
     const [wide, high, deep] = LUMPS[lump.kind];
     const [w, d] = lump.turn ? [deep, wide] : [wide, deep];
-    box('fixture', lump.x - w / 2, lump.x + w / 2, lump.kind === 'car' ? low : ground, (lump.kind === 'car' ? low : ground) + high, lump.z - d / 2, lump.z + d / 2);
+    const base = footOf(lump);
+    box('fixture', lump.x - w / 2, lump.x + w / 2, base, base + high, lump.z - d / 2, lump.z + d / 2);
   }
   // Neighbours' walls along the pavement, barriers across the road at each end, and the far side.
-  if (houses[0]!.plot.x0 > x0) box('fixture', x0, houses[0]!.plot.x0, ground, 0.9, pavement, wall);
-  if (houses.at(-1)!.plot.x1 < x1) box('fixture', houses.at(-1)!.plot.x1, x1, ground, 0.9, pavement, wall);
-  for (const x of [left, right]) {
-    box('fixture', x - 0.25, x + 0.25, low, 0.95, far, kerb);
-    // The pavement goes on into the fog.
-    box('limit', x - 0.25, x + 0.25, low, 2.2, kerb, pavement);
+  const beside = (side: -1 | 1) => ground + (plan.exit === side ? 1.95 : 1.02);
+  if (houses[0]!.plot.x0 > x0) box('fixture', x0, houses[0]!.plot.x0, ground, beside(-1), pavement, wall);
+  if (houses.at(-1)!.plot.x1 < x1) box('fixture', houses.at(-1)!.plot.x1, x1, ground, beside(1), pavement, wall);
+  for (const [x, open] of [[left, plan.exit === -1], [right, plan.exit === 1]] as const) {
+    // At the open end it all goes on into the fog, and only the van does.
+    if (open) box('limit', x - 0.25, x + 0.25, low, 2.2, far - 1.7, pavement);
+    else box('fixture', x - 0.25, x + 0.25, low, 0.95, far, pavement);
   }
   box('fixture', x0, x1, low, 2.4, far - 1.9, far - 1.7);
-  // The van is one solid lump: things only go in it by being packed.
-  const { skin, floor, high, wide, long, cab } = VAN;
-  const aside = wide / 2 + skin + 0.05;
-  box('van', van.x - aside, van.x + aside, low + 0.2, low + floor + high + skin, back - long - cab, back);
   return out;
 }
+
+/** The front garden wall, in pieces: either side of the gate, and of the drive if there is one. */
+export function wallsOf({ plot, gate, drive }: HousePlan): (readonly [number, number])[] {
+  const post = YARD.gateWide / 2;
+  const gaps = [[gate - post, gate + post] as const, ...(drive ? [drive] : [])].sort((a, b) => a[0] - b[0]);
+  const edges = [plot.x0, ...gaps.flat(), plot.x1];
+  return Array.from({ length: gaps.length + 1 }, (_, i) => [edges[i * 2]!, edges[i * 2 + 1]!] as const).filter(([a, b]) => b - a > 0.02);
+}
+
+/** Whether one of these stands in the road, or up on the pavement or the grass. */
+export const footOf = ({ kind }: Lump): number => (['car', 'skip', 'works', 'branch'].includes(kind) ? YARD.road : YARD.ground);
+
+/** Home: level ground all round the house, and the fence. */
+function compoundSolids(plan: Plan, { x0, x1, z0, z1, gate }: NonNullable<Plan['fence']>): Solid[] {
+  const out: Solid[] = [];
+  const box = (kind: Solid['kind'], ax: number, bx: number, y0: number, y1: number, az: number, bz: number) =>
+    out.push({ kind, size: [bx - ax, y1 - y0, bz - az], at: [(ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2] });
+  const { ground } = YARD;
+  const { outer } = plan.houses[0]!;
+  const over = 40;
+  // Out to the road and a bit beyond, for the van, and round the house and not under it.
+  box('floor', x0 - over, x1 + over, -1.2, ground, z0 - over, outer.z0);
+  box('floor', x0 - 1, outer.x0, -1.2, ground, outer.z0, outer.z1);
+  box('floor', outer.x1, x1 + 1, -1.2, ground, outer.z0, outer.z1);
+  box('floor', x0 - 1, x1 + 1, -1.2, ground, outer.z1, z1 + 1);
+  for (const { kind, x, z, into } of plan.doors) if (kind === 'front') {
+    const [a, b] = [OUTER / 2, OUTER / 2 + 0.42].map((off) => z - into * off) as [number, number];
+    box('floor', x - 0.62, x + 0.62, -1, -0.03, Math.min(a, b), Math.max(a, b));
+  }
+  const { high, thick, gateWide } = COMPOUND;
+  const half = thick / 2;
+  const top = ground + high;
+  box('rail', x0 - half, x0 + half, ground, top, z0, z1);
+  box('rail', x1 - half, x1 + half, ground, top, z0, z1);
+  box('rail', x0, x1, ground, top, z1 - half, z1 + half);
+  box('rail', x0, gate - gateWide / 2, ground, top, z0 - half, z0 + half);
+  box('rail', gate + gateWide / 2, x1, ground, top, z0 - half, z0 + half);
+  for (const lump of plan.lumps) {
+    const [wide, tall, deep] = LUMPS[lump.kind];
+    const [w, d] = lump.turn ? [deep, wide] : [wide, deep];
+    box('fixture', lump.x - w / 2, lump.x + w / 2, ground, ground + tall, lump.z - d / 2, lump.z + d / 2);
+  }
+  return out;
+}
+
+/** The fence round home. */
+export const COMPOUND = { high: 2.35, thick: 0.08, gateWide: 4.1 } as const;
 
 /** How big each thing standing about outside is: width, height and depth. */
 export const LUMPS: Readonly<Record<Lump['kind'], readonly [number, number, number]>> = {
@@ -835,6 +928,15 @@ export const LUMPS: Readonly<Record<Lump['kind'], readonly [number, number, numb
   greenhouse: [1.9, 1.95, 1.5],
   bins: [1.3, 1.05, 0.65],
   car: [4.1, 1.42, 1.72],
+  lamp: [0.2, 5.2, 0.2],
+  skip: [3.5, 1.3, 1.75],
+  works: [2.7, 1, 2.3],
+  branch: [3.4, 0.95, 1.3],
+  pallets: [1.2, 0.95, 1],
+  drums: [1.25, 0.9, 0.65],
+  poles: [3.2, 0.5, 0.5],
+  butt: [0.6, 1.1, 0.6],
+  tyres: [0.7, 0.8, 0.7],
 };
 
 const seenFromAbove = ({ size, at }: Pick<Solid, 'size' | 'at'>): Block => rectangle(at[0] - size[0] / 2, at[0] + size[0] / 2, at[2] - size[2] / 2, at[2] + size[2] / 2);

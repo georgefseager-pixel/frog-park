@@ -29,6 +29,8 @@ export const NOISE_METRES = {
   curtains: 2,
   window: 5,
   climb: 6,
+  /** Landing, from upstairs. */
+  dropOut: 15,
   /** A window going, whoever did it, and one of them beating on a door or the glass. */
   smash: 22,
   thump: 12,
@@ -41,6 +43,15 @@ export const NOISE_METRES = {
   runGenerator: 20,
   forceDoorByHand: 25,
   startVan: 30,
+  /** The engine, ticking over, creeping along and flat out. It's let out every so often, and a second of it is worth this much of anything else for bringing more of them. */
+  drive: { idle: 13, crawl: 15, flatOut: 38, every: 0.5, share: 0.05 },
+  /** Getting in or out, and opening the back. */
+  cabDoor: 7,
+  vanDoors: 6,
+  /** Running into one of them, and into anything that doesn't move. */
+  hitWithVan: 24,
+  scrape: 8,
+  crash: 30,
   /** Furniture, by weight: so much to start with, more for every kilogram, and never more or less than this. */
   carry: { from: 4, perKilogram: 0.17, least: 5, most: 14 },
   drop: { from: 3, perKilogram: 0.3, least: 2, most: 18 },
@@ -89,6 +100,8 @@ export const LIFE = {
   mercy: 1,
   /** Broken glass, if you climb through it. */
   glass: 0.07,
+  /** Dropping from a window upstairs. */
+  fall: 0.16,
   /** How likely each is to leave an open wound. */
   wound: 0.75,
   clawWound: 0.35,
@@ -246,6 +259,8 @@ export const WINDOWS = {
   openSeconds: 0.55,
   /** Getting yourself over the sill. */
   climbSeconds: 1.5,
+  /** Out of one upstairs: over the sill, hanging on, and down. */
+  dropSeconds: 2.1,
   /** With a crowbar, from outside. */
   lever: 3.2,
   /** How much daylight still gets through curtains. */
@@ -277,12 +292,76 @@ export const SKY_HOURS = { dawn: 5.2, day: 7.2, evening: 17, dusk: 19.6, night: 
 /** What a street is made of. */
 export const STREETS = {
   houses: 3,
-  /** How far you can go past the last garden at each end, in metres. */
+  /** How far you can go past the last garden, in metres: where the road's shut, and where you drive in. */
   past: 3.5,
+  approach: 30,
+  /** How many houses have somewhere to put a car at the front, where there's room for it. */
+  drives: 0.7,
+  driveWide: 3.1,
   /** How often there's a panel missing from the fence between two back gardens. */
   fenceDown: 0.6,
-  cars: 2,
+  /** Parked cars, and other things in the road. */
+  inRoad: 7,
 } as const;
+
+/** The van, in metres, seconds and radians. */
+export const DRIVING = {
+  /** Flat out, creeping along, and backwards. */
+  top: 8.5,
+  crawl: 1.7,
+  back: 2.6,
+  pulls: 2.9,
+  brakes: 8,
+  /** With your foot off everything, and easing off. */
+  slows: 4.2,
+  eases: 3,
+  /** From going one way to going the other. */
+  changeSeconds: 0.28,
+  /** How far the front wheels go over, how fast, and the speed at which they only go half as far. */
+  lock: 0.66,
+  steers: 2.4,
+  stiffens: 5,
+  /** From its back edge to its back wheels, and from those to the front ones. */
+  axle: 0.78,
+  wheelbase: 2.85,
+  /** Turning the key. */
+  startSeconds: 1.5,
+} as const;
+
+/** The van against them. Above this speed they go down, and it keeps this much of its own. Below it, it stops dead. */
+export const RAMMING = {
+  floors: 2.3,
+  keeps: 0.62,
+  /** They'll beat on it if it's going no faster than this. How many blows a window takes, and how long until the next time one gets a hand in. */
+  beats: 0.7,
+  window: 9,
+  grabs: 2.1,
+} as const;
+
+/** Sitting in it. The driver is on the right. */
+export const CAB = {
+  seat: 0.42,
+  eye: 1.7,
+  /** How far in front of the back of the cab your eyes are. */
+  forward: 0.1,
+  /** How far the steering wheel goes round for how far the front wheels do. */
+  turns: 4.2,
+  /** How far you can look round to either side, and up and down, and how soon you look back at the road. */
+  looksAside: 1.9,
+  looksUp: 0.5,
+  looksDown: 0.75,
+  looksBack: 0.9,
+  /** The view is wider at the wheel than on foot. */
+  fovLandscape: 66,
+  fovPortrait: 92,
+  /** How far short of the gate you turn up, coming home. */
+  lane: 15,
+  inSeconds: 0.75,
+  outSeconds: 0.5,
+} as const;
+
+/** Looking back before you go: how long at the van, and at what's still lying about, and how long getting from one to the other. */
+export const LEAVING = { seconds: 1.1, stays: 3.2, glides: 1.9 } as const;
 
 /** Share of generated homes of each kind. Must add up to 1. */
 export const HOME_SHARES = {

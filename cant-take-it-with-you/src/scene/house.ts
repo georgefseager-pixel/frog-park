@@ -23,7 +23,7 @@ import {
 import { shiny } from '../art/build';
 import { once } from '../art/paint';
 import { wood } from '../art/surfaces';
-import { around, BATH, COUNTER, HEIGHT, houseOf, hungIn, LAVATORY, linesOf, panels, skirtings, stairsIn, STOREY, topOf, wellOf, windowsOf, YARD, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Plan, type RoomPlan } from '../house/plan';
+import { around, BATH, COUNTER, HEIGHT, houseOf, hungIn, LAVATORY, panels, skirtings, stairsIn, STOREY, topOf, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Plan, type RoomPlan } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, mapInMetres, matt, paintwork, type Spot } from './kit';
@@ -553,10 +553,10 @@ export type House = {
   /** In the same order as `windowsOf`. */
   readonly windows: readonly Glass[];
   readonly outside: Group;
-  /** What shows through the back windows, where there's no real garden. */
-  readonly backdrops: Group;
   readonly dome: Mesh;
   readonly van: Van;
+  /** The two halves of the gate at home, each turning about its post. */
+  readonly gates: readonly [Group, Group] | null;
   /** `sun` is how strong the sun is, as a share of noon. */
   update(seconds: number, sun: number): void;
 };
@@ -665,12 +665,10 @@ function build(plan: Plan): House {
     return marks;
   });
   const glass = windows.map((window, i) => glassFor(window, plan.rooms[window.room]!, 3 + i * 6));
-  const { root: yard, backdrops, dome } = buildYard(plan);
+  const { root: yard, dome, gates } = buildYard(plan);
   const van = buildVan();
-  const lines = linesOf(plan);
-  van.root.position.set(lines.van.x, YARD.road, lines.back);
   const outside = new Group();
   outside.add(yard, van.root, dome);
-  root.add(...rooms, ...shells, ...doors, ...glass.map((each) => each.root), outside, backdrops, motes.points);
-  return { plan, root, rooms, ceilings, shells, doors, battered, windows: glass, outside, backdrops, dome, van, update: motes.drift };
+  root.add(...rooms, ...shells, ...doors, ...glass.map((each) => each.root), outside, motes.points);
+  return { plan, root, rooms, ceilings, shells, doors, battered, windows: glass, outside, dome, van, gates, update: motes.drift };
 }

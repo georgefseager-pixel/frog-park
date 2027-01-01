@@ -6,11 +6,11 @@ import { Quaternion, Vector3 } from 'three';
 import { hangingPose, outline, pose, restingPose, type Posed } from '../art/shapes';
 import { CATALOGUE, restsOf, typeOf, type TypeKey } from '../items/catalogue';
 import { drawerOf, type Item, type ItemStore, type Location, type Placed, type Site } from '../items/store';
-import { floorsOf, HOME, houseBlocks, roomAt, solids as houseSolids, STOREY, storeyOf, wellOf, windowsOf, type Plan } from '../house/plan';
-import { outlineOf, outOf, roomFor, type Block, type Ground } from '../player/walk';
+import { COMPOUND, floorsOf, HOME, houseBlocks, onVan, parkedAt, rectangle, roomAt, solids as houseSolids, STOREY, storeyOf, VAN, VAN_OUT, vanBlock, wellOf, windowsOf, YARD, type Plan, type VanPose } from '../house/plan';
+import { floorAt, outlineOf, outOf, roomFor, type Block, type Ground } from '../player/walk';
 import type { Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
-import { BODY, SIEGE, WORK } from '../tuning';
+import { BODY, CAB, DRIVING, SIEGE, WORK } from '../tuning';
 import { Falling, pack, PATCH, patchOf, press, unpack } from './fabric';
 import { Doors, type ByStorey, type SavedDoors } from './doors';
 import { Solids, type Box, type Rapier } from './solids';
@@ -63,6 +63,12 @@ export class World {
   readonly #folded = new Map<string, Posed>();
   /** Where something was before it was let go, in case it never really moved. */
   readonly #before = new Map<string, Placed>();
+  /** Where the van is, and the ground it takes up while it's standing still. */
+  #van: VanPose;
+  #vanOn: Block | null = null;
+  #gateShut: Block | null = null;
+  /** What can't be driven through, whatever else is about. */
+  readonly #forWheels: readonly Block[];
   #grounds: ByStorey<Ground> | null = null;
   #footprints: ByStorey<Block[]> = [[], []];
 
@@ -92,7 +98,12 @@ export class World {
         return location.place === 'world' && location.wall;
       },
     };
+    this.#forWheels = [...houseBlocks(plan, false), ...laneOf(plan)];
+    this.#van = parkedAt(plan);
+    this.parkVan();
+    this.shutGate(true);
     for (const item of this.items()) this.#settleIn(item, item.location);
+    this.#grounds = null;
     // Homes saved when skirting could still hold things up have them hanging in the air.
     for (const id of [...this.solids.ids()]) {
       const { y } = this.solids.box(id).low;
@@ -597,6 +608,107 @@ export class World {
     }
   }
 
+  // The van -----------------------------------------------------------------------------
+
+  get van(): VanPose {
+    return this.#van;
+  }
+
+  get vanParked(): boolean {
+    return this.#vanOn !== null;
+  }
+
+  /** How high the ground is under it, and how it leans: nose up is more than nothing, and so is right side down. */
+  get vanSits(): { readonly y: number; readonly pitch: number; readonly roll: number } {
+    const ground = { ...this.grounds[0], steps: [] };
+    const under = (across: number, along: number) => {
+      const { x, z } = onVan(this.#van, across, along);
+      return floorAt(ground, x, z) || YARD.ground;
+    };
+    const [back, front, half] = [-DRIVING.axle, -DRIVING.axle - DRIVING.wheelbase, VAN.wide / 2 - 0.06];
+    const [bl, br, fl, fr] = [under(-half, back), under(half, back), under(-half, front), under(half, front)];
+    const [rear, fore] = [(bl + br) / 2, (fl + fr) / 2];
+    const pitch = Math.atan2(fore - rear, DRIVING.wheelbase);
+    return { y: rear - Math.sin(pitch) * DRIVING.axle, pitch, roll: Math.atan2((bl + fl - br - fr) / 2, half * 2) };
+  }
+
+  /** Leaves the van somewhere. It's in the way there, like anything else. */
+  parkVan(at: VanPose = this.#van): void {
+    this.#van = at;
+    this.#vanOn = vanBlock(at);
+    this.#grounds = null;
+    const { y } = this.vanSits;
+    const { half, front } = VAN_OUT;
+    const turn = new Quaternion().setFromAxisAngle(UP, at.yaw);
+    this.solids.prop('van', { low: new Vector3(-half, 0.2, front + 0.1), high: new Vector3(half, VAN.floor + VAN.high + VAN.skin, 0) }, new Vector3(at.x, y, at.z), turn, 'van');
+  }
+
+  /** It's on the move, so it isn't in anyone's way until it gets there. */
+  rollVan(at: VanPose): void {
+    if (this.#vanOn) {
+      this.#vanOn = null;
+      this.#grounds = null;
+      this.solids.prop('van', null);
+    }
+    this.#van = at;
+  }
+
+  /** The gate at home. Anywhere else, there isn't one. */
+  shutGate(shut: boolean): void {
+    const { fence } = this.plan;
+    if (!fence || shut === !!this.#gateShut) return;
+    const { gateWide, high, thick } = COMPOUND;
+    const [x0, x1] = [fence.gate - gateWide / 2, fence.gate + gateWide / 2];
+    this.#gateShut = shut ? rectangle(x0, x1, fence.z0 - thick / 2, fence.z0 + thick / 2) : null;
+    this.#grounds = null;
+    this.solids.prop('gate', shut ? { low: new Vector3(x0, YARD.ground, fence.z0 - thick / 2), high: new Vector3(x1, YARD.ground + high, fence.z0 + thick / 2) } : null, new Vector3(), new Quaternion(), 'rail');
+  }
+
+  /** Everything the van can't go through: walls, fences, what's in the road, and any furniture you've left about. */
+  get vanWay(): readonly Block[] {
+    const { footprints } = this;
+    return [...this.#forWheels, ...this.doors.blocks[0], ...footprints[0].filter((block) => block !== this.#vanOn), ...(this.#gateShut ? [this.#gateShut] : [])];
+  }
+
+  /** Small things it's about to go over, lying out of doors. */
+  underVan(at: VanPose = this.#van): string[] {
+    const outline = vanBlock(at);
+    return this.items()
+      .filter(({ id, type, location }) => {
+        const [x, y, z] = location.at;
+        if (Math.abs(x - at.x) > 5 || Math.abs(z - at.z) > 5 || y > 1 || this.isMoving(id)) return false;
+        return (typeOf(type).kind !== 'furniture' || !!typeOf(type).walkOn) && outOf(outline, x, z).away < 0.1;
+      })
+      .map(({ id }) => id);
+  }
+
+  /** Knocks something out from in front of it. */
+  knockAside(id: string, way: Vector3): void {
+    const { at, turn, rest } = this.#placed(id);
+    const from = new Vector3(...at);
+    const quaternion = new Quaternion(...turn);
+    this.remove(id, this.store.get(id).location);
+    this.toss(id, from.setY(from.y + 0.05), quaternion, rest, way, new Vector3(way.z, 0, -way.x).multiplyScalar(1.5));
+  }
+
+  /** Home wasn't always laid out like this. Whatever was left outside before is set down in the yard as it is now. */
+  squareUp(): void {
+    const { fence } = this.plan;
+    if (!fence) return;
+    for (const { id, type, location } of this.items()) {
+      const [x, y, z] = location.at;
+      if (roomAt(this.plan, x, z) >= 0) continue;
+      const { low, high } = this.boxOf(id);
+      const keep = (v: number, a: number, b: number, from: number, to: number) => v + Math.max(from - a, 0) - Math.max(b - to, 0);
+      const at: [number, number, number] = [keep(x, low.x, high.x, fence.x0 + 0.1, fence.x1 - 0.1), y + Math.max(YARD.ground - low.y, 0), keep(z, low.z, high.z, fence.z0 + 0.1, fence.z1 - 0.1)];
+      if (Math.hypot(at[0] - x, at[1] - y, at[2] - z) > 0.02) {
+        const turn = new Quaternion(...location.turn);
+        this.remove(id, location);
+        this.toss(id, new Vector3(at[0], at[1] + 0.02, at[2]), turn, location.rest, STILL);
+      } else if (!typeOf(type).cloth && this.solids.has(id) && !this.#questions.onWall(id) && !this.steadyNow(id)) this.#release(id);
+    }
+  }
+
   // Walking -----------------------------------------------------------------------------
 
   /** What furniture stops you walking, on its own, on each floor. As up to date as `grounds`. */
@@ -630,10 +742,11 @@ export class World {
         else blocks[storey].push(shape);
       }
     }
+    if (this.#vanOn) blocks[0].push(this.#vanOn);
     // The same lists for as long as nothing in them has moved, so that maps drawn from them can be kept.
     if ([0, 1].some((s) => blocks[s]!.length !== this.#footprints[s]!.length || blocks[s]!.some((block, i) => block !== this.#footprints[s]![i]))) this.#footprints = blocks;
     const all = (storey: 0 | 1): Ground => ({
-      blocks: [...this.#houseBlocks[storey], ...this.doors.blocks[storey], ...blocks[storey]],
+      blocks: [...this.#houseBlocks[storey], ...this.doors.blocks[storey], ...blocks[storey], ...(!storey && this.#gateShut ? [this.#gateShut] : [])],
       steps: steps[storey],
       floors: this.#floors[storey],
     });
@@ -665,7 +778,9 @@ export class World {
 
   /** Where you'd come down on one side of a window, or null if there isn't room. Nearest to `like` along the wall, if it's given. */
   landing(window: number, outside: boolean, like: { x: number; z: number } | null = null): { x: number; z: number } | null {
-    const { along, x, z, out, opening, sash, room } = this.windows.plans[window]!;
+    const { along, x, y, z, out, opening, sash, room } = this.windows.plans[window]!;
+    // Out of one upstairs is down to the ground.
+    const level = outside ? 0 : y;
     const broken = this.windows.isBroken(window);
     const [from, to] = broken ? [opening.at - opening.width / 2, opening.at + opening.width / 2] : sash;
     const middle = like ? Math.min(Math.max(along === 'x' ? like.x : like.z, from + 0.25), to - 0.25) : (from + to) / 2;
@@ -673,7 +788,7 @@ export class World {
     for (let off = 0.44; off < 1.5; off += 0.1) {
       for (const aside of [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5, 0.75, -0.75]) {
         const at = along === 'x' ? { x: middle + aside, z: z + way * off } : { x: x + way * off, z: middle + aside };
-        if (roomAt(this.plan, at.x, at.z) !== (outside ? -1 : room) || !this.standsClear(at.x, at.z, BODY.radius + 0.01)) continue;
+        if (roomAt(this.plan, at.x, at.z, level) !== (outside ? -1 : room) || !this.standsClear(at.x, at.z, BODY.radius + 0.01, level)) continue;
         return at;
       }
     }
@@ -714,4 +829,12 @@ export function spreadAt(cloth: Cloth, at: Vector3, turn: Quaternion): Float32Ar
       .toArray(out, i * 3);
   }
   return out;
+}
+
+/** The lane outside the gate at home has hedges down both sides, and there's nowhere to go backwards to. */
+function laneOf({ fence }: Plan): Block[] {
+  if (!fence) return [];
+  const { gate, z0 } = fence;
+  const [near, end, side] = [z0 - 1.6, z0 - CAB.lane - 2.5, 2.5];
+  return [rectangle(gate - side - 8, gate - side, end, near), rectangle(gate + side, gate + side + 8, end, near), rectangle(gate - side, gate + side, end - 4, end)];
 }

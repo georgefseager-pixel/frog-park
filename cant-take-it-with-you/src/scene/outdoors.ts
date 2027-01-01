@@ -405,3 +405,79 @@ export const pane = (curtains: string): Texture =>
       }),
     );
   });
+
+/** Diamonds of wire, with nothing between them. Far off it blurs into a grey veil, as it should. */
+export const chainLink = (): Texture =>
+  once('chain-link', () =>
+    tiled(
+      paint(256, 256, (ctx) => {
+        ctx.clearRect(0, 0, 256, 256);
+        for (const [colour, width, off] of [['rgba(58,58,52,1)', 15, 3], ['rgba(150,150,140,1)', 11, 0], ['rgba(196,196,184,1)', 4, -2]] as const) {
+          ctx.strokeStyle = colour;
+          ctx.lineWidth = width;
+          for (const [x0, y0, x1, y1] of [[-64, 192, 192, -64], [64, 320, 320, 64], [-64, 64, 192, 320], [64, -64, 320, 192], [-64, 448, 448, -64], [-192, -64, 448, 576]] as const) {
+            ctx.beginPath();
+            ctx.moveTo(x0 + off, y0 + off);
+            ctx.lineTo(x1 + off, y1 + off);
+            ctx.stroke();
+          }
+        }
+      }),
+      [0.13, 0.13],
+    ),
+  );
+
+/** Galvanised sheet that has been out in the rain for years. The ridges are real, so they aren't drawn here. */
+export const iron = (): Texture =>
+  once('iron', () => {
+    const rng = makeRng(137);
+    return tiled(
+      paint(1024, 1024, (ctx) => {
+        ctx.fillStyle = '#85857c';
+        ctx.fillRect(0, 0, 1024, 1024);
+        for (let i = 0; i < 60; i++) {
+          ctx.fillStyle = `rgba(${rng() < 0.5 ? '70,72,70' : '168,168,156'},${between(rng, 0.04, 0.1)})`;
+          ctx.beginPath();
+          ctx.ellipse(rng() * 1024, rng() * 1024, between(rng, 30, 160), between(rng, 30, 160), rng() * 3, 0, 7);
+          ctx.fill();
+        }
+        for (let i = 0; i < 46; i++) {
+          const [x, y, wide, tall] = [rng() * 1024, rng() * 1024, between(rng, 6, 46), between(rng, 60, 420)];
+          for (const at of [y, y - 1024]) {
+            const run = ctx.createLinearGradient(0, at, 0, at + tall);
+            const [r, g, b] = [between(rng, 104, 140), between(rng, 58, 76), between(rng, 34, 46)];
+            run.addColorStop(0, `rgba(${r},${g},${b},${between(rng, 0.25, 0.6)})`);
+            run.addColorStop(1, `rgba(${r},${g},${b},0)`);
+            ctx.fillStyle = run;
+            ctx.fillRect(x, at, wide, tall);
+          }
+        }
+        speckle(ctx, rng, 30000, 0.14);
+      }),
+      [1.8, 2.2],
+    );
+  });
+
+/** Loose stones, worn into where the wheels go. */
+export const gravel = (): Texture =>
+  once('gravel', () => {
+    const rng = makeRng(149);
+    return tiled(
+      paint(1024, 1024, (ctx) => {
+        ctx.fillStyle = '#7d7564';
+        ctx.fillRect(0, 0, 1024, 1024);
+        for (let i = 0; i < 9000; i++) {
+          const [x, y, size, tone] = [rng() * 1024, rng() * 1024, between(rng, 3, 10), between(rng, -38, 44)];
+          ctx.fillStyle = 'rgba(40,34,26,0.35)';
+          ctx.beginPath();
+          ctx.ellipse(x + 1.5, y + 2, size, size * 0.75, rng() * 3, 0, 7);
+          ctx.fill();
+          ctx.fillStyle = `rgb(${134 + tone}, ${126 + tone}, ${108 + tone})`;
+          ctx.beginPath();
+          ctx.ellipse(x, y, size, size * 0.72, rng() * 3, 0, 7);
+          ctx.fill();
+        }
+      }),
+      [1.7, 1.7],
+    );
+  });

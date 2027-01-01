@@ -854,7 +854,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
       const sleeps = kind === 'bedroom' || kind === 'spare' || kind === 'box';
       if (cover === 'curtains' && house.chance(owner.since === 'hideout' ? 0.95 : sleeps ? LEFT.drawnToSleep : LEFT.drawnToSit)) glass[i] = 1;
       const shutOut = locked.includes(front!) && backs.every((back) => locked.includes(back));
-      if (climbs && owner.since !== 'hideout' && house.chance(LEFT.window * (shutOut ? 2.5 : 1))) glass[i]! += 2;
+      if (climbs && !y && owner.since !== 'hideout' && house.chance(LEFT.window * (shutOut ? 2.5 : 1))) glass[i]! += 2;
       else if (owner.since === 'looted' && !y && opening.bottom < 1.2 && house.chance(0.12)) glass[i]! += 4;
     });
     things.push(...house.things);

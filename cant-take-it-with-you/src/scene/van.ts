@@ -1,8 +1,9 @@
 /** The van: load space you can see into from behind, and a cab. Built with its back doors at z = 0, facing +z, on a road at y = 0. */
-import { BufferGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, type Material, Mesh, type MeshStandardMaterial, Shape } from 'three';
+import { type BufferGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, type Material, Mesh, type MeshStandardMaterial, Shape } from 'three';
 import { shiny } from '../art/build';
 import { wood } from '../art/surfaces';
 import { VAN } from '../house/plan';
+import { buildCab, type Cab } from './cab';
 import { box, gloss, joined, matt } from './kit';
 
 export type Van = {
@@ -11,6 +12,12 @@ export type Van = {
   readonly roof: Group;
   /** Middle of the load floor. Columns run along x from the cab to the doors, rows along z. */
   readonly bay: Group;
+  /** What you see from the seat. Only there while you're in it, when the outside isn't. */
+  readonly cab: Cab;
+  /** Opens the back doors: 0 is shut, and 1 is folded right back against the sides. */
+  swing(open: number): void;
+  /** Whether you're looking at it, or out of it. */
+  seated(inside: boolean): void;
 };
 
 const WHITE = '#cfcabd';
@@ -59,29 +66,38 @@ export function buildVan(): Van {
   for (const side of [-1, 1]) {
     still.add(
       box([0.07, high + 0.1, 0.06], [side * (out - 0.035), floor + high / 2, -0.02], paint),
-      box([0.1, 0.16, 0.03], [side * (out - 0.045), floor + 0.36, 0.014], lens('#8f2a1e')),
-      box([0.1, 0.09, 0.03], [side * (out - 0.045), floor + 0.49, 0.014], lens('#b8692a')),
-      box([0.1, 0.07, 0.03], [side * (out - 0.045), floor + 0.25, 0.014], lens('#c9c4b6')),
+      // The lights are down in the bumper, clear of the doors.
+      box([0.16, 0.09, 0.02], [side * (out - 0.12), floor - 0.13, 0.142], lens('#8f2a1e')),
+      box([0.1, 0.09, 0.02], [side * (out - 0.265), floor - 0.13, 0.142], lens('#b8692a')),
     );
   }
   still.add(
     box([out * 2 + 0.02, 0.17, 0.2], [0, floor - 0.13, 0.04], black),
     box([out * 2 - 0.3, 0.012, 0.14], [0, floor - 0.04, 0.05], matt('#4a463e')),
-    box([0.52, 0.11, 0.012], [0.45, floor - 0.13, 0.146], gloss('#b89a3a')),
+    box([0.52, 0.11, 0.012], [0.3, floor - 0.13, 0.146], gloss('#b89a3a')),
   );
-  for (let i = 0; i < 7; i++) if (i !== 4) still.add(box([0.034, 0.058, 0.004], [0.25 + i * 0.066, floor - 0.13, 0.153], black));
+  for (let i = 0; i < 7; i++) if (i !== 4) still.add(box([0.034, 0.058, 0.004], [0.1 + i * 0.066, floor - 0.13, 0.153], black));
 
-  // Its doors, folded flat against the sides.
-  for (const side of [-1, 1]) {
-    const x = side * (out + 0.035);
-    still.add(
-      box([0.045, high + 0.02, 0.95], [x, floor + high / 2, -0.52], paint),
-      box([0.012, 0.42, 0.6], [side * (out + 0.06), floor + high - 0.42, -0.52], glass),
-      box([0.012, 0.6, 0.72], [side * (out + 0.06), floor + 0.42, -0.52], lining),
-      box([0.02, 0.05, 0.16], [side * (out + 0.066), floor + 0.86, -0.86], black),
+  // Its doors, each on its own hinges, and made shut: the outside is towards +z.
+  const doors = ([-1, 1] as const).map((side) => {
+    const made = new Group();
+    const wide0 = out + 0.03;
+    const middle = (-side * wide0) / 2;
+    made.add(
+      box([wide0, high + 0.02, 0.045], [middle, floor + high / 2, 0], paint),
+      box([0.62, 0.44, 0.012], [middle, floor + high - 0.42, 0.02], glass),
+      box([0.62, 0.44, 0.012], [middle, floor + high - 0.42, -0.02], glass),
+      box([0.76, 0.6, 0.012], [middle, floor + 0.42, -0.024], lining),
+      box([0.16, 0.05, 0.02], [-side * (wide0 - 0.14), floor + 0.86, -0.032], black),
+      box([0.012, 0.03, 0.02], [-side * (wide0 - 0.08), floor + 0.72, 0.03], black),
     );
-    for (const y of [0.25, 0.8, 1.35]) still.add(box([0.06, 0.09, 0.05], [side * (out + 0.02), floor + y, -0.03], dirty));
-  }
+    if (side > 0) made.add(box([0.05, 0.2, 0.03], [-side * (wide0 - 0.06), floor + 0.72, 0.034], black));
+    for (const y of [0.25, 0.8, 1.35]) made.add(box([0.05, 0.09, 0.06], [-side * 0.012, floor + y, 0.012], dirty));
+    const leaf = new Group();
+    leaf.add(joined(made));
+    leaf.position.set(side * (out + 0.036), 0, 0.036);
+    return leaf;
+  });
 
   // The cab, cut from the side: roof, windscreen, bonnet, nose.
   const profile = new Shape();
@@ -160,11 +176,26 @@ export function buildVan(): Van {
   for (let i = 1; i < 6; i++) roof.add(box([wide * 0.92, 0.02, 0.05], [0, top + skin, (nose * i) / 6], paint));
 
   const lid = joined(roof);
-  root.add(joined(still), lid);
+  const shell = joined(still);
+  root.rotation.order = 'YXZ';
+  root.add(shell, lid, ...doors);
   const bay = new Group();
   bay.position.set(0, floor + 0.001, nose / 2);
   bay.rotation.y = -Math.PI / 2;
   root.add(bay);
-  return { root, roof: lid, bay };
+  const inside = buildCab();
+  inside.root.visible = false;
+  root.add(inside.root);
+  return {
+    root,
+    roof: lid,
+    bay,
+    cab: inside,
+    swing: (open) => doors.forEach((leaf, i) => (leaf.rotation.y = (i ? 1 : -1) * open * Math.PI * 1.5)),
+    seated: (sitting) => {
+      for (const part of [shell, bay, ...doors]) part.visible = !sitting;
+      inside.root.visible = sitting;
+    },
+  };
 }
 

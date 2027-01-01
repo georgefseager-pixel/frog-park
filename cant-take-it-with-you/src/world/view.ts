@@ -29,7 +29,7 @@ import { isSpread, type World } from './world';
 type Thing = { readonly kind: Kind; readonly matrix: Matrix4; readonly ball: Sphere; room: number; house: number };
 
 /** Which rooms can be seen into, with -1 for outside, or null for all of them, and which house's shadows are being drawn. */
-export type Drawn = { readonly seen: ReadonlySet<number> | null; readonly region: number };
+export type Drawn = { readonly seen: ReadonlySet<number> | null; readonly region: number; /** Whether what's behind you out of doors can be seen as well, in a mirror. */ readonly round?: boolean };
 
 /** Everything that shares one shape and one look. */
 type Kind = {
@@ -154,7 +154,7 @@ export class WorldView {
   }
 
   /** Decides what to draw, and how finely, for this frame. */
-  update(camera: PerspectiveCamera, viewHeight: number, { seen, region }: Drawn): void {
+  update(camera: PerspectiveCamera, viewHeight: number, { seen, region, round = false }: Drawn): void {
     const frustum = new Frustum().setFromProjectionMatrix(
       new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
@@ -166,7 +166,7 @@ export class WorldView {
       const rest: string[] = [];
       for (const [id, { ball, room, house }] of kind.things) {
         const shown = seen ? seen.has(room) : house === region;
-        if (!shown || !frustum.intersectsSphere(ball)) {
+        if (!shown || (!frustum.intersectsSphere(ball) && !(round && room < 0))) {
           // Out of sight, it's only there for its shadow.
           if (house === region) rest.push(id);
         } else {

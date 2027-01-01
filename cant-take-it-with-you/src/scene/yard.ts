@@ -1,43 +1,28 @@
 /** Outside: the front garden, the pavement, the road, and the other houses. */
 import {
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CatmullRomCurve3,
   type Color,
   CylinderGeometry,
-  DoubleSide,
-  ExtrudeGeometry,
   Group,
   type Material,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
+  type MeshStandardMaterial,
   type Object3D,
   PlaneGeometry,
-  Shape,
-  SphereGeometry,
-  type Texture,
   TubeGeometry,
   Vector3,
 } from 'three';
-import { shiny } from '../art/build';
-import { wood } from '../art/surfaces';
-import { linesOf, LUMPS, OUTER, SIDES, STOREY, topOf, upright, YARD, type Fence, type HousePlan, type Lump, type Plan, type Side } from '../house/plan';
+import { linesOf, OUTER, SIDES, STOREY, topOf, upright, wallsOf, YARD, type Fence, type HousePlan, type Plan } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
-import { SUN } from './daylight';
+import { buildCompound, type Yard } from './compound';
 import { box, brass, gloss, joined, lit, matt, paintwork, panel, type Spot } from './kit';
-import { brick, facade, grass, leaves, roofTiles, sky, slabs, tarmac } from './outdoors';
-import { garden, MEADOW, meadow } from './textures';
-
-/** One for each texture, so that everything in the same stuff is drawn together. */
-const coverings = new Map<string, MeshStandardMaterial>();
-function textured(map: Texture, roughness = 0.95): MeshStandardMaterial {
-  const key = `${map.uuid}/${roughness}`;
-  const known = coverings.get(key) ?? new MeshStandardMaterial({ map, roughness });
-  coverings.set(key, known);
-  return known;
-}
+import { barrier, drawLump, lampPost, wheelieBin } from './lumps';
+import { brick, facade, roofTiles } from './outdoors';
+import { hedge, shrub, tree, tufts } from './plants';
+import { skyDome, stuffs, textured, type Stuffs } from './stuffs';
 
 /** Hipped roof on a house of this size, with its gutters. `y` is the top of the walls. */
 export function roof(x0: number, x1: number, z0: number, z1: number, y: number, material: Material): Group {
@@ -109,151 +94,6 @@ function neighbour(x: number, front: number, towards: 1 | -1, kind: string, seed
   return group;
 }
 
-/** Overgrown, with a ragged top. */
-function hedge(x0: number, x1: number, z0: number, z1: number, height: number, seed: number, material: Material): Mesh {
-  const [w, d] = [x1 - x0, z1 - z0];
-  const step = 0.13;
-  const geometry = new BoxGeometry(w, height, d, Math.max(2, Math.round(w / step)), Math.round(height / step), Math.max(2, Math.round(d / step)));
-  const p = geometry.getAttribute('position');
-  const uv = geometry.getAttribute('uv');
-  const n = geometry.getAttribute('normal');
-  const lump = (x: number, y: number, z: number) =>
-    Math.sin(x * 3.1 + seed) * Math.sin(z * 2.7 + y * 2 + seed * 2) * 0.045 + Math.sin(x * 11.3 + y * 9 + seed) * Math.sin(z * 10.7 + y * 7) * 0.032;
-  for (let i = 0; i < p.count; i++) {
-    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
-    const up = y / height + 0.5;
-    const swell = lump(x, y, z);
-    p.setXYZ(i, x + Math.sign(x) * (Math.abs(x) > w / 2 - 0.01 ? swell - up * 0.05 : 0), y + (up > 0.99 ? swell * 2.4 : 0), z + Math.sign(z) * (Math.abs(z) > d / 2 - 0.01 ? swell - up * 0.05 : 0));
-    const [nx, ny] = [Math.abs(n.getX(i)), Math.abs(n.getY(i))];
-    uv.setXY(i, nx > 0.5 ? z : x, ny > 0.5 ? z : y);
-  }
-  geometry.computeVertexNormals();
-  const mesh = new Mesh(geometry, material);
-  mesh.position.set((x0 + x1) / 2, YARD.ground + height / 2, (z0 + z1) / 2);
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
-}
-
-/** A bush in a flower bed, roundish. */
-function shrub(x: number, z: number, wide: number, tall: number, seed: number, material: Material): Mesh {
-  const geometry = new SphereGeometry(1, 14, 10);
-  const p = geometry.getAttribute('position');
-  const uv = geometry.getAttribute('uv');
-  for (let i = 0; i < p.count; i++) {
-    const [a, b, c] = [p.getX(i), p.getY(i), p.getZ(i)];
-    const swell = 1 + Math.sin(a * 5 + seed) * Math.sin(b * 4.4 + seed * 2) * 0.14 + Math.sin(c * 9 + seed) * Math.sin(a * 11 + b * 8) * 0.1;
-    p.setXYZ(i, a * wide * swell, Math.max(b * swell, -0.7) * tall * 0.55, c * wide * swell);
-    uv.setXY(i, uv.getX(i) * wide * 6, uv.getY(i) * tall * 2);
-  }
-  geometry.computeVertexNormals();
-  const mesh = new Mesh(geometry, material);
-  mesh.position.set(x, YARD.ground + tall * 0.36, z);
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
-}
-
-/** Long grass, a few weeks past needing a cut. */
-function tufts(rng: Rng, areas: readonly (readonly [x0: number, x1: number, z0: number, z1: number, count: number])[]): Mesh {
-  const position: number[] = [];
-  const normal: number[] = [];
-  const colour: number[] = [];
-  for (const [x0, x1, z0, z1, count] of areas) {
-    for (let i = 0; i < count; i++) {
-      const [x, z] = [between(rng, x0, x1), between(rng, z0, z1)];
-      const tall = between(rng, 0.05, 0.17) * (rng() < 0.1 ? 1.7 : 1);
-      const [turn, lean] = [rng() * Math.PI, between(rng, -0.05, 0.05)];
-      const [cx, cz] = [Math.cos(turn) * 0.007, Math.sin(turn) * 0.007];
-      const y = YARD.ground;
-      position.push(x - cx, y, z - cz, x + cx, y, z + cz, x + lean, y + tall, z + lean * 0.6);
-      const light = between(rng, 0.55, 1.1);
-      for (let k = 0; k < 3; k++) {
-        normal.push(0, 1, 0);
-        const tip = k === 2 ? 1.25 : 0.62;
-        colour.push(0.3 * light * tip, 0.3 * light * tip, 0.125 * light * tip);
-      }
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
-  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3));
-  geometry.setAttribute('color', new BufferAttribute(new Float32Array(colour), 3));
-  const mesh = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 1 }));
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-function wheelieBin(x: number, z: number, turn: number, colour: string, open: boolean): Group {
-  const group = new Group();
-  const plastic = gloss(colour);
-  const body = new BoxGeometry(0.5, 0.88, 0.56);
-  const p = body.getAttribute('position');
-  for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setXYZ(i, p.getX(i) * 0.82, p.getY(i), p.getZ(i) * 0.78 + 0.03);
-  body.computeVertexNormals();
-  const tub = new Mesh(body, plastic);
-  tub.position.y = 0.52;
-  tub.castShadow = tub.receiveShadow = true;
-  group.add(tub, box([0.54, 0.04, 0.6], [0, 0.95, 0], plastic));
-  const lid = new Group();
-  lid.add(box([0.54, 0.035, 0.62], [0, 0.02, -0.31], plastic));
-  lid.position.set(0, 0.97, 0.31);
-  if (open) lid.rotation.x = 1.9;
-  group.add(lid);
-  const rail = new Mesh(new CylinderGeometry(0.014, 0.014, 0.42, 8), plastic);
-  rail.rotation.z = Math.PI / 2;
-  rail.position.set(0, 0.92, 0.36);
-  group.add(rail);
-  for (const side of [-1, 1]) {
-    const wheel = new Mesh(new CylinderGeometry(0.1, 0.1, 0.05, 16), matt('#26241f'));
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(side * 0.22, 0.1, 0.25);
-    group.add(wheel);
-  }
-  group.position.set(x, YARD.ground, z);
-  group.rotation.y = turn;
-  return group;
-}
-
-function lampPost(x: number, z: number, out: number): Group {
-  const group = new Group();
-  const paint = gloss('#6d7168');
-  const pole = new Mesh(new CylinderGeometry(0.05, 0.085, 5.2, 14), paint);
-  pole.position.y = 2.6;
-  pole.castShadow = true;
-  const arm = new Mesh(new TubeGeometry(new CatmullRomCurve3([new Vector3(0, 5.1, 0), new Vector3(0, 5.5, out * 0.2), new Vector3(0, 5.62, out * 0.9)]), 14, 0.035, 8), paint);
-  group.add(pole, arm, box([0.2, 0.1, 0.56], [0, 5.6, out * 1.05], matt('#8f8f84')), box([0.17, 0.55, 0.13], [0, 0.72, -out * 0.03], paint));
-  group.position.set(x, YARD.ground, z);
-  return group;
-}
-
-/** Plastic roadworks barriers, all the way across. Nobody's coming to move them. */
-function barrier(x: number, z0: number, z1: number, kerb: number, facing: number): Group {
-  const group = new Group();
-  const orange = gloss('#b4532f');
-  const pale = gloss('#d8d2c2');
-  const foot = matt('#33302b');
-  const count = Math.round((z1 - z0) / 1.55);
-  const long = (z1 - z0) / count;
-  for (let i = 0; i < count; i++) {
-    const z = z0 + (i + 0.5) * long;
-    const lean = Math.sin(i * 2.3) * 0.05;
-    const one = new Group();
-    one.add(
-      box([0.05, 0.2, long - 0.1], [0, 0.93, 0], orange),
-      box([0.04, 0.13, long - 0.12], [0, 0.7, 0], pale),
-      box([0.05, 0.16, long - 0.1], [0, 0.28, 0], orange),
-      box([0.42, 0.07, 0.16], [0, 0.035, -long / 2 + 0.2], foot),
-      box([0.42, 0.07, 0.16], [0, 0.035, long / 2 - 0.2], foot),
-    );
-    for (let k = 0; k < 6; k++) one.add(box([0.035, 0.36, 0.035], [0, 0.48, -long / 2 + 0.1 + (k * (long - 0.2)) / 5], orange));
-    for (const end of [-1, 1]) one.add(box([0.045, 0.95, 0.05], [0, 0.52, end * (long / 2 - 0.06)], orange));
-    if (i % 2) one.add(box([0.012, 0.13, 0.36], [facing * 0.034, 0.93, 0], gloss('#e4dfd0')));
-    one.position.set(x + lean, z > kerb ? YARD.ground : YARD.road, z);
-    one.rotation.y = lean;
-    group.add(one);
-  }
-  return group;
-}
-
 /** Everything in a place that's painted with daylight on it. */
 export function paintedLight(root: Object3D): (tint: Color) => void {
   const found = new Set<MeshBasicMaterial>();
@@ -269,21 +109,6 @@ export function paintedLight(root: Object3D): (tint: Color) => void {
   };
 }
 
-/** One of each, so that everything in the same stuff is drawn together. */
-function stuffs() {
-  const walls = new Map<string, MeshStandardMaterial>();
-  return {
-    bricks: (kind: string) => walls.get(kind) ?? walls.set(kind, textured(brick(kind))).get(kind)!,
-    paving: textured(slabs()),
-    lawn: textured(grass(), 1),
-    green: textured(leaves(), 0.9),
-    tiles: textured(roofTiles(), 0.9),
-    stone: matt('#9b9482'),
-    ply: wood('pine'),
-    soil: matt('#4c3d2f'),
-  };
-}
-type Stuffs = ReturnType<typeof stuffs>;
 const KINDS = ['buff', 'red', 'grey', 'brown'];
 
 /** Fence panels: upright boards on rails, with a post every couple of metres, and none of it quite straight. */
@@ -305,182 +130,9 @@ function paling({ along, at, from, to }: Fence, rng: Rng, { ply, stone }: Stuffs
   return group;
 }
 
-/** Boards, a felt roof, and a door nobody has shut properly. Nothing in it: the door has been nailed up. */
-function shed({ x, z, seed }: Lump): Group {
-  const group = new Group();
-  const [wide, high, deep] = LUMPS.shed;
-  const stain = gloss(['#5d4c39', '#4a5547', '#6a5340'][seed % 3]!);
-  const dark = gloss('#3b3226');
-  const wall = high - 0.34;
-  for (let i = 0; i < 11; i++) {
-    const y = ((i + 0.5) * wall) / 11;
-    const out = i % 2 ? 0.006 : 0;
-    group.add(box([wide - 0.1 + out, wall / 11 - 0.008, deep - 0.1 + out], [0, y, 0], stain));
-  }
-  // Two gables, and a shallow roof over them.
-  const gable = new Shape();
-  gable.moveTo(-(wide - 0.1) / 2, 0);
-  gable.lineTo((wide - 0.1) / 2, 0);
-  gable.lineTo(0, 0.3);
-  const ends = new Mesh(new ExtrudeGeometry(gable, { depth: deep - 0.12, bevelEnabled: false }), stain);
-  ends.position.set(0, wall - 0.005, -(deep - 0.12) / 2);
-  ends.castShadow = ends.receiveShadow = true;
-  group.add(ends);
-  const felt = matt('#38362f');
-  const slope = Math.hypot(wide / 2 + 0.06, 0.33);
-  for (const side of [-1, 1]) {
-    const half = box([slope, 0.03, deep + 0.1], [0, 0, 0], felt);
-    half.position.set((side * (wide / 2 + 0.03)) / 2, wall + 0.165, 0);
-    half.rotation.z = -side * Math.atan2(0.33, wide / 2 + 0.06);
-    group.add(half);
-  }
-  const front = -(deep / 2 - 0.045);
-  group.add(
-    box([0.72, wall - 0.14, 0.03], [-0.34, (wall - 0.14) / 2 + 0.05, front], dark),
-    box([0.66, wall - 0.2, 0.03], [-0.34, (wall - 0.14) / 2 + 0.05, front - 0.008], stain),
-    box([0.9, 0.11, 0.025], [-0.32, 0.9, front - 0.03], dark),
-    box([0.52, 0.44, 0.02], [0.44, 1.12, front], dark),
-    box([0.44, 0.36, 0.02], [0.44, 1.12, front - 0.006], shiny('#6f766f', 0.3, 0, 0.5)),
-  );
-  group.position.set(x, YARD.ground, z);
-  return group;
-}
-
-/** Somebody's tomatoes, two months on. */
-function greenhouse({ x, z, seed }: Lump, green: Material): Group {
-  const group = new Group();
-  const rng = makeRng(seed + 11);
-  const [wide, high, deep] = LUMPS.greenhouse;
-  const [w, d, eaves] = [wide - 0.06, deep - 0.06, 1.35];
-  const frame = gloss('#aeb1a8');
-  const bar = 0.028;
-  const post = (px: number, pz: number, tall: number) => group.add(box([bar, tall, bar], [px, tall / 2, pz], frame));
-  for (const side of [-1, 1]) {
-    for (let i = 0; i <= 3; i++) post(-w / 2 + (i * w) / 3, (side * d) / 2, eaves);
-    post((side * w) / 2, 0, high - 0.02);
-    for (const y of [0.05, eaves]) {
-      group.add(box([w, bar, bar], [0, y, (side * d) / 2], frame), box([bar, bar, d], [(side * w) / 2, y, 0], frame));
-    }
-    const rafter = Math.hypot(d / 2, high - eaves - 0.02);
-    for (let i = 0; i <= 3; i++) {
-      const one = box([bar, bar, rafter], [-w / 2 + (i * w) / 3, (eaves + high - 0.02) / 2, (side * d) / 4], frame);
-      one.rotation.x = side * Math.atan2(high - eaves - 0.02, d / 2);
-      group.add(one);
-    }
-  }
-  group.add(box([w, bar, bar * 1.4], [0, high - 0.02, 0], frame));
-  const glass = shiny('#a9b6ad', 0.12, 0, 0.8);
-  Object.assign(glass, { transparent: true, opacity: 0.2, side: DoubleSide, depthWrite: false });
-  const sheet = (gw: number, gh: number, at: Spot, turn: number) => {
-    if (rng() < 0.2) return;
-    const mesh = new Mesh(new PlaneGeometry(gw, gh), glass);
-    mesh.position.set(...at);
-    mesh.rotation.y = turn;
-    group.add(mesh);
-  };
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 3; i++) sheet(w / 3 - bar, eaves - 0.1, [-w / 2 + ((i + 0.5) * w) / 3, eaves / 2 + 0.03, (side * d) / 2], 0);
-    for (const half of [-1, 1]) sheet(d / 2 - bar, eaves - 0.1, [(side * w) / 2, eaves / 2 + 0.03, (half * d) / 4], Math.PI / 2);
-  }
-  const bench = wood('pine');
-  group.add(box([w - 0.16, 0.03, 0.42], [0, 0.72, d / 2 - 0.26], bench));
-  for (const px of [-w / 2 + 0.14, w / 2 - 0.14]) group.add(box([0.05, 0.7, 0.4], [px, 0.35, d / 2 - 0.26], bench));
-  const clay = matt('#94634a');
-  for (let i = 0; i < 5; i++) {
-    const pot = new Mesh(new CylinderGeometry(0.065, 0.045, 0.11, 10), clay);
-    pot.position.set(-w / 2 + 0.24 + i * 0.32, 0.79, d / 2 - 0.27 + between(rng, -0.06, 0.06));
-    pot.castShadow = true;
-    group.add(pot);
-  }
-  group.position.set(x, YARD.ground, z);
-  for (let i = 0; i < 3; i++) {
-    const plant = shrub(-w / 2 + 0.35 + i * 0.55, -0.1, between(rng, 0.14, 0.24), between(rng, 0.5, 1.1), rng() * 9, green);
-    plant.position.y -= YARD.ground;
-    group.add(plant);
-  }
-  return group;
-}
-
-/** A hatchback, parked, and never coming unparked. Two of its tyres have gone down. */
-function car({ x, z, seed }: Lump): Group {
-  const group = new Group();
-  const [long, high, wide] = LUMPS.car;
-  const paint = shiny(['#5d2b27', '#4d5d68', '#8b8a82', '#3c4a3f', '#a08a5c'][seed % 5]!, 0.42, 0.25, 0.5);
-  const black = matt('#1f1e1c');
-  const glass = shiny('#22282a', 0.12, 0.2, 0.9);
-  const half = long / 2;
-  const solid = (points: readonly (readonly [number, number])[], across: number, material: Material, round: number) => {
-    const outline = new Shape();
-    points.forEach(([px, py], i) => (i ? outline.lineTo(px, py) : outline.moveTo(px, py)));
-    const geometry = new ExtrudeGeometry(outline, { depth: across - round * 2, bevelEnabled: true, bevelSize: round, bevelThickness: round, bevelSegments: 3 });
-    geometry.translate(0, 0, -(across - round * 2) / 2);
-    const mesh = new Mesh(geometry, material);
-    mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
-  };
-  const r = 0.05;
-  const arch = (middle: number): [number, number][] => Array.from({ length: 9 }, (_, i) => [middle + 0.34 * Math.cos((i / 8) * Math.PI), 0.26 + 0.34 * Math.sin((i / 8) * Math.PI)]);
-  solid([[half - r, 0.24], [half - r, 0.5], [half - 0.2, 0.7], [half - 1.05, 0.8], [-half + 0.2, 0.84], [-half + r, 0.62], [-half + r, 0.26], ...arch(-half + 0.78).reverse(), ...arch(half - 0.82).reverse()], wide, paint, r);
-  // The top half: pillars and roof in paint, with the glass standing just proud between them.
-  const top = high - 0.05;
-  solid([[half - 1.1, 0.8], [half - 1.75, top - 0.04], [half - 1.95, top], [-half + 0.75, top - 0.02], [-half + 0.3, 0.85]], wide - 0.22, paint, r);
-  solid([[half - 1.3, 0.86], [half - 1.84, top - 0.12], [-half + 0.95, top - 0.12], [-half + 0.55, 0.88]], wide - 0.11, glass, 0.01);
-  const screen = (a: readonly [number, number], b: readonly [number, number]) => {
-    const one = box([Math.hypot(b[0] - a[0], b[1] - a[1]) - 0.14, 0.012, wide - 0.42], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], glass);
-    one.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    group.add(one);
-  };
-  screen([half - 1.05, 0.82], [half - 1.7, top]);
-  screen([-half + 0.24, 0.87], [-half + 0.7, top]);
-  for (const side of [-1, 1]) group.add(box([0.06, 0.52, 0.012], [-0.1, 1.06, side * ((wide - 0.11) / 2 + 0.002)], paint));
-  for (const [cx, down] of [[-half + 0.78, 0], [half - 0.82, 0.05]] as const) {
-    for (const side of [-1, 1]) {
-      const wheel = new Mesh(new CylinderGeometry(0.29, 0.29, 0.19, 20), black);
-      wheel.rotation.x = Math.PI / 2;
-      wheel.position.set(cx, 0.29 - down * (side < 0 ? 1 : 0), side * (wide / 2 - 0.12));
-      const cap = new Mesh(new CylinderGeometry(0.17, 0.17, 0.2, 14), gloss('#8d8b84'));
-      cap.rotation.x = Math.PI / 2;
-      cap.position.copy(wheel.position);
-      wheel.castShadow = true;
-      group.add(wheel, cap);
-    }
-  }
-  for (const end of [-1, 1]) {
-    group.add(box([0.1, 0.15, wide - 0.06], [end * (half - 0.02), 0.34, 0], black), box([0.02, 0.1, 0.5], [end * (half + 0.032), 0.36, 0], gloss(end > 0 ? '#d4cfc2' : '#b89a3a')));
-    for (const side of [-1, 1]) group.add(box([0.05, 0.13, 0.3], [end * (half - 0.055), 0.58, side * (wide / 2 - 0.24)], gloss(end > 0 ? '#d9d6cb' : '#8f2a1e')));
-  }
-  group.position.set(x, YARD.road, z);
-  if (seed % 2) group.rotation.y = Math.PI;
-  return group;
-}
-
-/** Two bins side by side, as they were the last time anyone thought they'd be emptied. */
-function bins({ x, z, seed }: Lump): Group {
-  const group = new Group();
-  const colours = ['#3f4f42', '#4a4f56', '#5b4a3c'];
-  group.add(wheelieBin(x - 0.33, z, 0.07, colours[seed % 3]!, seed % 2 === 0), wheelieBin(x + 0.33, z + 0.02, -0.09, colours[(seed + 1) % 3]!, seed % 3 === 0));
-  return group;
-}
-
-/** Over the top of a fence: a trunk, and a lot of leaves that want cutting back. */
-function tree(x: number, z: number, tall: number, seed: number, green: Material): Group {
-  const group = new Group();
-  const rng = makeRng(seed);
-  const trunk = new Mesh(new CylinderGeometry(0.07, 0.15, tall * 0.7, 9), matt('#5a4a3a'));
-  trunk.position.set(x, YARD.ground + tall * 0.35, z);
-  trunk.castShadow = true;
-  group.add(trunk);
-  for (let i = 0; i < 6; i++) {
-    const size = between(rng, 0.7, 1.2) * tall * 0.24;
-    const blob = shrub(x + between(rng, -0.24, 0.24) * tall, z + between(rng, -0.24, 0.24) * tall, size, size * 1.7, rng() * 9, green);
-    blob.position.y = YARD.ground + tall * between(rng, 0.58, 0.92);
-    group.add(blob);
-  }
-  return group;
-}
-
 /** A garden at the front: lawn, path, low wall with a gate standing open, a bed under the windows gone to seed. */
-function frontGarden(root: Group, plan: Plan, { outer, gate, plot, brick: kind, storeys }: HousePlan, rng: Rng, use: Stuffs): void {
+function frontGarden(root: Group, plan: Plan, house: HousePlan, rng: Rng, use: Stuffs): void {
+  const { outer, gate, plot, brick: kind, storeys, drive } = house;
   const eaves = topOf({ storeys });
   const { wall, pavement } = linesOf(plan);
   const { ground } = YARD;
@@ -489,26 +141,41 @@ function frontGarden(root: Group, plan: Plan, { outer, gate, plot, brick: kind, 
   const front = outer.z0;
   const flat = (a: number, b: number, z0: number, z1: number, y: number, material: Material) => root.add(panel(b - a, z1 - z0, [(a + b) / 2, y, (z0 + z1) / 2], 'up', material));
   const path = 0.6;
-  flat(plot.x0, gate - path, wall, front, ground, lawn);
-  flat(gate + path, plot.x1, wall, front, ground, lawn);
+  // Grass, but for the path and wherever the car went.
+  const strips = [[gate - path, gate + path] as const, ...(drive ? [drive] : [])].sort((a, b) => a[0] - b[0]);
+  const edges = [plot.x0, ...strips.flat(), plot.x1];
+  const lawns = Array.from({ length: strips.length + 1 }, (_, i) => [edges[i * 2]!, edges[i * 2 + 1]!] as const).filter(([a, b]) => b - a > 0.02);
+  for (const [a, b] of lawns) flat(a, b, wall, front, ground, lawn);
   flat(gate - path, gate + path, pavement, front, ground, paving);
   for (const side of [-1, 1]) root.add(box([0.05, 0.07, front - wall], [gate + side * (path + 0.025), ground, (front + wall) / 2], stone));
+  if (drive) {
+    const [a, b] = drive;
+    flat(a, b, pavement, front, ground + 0.003, use.tarmac);
+    for (const x of [a + 0.03, b - 0.03]) root.add(box([0.06, 0.08, front - wall], [x, ground, (front + wall) / 2], stone));
+  }
 
   const { thick, height } = YARD.wall;
   const post = YARD.gateWide / 2;
   const wallZ = wall - thick / 2;
-  lowWall(root, plot.x0, gate - post - 0.2, wallZ, bricks, stone);
-  lowWall(root, gate + post + 0.2, plot.x1, wallZ, bricks, stone);
-  for (const side of [-1, 1]) {
-    const x = gate + side * (post + 0.13);
-    root.add(box([0.32, height + 0.2, 0.32], [x, ground + height / 2 + 0.1, wallZ], bricks), box([0.4, 0.07, 0.4], [x, ground + height + 0.23, wallZ], stone));
+  for (const [a, b] of wallsOf(house)) {
+    const [c, d] = [a > plot.x0 + 0.01 ? a : null, b < plot.x1 - 0.01 ? b : null];
+    lowWall(root, c === null ? a : a + 0.2, d === null ? b : b - 0.2, wallZ, bricks, stone);
+    for (const x of [...(c === null ? [] : [c + 0.13]), ...(d === null ? [] : [d - 0.13])]) {
+      root.add(box([0.32, height + 0.2, 0.32], [x, ground + height / 2 + 0.1, wallZ], bricks), box([0.4, 0.07, 0.4], [x, ground + height + 0.23, wallZ], stone));
+    }
   }
-  // The gate itself, wide open against the wall.
-  const gateX = gate + post + 0.04;
-  for (let i = 0; i < 8; i++) root.add(box([0.075, 0.74 + Math.sin((i / 7) * Math.PI) * 0.1, 0.018], [gateX + 0.12 + i * 0.12, ground + 0.45, wall + 0.075], ply));
-  for (const y of [0.22, 0.66]) root.add(box([1, 0.07, 0.03], [gateX + 0.52, ground + y, wall + 0.05], ply));
+  // The gate itself, wide open against the wall, on whichever side there's wall to open it against.
+  const swing = drive && drive[0] > gate ? -1 : 1;
+  const gateX = gate + swing * (post + 0.04);
+  for (let i = 0; i < 8; i++) root.add(box([0.075, 0.74 + Math.sin((i / 7) * Math.PI) * 0.1, 0.018], [gateX + swing * (0.12 + i * 0.12), ground + 0.45, wall + 0.075], ply));
+  for (const y of [0.22, 0.66]) root.add(box([1, 0.07, 0.03], [gateX + swing * 0.52, ground + y, wall + 0.05], ply));
 
+  const beds: (readonly [number, number])[] = [];
   for (const [a, b] of [[outer.x0 + 0.3, gate - 1.1], [gate + 1.1, outer.x1 - 0.3]] as const) {
+    if (!drive || drive[1] < a || drive[0] > b) beds.push([a, b]);
+    else beds.push([a, drive[0] - 0.1], [drive[1] + 0.1, b]);
+  }
+  for (const [a, b] of beds) {
     if (b - a < 0.8) continue;
     root.add(box([b - a, 0.05, 0.42], [(a + b) / 2, ground + 0.01, front - 0.25], soil));
     for (let x = a + 0.25; x < b - 0.2; x += between(rng, 0.42, 0.8)) root.add(shrub(x, front - 0.27, between(rng, 0.13, 0.22), between(rng, 0.2, 0.5), rng() * 9, green));
@@ -516,8 +183,7 @@ function frontGarden(root: Group, plan: Plan, { outer, gate, plot, brick: kind, 
   root.add(box([0.07, eaves + 0.1, 0.07], [outer.x1 - 0.12, eaves / 2 - 0.05, front - 0.045], gloss('#4a4742')));
   root.add(
     tufts(rng, [
-      [plot.x0, gate - path - 0.05, wall, front - 0.5, Math.round(900 * Math.min(1.2, (gate - plot.x0) / 8))],
-      [gate + path + 0.05, plot.x1, wall, front - 0.5, Math.round(900 * Math.min(1, (plot.x1 - gate) / 5))],
+      ...lawns.map(([a, b]) => [a + 0.03, b - 0.03, wall, front - 0.5, Math.round(150 * Math.max(b - a - 0.06, 0))] as const),
       [gate - path - 0.04, gate - path + 0.03, wall, front - 0.4, 130],
       [gate + path - 0.03, gate + path + 0.04, wall, front - 0.4, 130],
       [plot.x0, gate - post - 0.3, pavement - 0.05, pavement + 0.02, 120],
@@ -537,7 +203,7 @@ function backGarden(root: Group, plan: Plan, { outer, plot }: HousePlan, rng: Rn
   flat(plot.x0, plot.x1, outer.z1, outer.z1 + slab, ground, paving);
   flat(plot.x0, plot.x1, outer.z1 + slab, end, ground, lawn);
   // Beds along the fences, with things in them that have done well out of it.
-  const busy = plan.lumps.filter(({ kind, x, z }) => kind !== 'car' && x > plot.x0 && x < plot.x1 && z > outer.z1);
+  const busy = plan.lumps.filter(({ x, z }) => x > plot.x0 && x < plot.x1 && z > outer.z1);
   for (const [x, side] of [[plot.x0, 1], [plot.x1, -1]] as const) {
     const until = busy.some((lump) => Math.abs(lump.x - x) < 2.4) ? end - 2 : end - 0.1;
     const from = outer.z1 + slab + 0.2;
@@ -574,11 +240,11 @@ function lowWall(root: Group, a: number, b: number, z: number, material: Materia
 }
 
 /** Everything out of doors but the houses themselves. */
-export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Mesh } {
-  const home = plan.name === 'home';
-  const { houses, van: g } = plan;
+export function buildYard(plan: Plan): Yard {
+  if (plan.fence) return buildCompound(plan, plan.fence);
+  const { houses, exit = 0 } = plan;
   const [first, last] = [houses[0]!, houses.at(-1)!];
-  const rng = makeRng(home ? 301 : 307 + Math.abs(Math.round(first.gate * 1000 + last.gate * 100)));
+  const rng = makeRng(307 + Math.abs(Math.round(first.gate * 1000 + last.gate * 100)));
   const root = new Group();
   const use = stuffs();
   const { paving, lawn, green, tiles, stone } = use;
@@ -586,14 +252,14 @@ export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Me
   const { ground } = YARD;
   const low = YARD.road;
   const [x0, x1] = [first.plot.x0, last.plot.x1];
-  const [w0, w1] = home ? [g - 46, g + 46] : [left - 32, right + 32];
+  const [w0, w1] = [left - 32, right + 32];
   const middle = (w0 + w1) / 2;
   const front = Math.min(...houses.map(({ outer }) => outer.z0));
   const flat = (a: number, b: number, z0: number, z1: number, y: number, material: Material) => root.add(panel(b - a, z1 - z0, [(a + b) / 2, y, (z0 + z1) / 2], 'up', material));
 
   for (const house of houses) {
     frontGarden(root, plan, house, rng, use);
-    if (!home) backGarden(root, plan, house, rng, use);
+    backGarden(root, plan, house, rng, use);
   }
   for (const { kind, along, x, z, into } of plan.doors) {
     if (kind !== 'front' && kind !== 'back') continue;
@@ -603,10 +269,19 @@ export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Me
     if (kind === 'front') root.add(box([0.62, 0.012, 0.32], [sx, -0.024, sz], matt('#4d3f30')));
   }
 
-  // Road, kerbs and pavements, both ways into the fog.
+  // Road, kerbs and pavements, both ways into the fog. The kerb goes down where a car would cross it.
   flat(w0, w1, kerb, pavement, ground, paving);
-  root.add(box([w1 - w0, 0.2, YARD.kerb], [middle, ground - 0.1 + 0.004, (kerb + road) / 2], stone));
-  flat(w0, w1, far, road, low, textured(tarmac(), 0.92));
+  let from = w0;
+  for (const drive of houses.flatMap((house) => (house.drive ? [house.drive] : []))) {
+    const [a, b] = drive;
+    root.add(box([a - from, 0.2, YARD.kerb], [(from + a) / 2, ground - 0.1 + 0.004, (kerb + road) / 2], stone));
+    const slope = box([b - a, 0.2, YARD.kerb + 0.03], [(a + b) / 2, ground - 0.147, (kerb + road) / 2 - 0.012], stone);
+    slope.rotation.x = -0.4;
+    root.add(slope);
+    from = b;
+  }
+  root.add(box([w1 - from, 0.2, YARD.kerb], [(from + w1) / 2, ground - 0.1 + 0.004, (kerb + road) / 2], stone));
+  flat(w0, w1, far, road, low, use.tarmac);
   root.add(box([w1 - w0, 0.2, YARD.kerb], [middle, ground - 0.1 + 0.004, far - YARD.kerb / 2], stone));
   flat(w0, w1, far - 2, far, ground, paving);
   flat(w0, w1, far - 30, far - 2, ground, lawn);
@@ -618,111 +293,68 @@ export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Me
     if (kind === 'panels') root.add(paling(fence, rng, use));
     else root.add(hedge(at - YARD.hedge.thick / 2, at + YARD.hedge.thick / 2, from, to, YARD.hedge.high + (i % 3) * 0.04, i * 3 + 1, green));
   });
-  for (const lump of plan.lumps) root.add({ shed, bins, car, greenhouse: (each: Lump) => greenhouse(each, green) }[lump.kind](lump));
+  for (const lump of plan.lumps) root.add(drawLump(lump, green));
   // Posts for the gates to hang on and shut against.
   for (const { kind, x, z, width, height } of plan.doors) {
     if (kind === 'gate') for (const side of [-1, 1]) root.add(box([0.09, height + 0.14, 0.09], [x + side * (width / 2 + 0.05), ground + (height + 0.14) / 2, z], use.ply));
   }
-  root.add(tufts(rng, [[g - 8, g + 8, kerb - 0.02, kerb + 0.05, 90]]));
+  root.add(tufts(rng, [[x0, x1, kerb - 0.02, kerb + 0.05, 260]]));
 
-  // Next door, over the road, and on down.
+  // Next door, over the road, and on down. The way in is a lane, with a hedge along it.
   const wallZ = wall - YARD.wall.thick / 2;
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      const edge = side < 0 ? first.outer.x0 : last.outer.x1;
-      const x = edge + side * ((home ? 7.4 : 8.2) + i * 13);
-      root.add(neighbour(x, front + 0.1, -1, KINDS[(i + (side > 0 ? 1 : 0)) % 4]!, 2 + i * 2 + (side > 0 ? 1 : 0), tiles));
-    }
     const [a, b] = side < 0 ? [w0, x0] : [x1, w1];
     flat(a, b, wall, front + 0.1, ground, lawn);
+    if (side === exit) {
+      const [c, d] = side < 0 ? [w0, x0 - 0.75] : [x1 + 0.75, w1];
+      const pieces = Math.round((d - c) / 9);
+      for (let i = 0; i < pieces; i++) root.add(hedge(c + ((d - c) * i) / pieces, c + ((d - c) * (i + 1)) / pieces + 0.04, pavement + 0.02, pavement + 0.95, 2.05 + between(rng, -0.1, 0.22), i * 5 + 2, green));
+      for (let x = c + 3; x < d - 1; x += between(rng, 5, 9)) root.add(tree(x, pavement + between(rng, 2.4, 6), between(rng, 3.6, 5.8), Math.round(x * 10) + 400, green));
+      root.add(tufts(rng, [[side < 0 ? left - 6 : x1, side < 0 ? x0 : right + 6, pavement - 0.16, pavement + 0.02, 700]]));
+      continue;
+    }
+    for (let i = 0; i < 3; i++) {
+      const edge = side < 0 ? first.outer.x0 : last.outer.x1;
+      root.add(neighbour(edge + side * (8.2 + i * 13), front + 0.1, -1, KINDS[(i + (side > 0 ? 1 : 0)) % 4]!, 2 + i * 2 + (side > 0 ? 1 : 0), tiles));
+    }
     lowWall(root, side < 0 ? w0 : x1 + 0.4, side < 0 ? x0 - 0.4 : w1, wallZ, use.bricks(side < 0 ? 'buff' : 'red'), stone);
   }
-  const across = Math.ceil((w1 - w0) / 26);
-  for (let i = -across; i <= across; i++) {
-    const x = (home ? g : middle) + i * 13;
-    root.add(neighbour(x + 3, far - 8, 1, KINDS[(((i + 5) % 4) + 4) % 4]!, 20 + i, tiles));
-    root.add(hedge(x - 3.4, x - 2.9 + (i % 2 ? 2 : 4), far - 2.9, far - 2.3, 1.3 + Math.abs(i % 2) * 0.2, i, green));
+  for (let x = w0 + 6, i = 0; x < w1; x += 13, i++) {
+    root.add(neighbour(x + 3, far - 8, 1, KINDS[(i + 1) % 4]!, 20 + i, tiles));
+    root.add(hedge(x - 3.4, x - 2.9 + (i % 2 ? 2 : 4), far - 2.9, far - 2.3, 1.3 + (i % 2) * 0.2, i, green));
   }
   lowWall(root, w0, w1, far - 2.1, use.bricks('grey'), stone, 0.7);
 
-  // Bins that nobody came for, a lamp post, and the end of the road.
-  root.add(
-    lampPost(g + 3.4, kerb + 0.35, -1),
-    lampPost(g - 17, kerb + 0.35, -1),
-    lampPost(g - 6, far - 0.4, 1),
-    wheelieBin(g + 4, far - 0.5, 3.0, '#3f4f42', false),
-    wheelieBin(g - 5, far - 0.5, 3.3, '#5b4a3c', true),
-    barrier(left, far, kerb, kerb, 1),
-    barrier(right, far, kerb, kerb, -1),
-  );
-  if (home) {
-    root.add(
-      wheelieBin(g - 2.6, pavement - 0.45, 0.12, '#3f4f42', false),
-      wheelieBin(g - 3.22, pavement - 0.4, -0.2, '#4a4f56', true),
-      wheelieBin(g + 6.4, pavement - 0.4, 0.3, '#3f4f42', false),
-    );
+  // Streets from before it could be driven have their lamp posts where they always were.
+  if (!plan.start) {
+    const { van: g } = plan;
+    root.add(lampPost(g + 3.4, kerb + 0.35, -1), lampPost(g - 17, kerb + 0.35, -1), lampPost(g - 6, far - 0.4, 1), wheelieBin(g + 4, far - 0.5, 3.0, '#3f4f42', false), wheelieBin(g - 5, far - 0.5, 3.3, '#5b4a3c', true));
   }
+  // Shut at one end, or both if it has been like that a while.
+  if (exit !== -1) root.add(barrier(left, far, pavement, kerb, 1));
+  if (exit !== 1) root.add(barrier(right, far, pavement, kerb, -1));
   const poles = matt('#6b5a48');
-  for (const x of [g - 14, g + 12]) root.add(box([0.2, 7, 0.2], [x, 3.4, far - 1.6], poles), box([1.3, 0.1, 0.1], [x, 6.5, far - 1.6], poles));
   const wire = lit(new MeshBasicMaterial({ color: '#8b867a' }));
-  for (const off of [-0.55, 0.55]) {
-    const sag = new CatmullRomCurve3([new Vector3(g - 14, 6.55, far - 1.6 + off * 0.1), new Vector3(g - 1, 5.7, far - 1.6 + off * 0.1), new Vector3(g + 12, 6.55, far - 1.6 + off * 0.1)]);
-    root.add(new Mesh(new TubeGeometry(sag, 24, 0.012, 4), wire));
+  for (let x = x0 - 20; x < x1 + 10; x += 26) {
+    for (const at of [x, x + 26]) root.add(box([0.2, 7, 0.2], [at, 3.4, far - 1.6], poles), box([1.3, 0.1, 0.1], [at, 6.5, far - 1.6], poles));
+    for (const off of [-0.55, 0.55]) {
+      const sag = new CatmullRomCurve3([new Vector3(x, 6.55, far - 1.6 + off * 0.1), new Vector3(x + 13, 5.7, far - 1.6 + off * 0.1), new Vector3(x + 26, 6.55, far - 1.6 + off * 0.1)]);
+      root.add(new Mesh(new TubeGeometry(sag, 24, 0.012, 4), wire));
+    }
   }
-  if (!home) {
-    // Over the back fences: grass, trees, and the next street's roofs.
-    const end = Math.max(...houses.map(({ plot }) => plot.z1));
-    for (const { plot } of houses) if (end - plot.z1 > 0.02) flat(plot.x0, plot.x1, plot.z1, end, ground, lawn);
-    flat(w0, w1, end, end + 26, ground, lawn);
-    flat(w0, x0, front + 0.1, end, ground, lawn);
-    flat(x1, w1, front + 0.1, end, ground, lawn);
-    for (let x = w0 + 6, i = 0; x < w1; x += 13, i++) root.add(neighbour(x + between(rng, -1, 1), end + 9.5, -1, KINDS[(i * 3 + 1) % 4]!, 40 + i, tiles));
-    for (let x = x0 - 8; x < x1 + 8; x += between(rng, 4, 8)) root.add(tree(x, end + between(rng, 2.2, 6.5), between(rng, 3.4, 5.6), Math.round(x * 10) + 900, green));
-  }
-
-  // What the back windows at home look out on. Only there from indoors.
-  const backdrops = new Group();
-  if (home) paintBackdrops(backdrops, plan, first.outer);
+  // Over the back fences: grass, trees, and the next street's roofs.
+  const end = Math.max(...houses.map(({ plot }) => plot.z1));
+  for (const { plot } of houses) if (end - plot.z1 > 0.02) flat(plot.x0, plot.x1, plot.z1, end, ground, lawn);
+  flat(w0, w1, end, end + 26, ground, lawn);
+  flat(w0, x0, front + 0.1, end, ground, lawn);
+  flat(x1, w1, front + 0.1, end, ground, lawn);
+  for (let x = w0 + 6, i = 0; x < w1; x += 13, i++) root.add(neighbour(x + between(rng, -1, 1), end + 9.5, -1, KINDS[(i * 3 + 1) % 4]!, 40 + i, tiles));
+  for (let x = x0 - 8; x < x1 + 8; x += between(rng, 4, 8)) root.add(tree(x, end + between(rng, 2.2, 6.5), between(rng, 3.4, 5.6), Math.round(x * 10) + 900, green));
 
   const still = joined(root);
   root.clear();
   root.add(still);
-  const dome = new Mesh(new SphereGeometry(58, 40, 20), lit(new MeshBasicMaterial({ map: sky(), toneMapped: false, fog: false, depthWrite: false })));
-  dome.geometry.scale(-1, 1, 1);
-  dome.renderOrder = -1;
-  // The middle of the picture is where the sun is: over the road, where its light comes from.
-  dome.rotation.y = Math.atan2(SUN.x, SUN.z) - Math.PI / 2;
-  return { root, backdrops, dome };
-}
-
-/** Painted countryside, one picture for each side of the house, however many windows look out on it. */
-function paintBackdrops(backdrops: Group, plan: Plan, outer: HousePlan['outer']): void {
-  const view = lit(new MeshBasicMaterial({ map: garden(), toneMapped: false, fog: false }));
-  const turf = lit(new MeshBasicMaterial({ map: meadow(), toneMapped: false, fog: false }));
-  const beyond = (ax: number, bx: number, az: number, bz: number) => {
-    const mesh = new Mesh(new PlaneGeometry(bx - ax, bz - az), turf);
-    const uv = mesh.geometry.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (bx - ax)) / MEADOW, (uv.getY(i) * (bz - az)) / MEADOW);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set((ax + bx) / 2, YARD.ground, (az + bz) / 2);
-    backdrops.add(mesh);
-  };
-  const looksOut = (side: Side) => plan.rooms.some(({ openings }) => openings[side]?.some(({ kind }) => kind === 'window'));
-  const middle = { x: (outer.x0 + outer.x1) / 2, z: (outer.z0 + outer.z1) / 2 };
-  if (looksOut('back')) {
-    const picture = new Mesh(new PlaneGeometry(56, 20), view);
-    picture.rotation.y = Math.PI;
-    picture.position.set(middle.x, 4.2, outer.z1 + 19);
-    backdrops.add(picture);
-    beyond(middle.x - 28, middle.x + 28, outer.z1, outer.z1 + 19);
-  }
-  if (looksOut('right')) {
-    const picture = new Mesh(new PlaneGeometry(56, 20), view);
-    picture.rotation.y = -Math.PI / 2;
-    picture.position.set(outer.x1 + 19, 4.2, middle.z + 3);
-    backdrops.add(picture);
-    beyond(outer.x1, outer.x1 + 19, outer.z0 - 24, outer.z1);
-  }
+  return { root, dome: skyDome(), gates: null };
 }
 
 /** The outside of one house: brick on all four sides, with holes where the windows and doors are, sills, and a roof. */

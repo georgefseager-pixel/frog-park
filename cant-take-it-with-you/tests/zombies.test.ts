@@ -47,7 +47,7 @@ describe('hearing', () => {
   it('reaches exactly as far as the noise carries', () => {
     const { world } = street(RAPIER);
     const z = pavement(world);
-    for (const metres of Object.values(NOISE_METRES).flatMap((v): number[] => (typeof v === 'number' ? [v] : [v.least, v.most]))) {
+    for (const metres of Object.values(NOISE_METRES).flatMap((v): number[] => (typeof v === 'number' ? [v] : 'least' in v ? [v.least, v.most] : [v.idle, v.crawl, v.flatOut]))) {
       const { horde: h } = horde(world);
       const near = put(h, X + metres - 0.1, z);
       const far = put(h, X + metres + 0.1, z);

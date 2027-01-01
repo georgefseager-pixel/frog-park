@@ -11,6 +11,8 @@ export type Body = {
   readonly hours: number;
 };
 
+export type Harm = 'bite' | 'claw' | 'glass' | 'fall';
+
 /** What something does for you when it's used up. */
 export type Use = {
   readonly verb: 'Eat' | 'Drink' | 'Bandage';
@@ -119,14 +121,14 @@ export class Life {
     this.health = within(this.health + LIFE.bandageHeals);
   }
 
-  /** You've been bitten, clawed or cut. `luck` is from 0 to 1. */
-  hurt(how: 'bite' | 'claw' | 'glass', luck: number): void {
+  /** You've been bitten, clawed or cut, or had a fall. `luck` is from 0 to 1. */
+  hurt(how: Harm, luck: number): void {
     if (this.dead) return;
     const left = this.health - LIFE[how];
-    // Nothing takes you from standing to dead: first you're on your last legs, and can see that you are. Glass never kills.
-    const spared = this.health > LIFE.lastLegs || this.hours < this.#spared || how === 'glass';
+    // Nothing takes you from standing to dead: first you're on your last legs, and can see that you are. Only they ever kill you.
+    const spared = this.health > LIFE.lastLegs || this.hours < this.#spared || how === 'glass' || how === 'fall';
     if (this.health > LIFE.lastLegs && left <= LIFE.lastLegs) this.#spared = this.hours + LIFE.mercy / LIFE.secondsPerHour;
     this.health = spared ? Math.max(left, Math.min(this.health, LIFE.leftWith)) : Math.max(left, 0);
-    if (luck < (how === 'bite' ? LIFE.wound : LIFE.clawWound) && this.wounds < LIFE.mostWounds) this.wounds++;
+    if (how !== 'fall' && luck < (how === 'bite' ? LIFE.wound : LIFE.clawWound) && this.wounds < LIFE.mostWounds) this.wounds++;
   }
 }

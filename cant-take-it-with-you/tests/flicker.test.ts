@@ -2,11 +2,8 @@ import './canvas';
 import { Group, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { solidOf } from '../src/art/shapes';
-import { HOME } from '../src/house/plan';
 import { restsOf, TYPE_KEYS, typeOf } from '../src/items/catalogue';
-import { buildHouse } from '../src/scene/house';
 import { swing, UNITS } from '../src/scene/units';
-import { streetFrom } from '../src/street/street';
 import { clashes } from './flicker';
 
 const OPENS = TYPE_KEYS.filter((type) => typeOf(type).drawers);
@@ -33,9 +30,5 @@ describe('surfaces in the same place, which flicker', () => {
       }),
     );
     expect(wrong).toEqual([]);
-  });
-
-  it.each([0, 7, 11, 23])('there are none out of the back windows, at home or in street %i', (seed) => {
-    expect(clashes(buildHouse(seed ? streetFrom(seed).plan : HOME).backdrops, { pictures: true })).toEqual([]);
   });
 });
