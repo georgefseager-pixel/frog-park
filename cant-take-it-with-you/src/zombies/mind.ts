@@ -1,7 +1,7 @@
 /** What one zombie knows and does. Nothing here draws, and everything it can sense is handed to it. */
 import { SIEGE, ZOMBIES } from '../tuning';
 import type { Rng } from '../rng';
-import { WINDOW, type Spot } from './nav';
+import { WALL, WINDOW, type Spot } from './nav';
 
 export type Mood =
   /** Standing about, or ambling nowhere in particular. */
@@ -32,7 +32,9 @@ export type Mood =
 export type Cry = 'murmur' | 'notice' | 'attack' | 'hurt' | 'fall' | 'bite';
 
 /** A way over a window sill. */
-export type Over = { readonly from: Spot; readonly to: Spot; readonly sill: number };
+export type Over = { readonly from: Spot; readonly to: Spot; readonly sill: Sill };
+/** The wall under a window: a place in the middle of its thickness, which way is through it, half how thick it is, and how high its top is above the floor. */
+export type Sill = Spot & { readonly nx: number; readonly nz: number; readonly half: number; readonly high: number };
 
 /** Having a go at the van: where you are in it, where to stand, and whether it's close enough to hit. */
 export type Beating = { readonly seat: Spot; readonly at: Spot; readonly close: boolean };
@@ -137,6 +139,8 @@ export class Zombie {
   thumps = 0;
   /** How high it has climbed, in the middle of a window. */
   lift = 0;
+  /** The window it has just come in by, while it's still in a heap under it. */
+  under: Sill | null = null;
   /** Seconds since it last heard or saw anything. */
   quiet = 0;
   readonly nature: number;
@@ -256,6 +260,7 @@ export class Zombie {
     this.quiet = 0;
     // Half over the sill and hit: it goes back where it came from.
     if (this.mood === 'clamber') this.#backOut();
+    this.under = null;
     this.#become('stagger', seconds);
   }
 
@@ -326,8 +331,8 @@ export class Zombie {
         return;
       case 'rising':
         if ((this.time -= dt) > 0) return;
-        this.lies = null;
-        this.#become('chase');
+        this.lies = this.under = null;
+        this.#become(this.sure ? 'chase' : 'seek');
         return;
       case 'stagger':
         this.#slide(dt, around);
@@ -560,7 +565,7 @@ export class Zombie {
     const over = gate >= WINDOW ? around.over(gate, this) : null;
     if (over) {
       this.#over = over;
-      this.#become('clamber', SIEGE.clamber);
+      this.#become('clamber', gate >= WALL ? SIEGE.topple : SIEGE.clamber);
       this.gate = gate;
       return;
     }
@@ -581,7 +586,7 @@ export class Zombie {
     return awayFrom(this, at) > 0.25 ? at : (this.goal ?? at);
   }
 
-  /** Over the sill: up, across, and down in a heap on the other side. */
+  /** Over the sill: up on its belly, hauled across, and then there's nothing under it. It has to pick itself up off the floor. */
   #clamber(dt: number): void {
     const over = this.#over;
     if (!over) {
@@ -594,17 +599,22 @@ export class Zombie {
       const t = Math.min(Math.max((done - from) / (to - from), 0), 1);
       return t * t * (3 - 2 * t);
     };
-    const across = ease(0.3, 0.86);
+    const across = ease(0.32, 1);
     this.yaw = turnTo(this.yaw, Math.atan2(over.to.x - over.from.x, over.to.z - over.from.z), 4 * dt);
     this.x = over.from.x + (over.to.x - over.from.x) * across;
     this.z = over.from.z + (over.to.z - over.from.z) * across;
     this.y = (over.from.y ?? 0) + ((over.to.y ?? 0) - (over.from.y ?? 0)) * across;
-    // High enough to lie across the sill on its belly.
-    this.lift = Math.max(over.sill - 0.76, 0.06) * ease(0.1, 0.38) * (1 - ease(0.7, 0.95));
+    // High enough to lie across the sill on its belly, or folded over a wall that only comes up to its thighs.
+    const lift = over.sill.high - 0.88;
+    this.lift = (lift < -0.2 ? lift + 0.1 : Math.max(lift, 0.06)) * ease(0.1, 0.42);
     if (this.time > 0) return;
     this.#over = null;
     this.lift = 0;
-    this.#become(this.sure ? 'chase' : 'seek');
+    const { nx, nz } = (this.under = over.sill);
+    this.blow = { way: { x: nx, z: nz }, hard: 0.35 + this.rng() * 0.2, side: (this.rng() - 0.5) * 0.5, high: true };
+    this.lies = { x: this.x + nx * 0.5, z: this.z + nz * 0.5, y: this.y };
+    const [least, most] = SIEGE.sprawled;
+    this.#become('floored', least + this.rng() * (most - least));
   }
 
   #face(at: Spot, dt: number, share: number): void {

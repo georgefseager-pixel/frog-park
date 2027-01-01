@@ -398,7 +398,7 @@ describe('fighting back', () => {
 });
 
 describe('doors', () => {
-  it('a shut one holds for about half a minute, a locked one longer, and then it comes down', () => {
+  it('a shut one holds for about a minute, a locked one longer, and then it comes down', () => {
     for (const locked of [false, true]) {
       const { world } = street(RAPIER);
       const { front, doorstep, hall } = houseIn(world);
@@ -408,7 +408,7 @@ describe('doors', () => {
       const inside = { x: hall.x, z: hall.z + 0.6 };
       zombie.hear(inside);
       let down = Infinity;
-      run(h, nobody, 60, (t) => {
+      run(h, nobody, locked ? 105 : 80, (t) => {
         if (down < Infinity) return;
         // Somebody in there won't keep quiet.
         zombie.quiet = 0;
@@ -416,8 +416,54 @@ describe('doors', () => {
         if (world.doors.isBroken(front)) down = t;
       });
       expect(log.thumps).toBeGreaterThanOrEqual(SIEGE.doors.front);
-      expect(down).toBeGreaterThan(locked ? 40 : 25);
-      expect(down).toBeLessThan(locked ? 56 : 42);
+      expect(down).toBeGreaterThan(locked ? 75 : 55);
+      expect(down).toBeLessThan(locked ? 105 : 80);
+      world.free();
+    }
+  }, 30000);
+
+  it('hold up to a crowd for a good while too, as there’s only room for so many at once', () => {
+    const { world } = street(RAPIER);
+    const inside = world.plan.doors.findIndex(({ kind }, i) => kind === 'inside' && world.doors.isShut(i));
+    const at = { x: world.plan.doors[inside]!.x + 1, z: world.plan.doors[inside]!.z + 1 };
+    const lasts = (many: number) => {
+      const was = world.doors.hurtOf(inside);
+      let rounds = 0;
+      for (; world.doors.hurtOf(inside) < was + 0.45; rounds++) for (let i = 0; i < many; i++) world.doors.strike(inside, at, many);
+      return 2 * rounds * ZOMBIES.thumpEvery;
+    };
+    const [one, four] = [lasts(1), lasts(4)];
+    expect(one).toBeGreaterThan(25);
+    expect(four).toBeGreaterThan(13);
+    expect(four).toBeLessThan(one);
+    world.free();
+  });
+
+  it('can be shut on one that’s in the way, by leaning on it and not by pulling', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const { world } = street(RAPIER);
+      const index = world.plan.doors.findIndex(({ kind, along }, i) => kind === 'inside' && along === 'x' && world.doors.isShut(i));
+      const { x, z } = world.plan.doors[index]!;
+      // Opened by somebody walking at it, and then left alone.
+      for (let t = 0; t < 1; t += STEP) world.doors.step(STEP, { x, z: z - 0.6, y: 0 }, { x: 0, z: 1.5 });
+      expect(world.doors.isOpen(index)).toBe(true);
+      const leaf = world.doors.leafSide(index);
+      const { horde: h } = horde(world, seed);
+      const zombie = put(h, x, z, leaf > 0 ? 0 : Math.PI);
+      const pulling = { x, z: z - leaf * 1.1 };
+      const pushing = { x, z: z + leaf * 1.1 };
+      expect(h.slam(index, pulling, 1)).toBeNull();
+      expect(world.doors.canShut(index)).toBe(true);
+      expect(h.slam(index, pushing, 1)).toEqual([zombie]);
+      world.doors.shut(index);
+      run(h, nobody, 1);
+      expect(world.doors.isShut(index)).toBe(true);
+      expect((zombie.z - z) * leaf).toBeLessThan(-0.25);
+      // Three of them are more than anyone can lean on.
+      for (let t = 0; t < 1; t += STEP) world.doors.step(STEP, { x, z: z - 0.6, y: 0 }, { x: 0, z: 1.5 });
+      h.zombies.length = 0;
+      for (const aside of [-0.2, 0, 0.2]) put(h, x + aside, z, 0);
+      expect(h.slam(index, { x, z: z + world.doors.leafSide(index) * 1.1 }, 1)).toBeNull();
       world.free();
     }
   }, 30000);
@@ -432,7 +478,7 @@ describe('doors', () => {
         const zombie = new Zombie({ ...doorstep, yaw: 0 }, 0, makeRng(seed * 31));
         h.zombies.push(zombie);
         zombie.hear(hall);
-        run(h, nobody, 45, () => {
+        run(h, nobody, 80, () => {
           if (quiet || world.doors.isBroken(front)) return;
           zombie.quiet = 0;
           zombie.goal = hall;

@@ -26,7 +26,7 @@ export type You = Spot & {
   readonly stride: number;
   readonly pace: number;
   /** Which rooms you can see into, with -1 for outside, or null while none of them are being drawn. */
-  readonly seen: ReadonlySet<number> | null;
+  readonly seen: { has(room: number): boolean } | null;
   /** In the van, and how fast it's going, or null on foot. */
   readonly driving: number | null;
 };
@@ -192,14 +192,19 @@ export class Danger {
     return this.#grip;
   }
 
-  /** What the big button says when one of them is close enough to matter, or null. */
+  /** Whether one has hold of you, or could this moment. */
+  get close(): boolean {
+    return !!this.#grip || this.#standing;
+  }
+
+  /** What the red button says when one of them is close enough to matter, or null. */
   get move(): 'Push off' | 'Shove' | 'Swing' | 'Stomp' | null {
     if (this.#grip) return 'Push off';
     if (!this.#you.weapon && this.#underfoot && !this.#standing) return 'Stomp';
     return this.#pressing ? (this.#you.weapon ? 'Swing' : 'Shove') : null;
   }
 
-  /** And what the other one says: the next best thing you could do. */
+  /** And what the smaller one says: the next best thing you could do. */
   get other(): 'Shove' | 'Stomp' | null {
     const { move } = this;
     if (!move || move === 'Push off') return null;
@@ -238,7 +243,7 @@ export class Danger {
     return this.horde.zombies.some(({ roused }) => roused);
   }
 
-  /** Does whatever the big button says, as soon as you can, or the `other` one. */
+  /** Does whatever the red button says, as soon as you can, or the `other` one. */
   fight(other = false): void {
     if (this.#grip) this.#pushOff(this.#grip);
     else {
@@ -246,6 +251,20 @@ export class Danger {
       this.#asked = says === 'Stomp' ? 'stomp' : says === 'Shove' || !this.#you.weapon ? 'shove' : 'swing';
       this.#askedFor = FIGHT.eager;
     }
+  }
+
+  /** Clears a doorway so that its door will shut, if that can be done by leaning on it. */
+  slam(door: number): boolean {
+    const { breath } = this;
+    const caught = this.horde.slam(door, this.#you, 0.55 + 0.45 * breath.strength);
+    if (!caught?.length) return !!caught;
+    breath.spend(FIGHT.shove);
+    this.#rest = FIGHT.shoveRests;
+    this.arms.go('shove', 0.38);
+    this.sound.shove(true);
+    this.noise(this.#you, NOISE_METRES.shove);
+    this.#hooks.jarred(0.5, 0);
+    return true;
   }
 
   #pushOff(grip: Grip): void {

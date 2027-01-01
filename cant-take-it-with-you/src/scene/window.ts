@@ -1,5 +1,5 @@
 /** Windows that do things: curtains that draw, a part that opens, and glass that cracks, breaks and can be seen through. */
-import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, Group, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
+import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, Group, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
 import { pictureOf } from '../art/paint';
 import { shiny } from '../art/build';
 import { GLASS, lightsOf, upright, type RoomPlan, type Side, type WindowPlan } from '../house/plan';
@@ -208,6 +208,8 @@ const POLE = 2.31;
 
 export type Glass = {
   readonly root: Group;
+  /** What of it casts a shadow, for showing those while the rest's out of sight. */
+  readonly casts: readonly Object3D[];
   /** `seen` is whether the room behind it is being drawn. `near` is whether it's anywhere you could be looking. */
   show(how: { readonly drawn: number; readonly open: number; readonly broken: boolean; readonly hurt: number; readonly shake: number; readonly seen: boolean; readonly near: boolean }): void;
 };
@@ -272,18 +274,18 @@ export function glassFor(plan: WindowPlan, room: RoomPlan, seed: number): Glass 
   let bits: Mesh | null = null;
   return {
     root,
+    casts: [root, ...curtains],
     show({ drawn, open, broken, hurt, shake, seen, near }) {
       root.visible = near;
+      // Their shadows are there even so.
+      for (const hung of curtains) hung.scale.x = 0.4 + (edge + 0.015 - 0.4) * drawn;
+      hinge.rotation.y = -end * open * 1.35;
       if (!near) return;
       const shut = drawn > 0.98;
       painted.visible = !seen && !shut;
       const real = seen || shut || frosted;
       panes.visible = light.visible = real && !broken;
-      curtains.forEach((hung) => {
-        hung.visible = real;
-        hung.scale.x = 0.4 + (edge + 0.015 - 0.4) * drawn;
-      });
-      hinge.rotation.y = -end * open * 1.35;
+      for (const hung of curtains) hung.visible = real;
       const jump = shake * Math.sin(shake * 40) * 0.008;
       panes.position.z = light.position.z = jump;
       if (hurt > 0 && !broken && !crazed) {

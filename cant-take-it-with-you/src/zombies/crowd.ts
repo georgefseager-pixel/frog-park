@@ -4,7 +4,7 @@ import { outOf } from '../player/walk';
 import { Figure, type Ground, type Shown } from './figure';
 import type { Horde } from './horde';
 import type { Zombie } from './mind';
-import { WINDOW } from './nav';
+import { WALL, WINDOW } from './nav';
 
 export class Crowd {
   readonly root = new Group();
@@ -51,5 +51,5 @@ export class Crowd {
 
 const viewOf = (zombie: Zombie, horde: Horde): Shown => {
   const { x, z, yaw, mood, time, span, pace, hunting, lift, thumps, struck, blow, gate } = zombie;
-  return { x, z, yaw, mood, time, span, pace, hunting, lift, thumps, struck, blow, glass: gate !== null && gate >= WINDOW, flat: zombie.hunting || zombie.roused ? horde.flatBy(zombie) : null };
+  return { x, z, yaw, mood, time, span, pace, hunting, lift, thumps, struck, blow, glass: gate !== null && gate >= WINDOW && gate < WALL, under: zombie.under, flat: zombie.hunting || zombie.roused ? horde.flatBy(zombie) : null };
 };

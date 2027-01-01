@@ -104,9 +104,10 @@ export class Doors {
 
   /**
    * One blow from someone standing at `at`. It holds as long as there's something heavy
-   * against the other side, however long they keep it up.
+   * against the other side, however long they keep it up. `many` is how many are at it: they
+   * get in each other's way, so four of them are only twice as quick as one.
    */
-  strike(index: number, at: { x: number; z: number }): 'holds' | 'hurts' | 'falls' {
+  strike(index: number, at: { x: number; z: number }, many = 1): 'holds' | 'hurts' | 'falls' {
     const state = this.#states[index]!;
     const { plan, name } = state;
     if (!this.isShut(index)) return 'holds';
@@ -114,7 +115,7 @@ export class Doors {
     const off = (plan.along === 'x' ? at.z - plan.z : at.x - plan.x) * plan.into;
     const way = off > 0 ? -1 : 1;
     const most = SIEGE.doors[plan.kind] * (state.locked ? SIEGE.locked : 1);
-    state.hurt = Math.min(1, state.hurt + 1 / most);
+    state.hurt = Math.min(1, state.hurt + 1 / (most * Math.sqrt(many)));
     if (state.hurt < 1) return 'hurts';
     this.solids.prop(name, null);
     if (this.#limit(plan, way, true).angle < 0.4) {
@@ -170,6 +171,26 @@ export class Doors {
     }
     this.#put(this.#states[index]!);
     return clear;
+  }
+
+  /** The open doorway you're looking through, and how far off it is. */
+  framed(from: Vector3, way: Vector3, reach: number): { readonly index: number; readonly away: number } | null {
+    let best: { index: number; away: number } | null = null;
+    this.#states.forEach(({ plan: { x, z, y = 0, along, width, height }, angle, goal, fell }, index) => {
+      if (fell || angle === 0 || angle !== goal) return;
+      const away = along === 'x' ? (z - from.z) / way.z : (x - from.x) / way.x;
+      if (!(away > 0.05 && away < (best?.away ?? reach))) return;
+      const aside = along === 'x' ? from.x + way.x * away - x : from.z + way.z * away - z;
+      const up = from.y + way.y * away - y;
+      if (Math.abs(aside) < width / 2 && up > 0 && up < height) best = { index, away };
+    });
+    return best;
+  }
+
+  /** Which side of the wall an open one is standing on, as a direction along the axis you go through it by. */
+  leafSide(index: number): 1 | -1 {
+    const { plan, angle } = this.#states[index]!;
+    return (plan.into * (Math.sign(angle) || 1)) as 1 | -1;
   }
 
   /** Pulls an open door to. */

@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Color, Fog, Group, type Light, type Object3D, PCFShadowMap, PerspectiveCamera, Scene, Vector4, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Color, Fog, Group, type Light, type LightShadow, type Object3D, PCFShadowMap, PerspectiveCamera, Scene, Vector4, WebGLRenderer } from 'three';
 import { prepareReflections } from './art/build';
 import { preparePictures } from './art/paint';
 import { forgetAjar } from './art/shapes';
@@ -349,14 +349,11 @@ async function start() {
       home,
     );
   let game = await arrive();
-  // Things that only cast shadows. By then it's been settled what's going to be drawn, so this is the only time these can be seen and not be in the way.
+  // By the time it does this it's been settled what's going to be drawn, so things can be there for their shadows and not be in the way.
   const { shadowMap } = renderer;
   const drawShadows = shadowMap.render;
   shadowMap.render = (...given) => {
-    const { shades } = game.view;
-    shades.visible = true;
-    drawShadows.apply(shadowMap, given);
-    shades.visible = false;
+    if ((given[0] as readonly (Light & { readonly shadow?: LightShadow })[]).some(({ shadow }) => shadow?.needsUpdate)) game.cast(() => drawShadows.apply(shadowMap, given));
   };
   if (keeper) {
     keeper.onTrouble = (trouble) => {

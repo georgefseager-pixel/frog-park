@@ -53,7 +53,9 @@ The game is first person throughout, because decorating a home is only satisfyin
 | Shove or swing | One button, bottom right. Each one costs breath |
 | Get a weapon out | Take it out of the backpack and into your hands, like anything else |
 | Push off one that’s got hold of you | Tap, and keep tapping |
-| Draw a curtain, shut a door, open or climb through a window | Look at it, and use the button |
+| Draw a curtain, shut a door, open or climb through a window | Look at it, and use the button. Looking at an open doorway is enough to shut its door |
+| Get over a low garden wall | Face it and use the button, or just run at it |
+| Shove, swing or stomp | Its own red button, above the others. It never takes the place of any other button, so you can still shut a door on one |
 | Drive | The same left thumb: push forward to go, a little for a crawl and all the way for flat out, sideways to steer, back to brake and then reverse. Let go to stop. The right thumb looks about |
 | Get in and out | Look at either side of the cab, and use the button. Start, Switch off and Get out are buttons once you’re in it |
 | Drop what you’re carrying | One large button, always visible while your hands are full |
@@ -510,6 +512,7 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 
 - **There are plenty of them.** Several are about on any street when you get there, and some are shut in the houses. Every loud noise brings more, and they don’t all go away again.
 - **You get a moment when you arrive.** Nobody’s waiting right where you come in, and it’s a little while before they notice you: longest on your first trip, when the nearest house has nobody in it either. Most of it is kept for when you’ve got out of the van. Get indoors before it runs out.
+- **There’s always a house you can get to.** The way to the first one is clear, on every trip, and nobody new turns up until you’ve been indoors. Somebody might still be at the back of it, or upstairs, and the houses further on promise nothing.
 - **More with every trip.** The first street has half a dozen. Ten trips in, there are twice as many, and quiet is harder to come by.
 - **Leaving works, if you do it at once.** Someone who goes when they’re noticed nearly always gets away. Someone who finishes the drawer first gets hurt, and someone who stays dies.
 - **You’re quicker than they are.** Keep walking and none of them will catch you. Run and you leave them behind. What they have is numbers, and that they don’t give up.
@@ -552,9 +555,11 @@ The heart of a trip is being in someone’s house with something outside that wa
 
 - **Hiding works.** With the doors shut and the curtains drawn, they can’t see you. If you keep quiet, the ones outside walk past.
 - **Open curtains don’t.** Anything that can see you through a window knows you’re there. Drawn curtains make a room darker, so it’s harder to search.
-- **Doors buy time, and then they go.** A zombie that knows you’re in there bangs until the door splinters and comes down. A front door lasts longer than a bedroom door, and a locked one longer still. More of them are quicker. A broken door stays broken.
+- **Doors buy time, and then they go.** A zombie that knows you’re in there bangs until the door splinters and comes down. A front door lasts longer than a bedroom door, and a locked one longer still. More of them are quicker, but not by much, because there’s only so much room in a doorway. On its own, one takes about a minute to get through a front door and half a minute for a bedroom door. A broken door stays broken.
 - **You can see how long you’ve got.** The wood splits a little more with every blow, and a dark shape stands behind the frosted glass.
-- **Windows too.** They bang on the glass, break it and drag themselves in over the sill. Glass goes sooner than a door does, but climbing through takes them a few seconds, and it’s loud.
+- **Windows too.** They bang on the glass, break it and drag themselves in over the sill. Glass goes sooner than a door does, but climbing through takes them a few seconds, and it’s loud. They drop in head first, lie flat on the floor, and have to pick themselves up.
+- **Low garden walls trip them up.** You can hop over one. They fall over it, and have to get up again on the other side.
+- **You can shut a door on one.** If it’s in the doorway and the door’s on your side, leaning on it sends the zombie back out. You can’t pull a door shut through one.
 - **Heavy furniture holds a door.** Nothing gets past a wardrobe pushed against it, but it’s loud to move, and it’s one way out fewer for you. Light things don’t hold anything: a door isn’t saved by a pair of shoes.
 - **There’s another way out.** The back door, a bedroom window, over the sill and round the side. Looking for it is the first thing a careful player does.
 - **Getting in works the same way.** Some houses are locked up. Find a window that was left open, force the door, or break the glass. Climbing in through broken glass cuts you.

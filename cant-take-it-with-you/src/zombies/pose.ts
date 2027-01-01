@@ -203,26 +203,26 @@ export function stanceFor(doing: Doing, phase: number, seconds: number, droop: n
       break;
     }
     case 'clamber': {
-      // Hands on the sill, over on its belly, and down head first.
-      const up = smoothstep(done, 0.03, 0.2) * (1 - smoothstep(done, 0.9, 1));
-      const over = smoothstep(done, 0.12, 0.38) * (1 - smoothstep(done, 0.76, 0.98));
-      const down = smoothstep(done, 0.52, 0.74) * (1 - smoothstep(done, 0.84, 1));
-      const through = smoothstep(done, 0.3, 0.5) * (1 - smoothstep(done, 0.72, 0.9));
-      const kick = Math.sin(seconds * 8) * 0.22;
+      // Hands on the sill, over on its belly, legs kicking, and then head first towards the floor.
+      const up = smoothstep(done, 0.03, 0.22);
+      const over = smoothstep(done, 0.14, 0.44);
+      const down = smoothstep(done, 0.66, 1);
+      const through = smoothstep(done, 0.36, 0.6);
+      const kick = Math.sin(seconds * 8) * 0.22 * (1 - down * 0.6);
       arms(lerp(-1.45, -1.9, over) + down * 0.5, lerp(-1.3, -2.2, over) + down * 0.7, -0.5 + over * 0.3, 0.04);
       stance.handL = stance.handR = [-0.7 * up, 0, 0];
-      stance.hips = [0.15 + over * 1.2, 0, kick * 0.15 * up];
-      stance.spine = [0.2 + over * 0.15, kick * 0.2, 0];
+      stance.hips = [0.15 + over * 1.3 + down * 0.3, 0, kick * 0.15 * up];
+      stance.spine = [0.2 + over * 0.05 + down * 0.3, kick * 0.2, 0];
       stance.chest = [0.16, 0, 0];
       stance.neck = [0, 0, 0];
       stance.head = [-0.6 - over * 0.2, 0, droop * 0.2];
       stance.jaw = [0.3, 0, 0];
-      // One knee up to start with, both legs out behind as it goes through, and then back under it.
+      // One knee up to start with, then both legs out behind as it goes through.
       stance.legL = [-over * (1 - through) * 1.5 - kick * through, 0, 0.1];
       stance.shinL = [over * 1.25 + kick * through, 0, 0];
       stance.legR = [-over * (1 - through) * 1.15 + kick * through, 0, -0.12];
       stance.shinR = [over * 1.05 - kick * through, 0, 0];
-      stance.at = [0, doing.lift, 0];
+      stance.at = [0, doing.lift, down * 0.24];
       break;
     }
     default:

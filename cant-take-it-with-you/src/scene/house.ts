@@ -28,6 +28,7 @@ import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, mapInMetres, matt, paintwork, wall, type Spot } from './kit';
 import { Battered, type Pane } from './battered';
+import { castersOf } from './casters';
 import { carpet, stripes, woodchip } from './outdoors';
 import { cornerShade, floorboards, lino, tiles, trellis, wallpaper } from './textures';
 import { flight, gallery } from './stairs';
@@ -571,6 +572,8 @@ export type House = {
   readonly van: Van;
   /** The two halves of the gate at home, each turning about its post. */
   readonly gates: readonly [Group, Group] | null;
+  /** Draws shadows, with all of one of the houses there to cast them, whether or not you can see it. */
+  cast(region: number, draw: () => void): void;
   /** `sun` is how strong the sun is, as a share of noon. */
   update(seconds: number, sun: number): void;
 };
@@ -690,5 +693,25 @@ function build(plan: Plan): House {
   const outside = new Group();
   outside.add(yard, van.root, dome);
   root.add(...rooms, ...shells, ...doors, ...glass.map((each) => each.root), outside, motes.points);
-  return { plan, root, rooms, ceilings, shells, doors, battered, windows: glass, outside, dome, van, gates, update: motes.drift };
+
+  // Indoors only matters for the house you're at. Its walls and everybody's gardens always do.
+  const within = plan.houses.map(({ rooms: [from, to] }) => castersOf(rooms.slice(from, to)));
+  const casters = new Group();
+  casters.add(...within, castersOf([...shells, yard], gates ?? []));
+  casters.visible = false;
+  root.add(casters);
+  const moving = plan.houses.map(({ rooms: [from, to], plot }) => [
+    ...plan.doors.flatMap(({ x }, i) => (x > plot.x0 - 1 && x < plot.x1 + 1 ? [doors[i]!] : [])),
+    ...windows.flatMap(({ room }, i) => (room >= from && room < to ? glass[i]!.casts : [])),
+    outside,
+    casters,
+  ]);
+  const cast = (region: number, draw: () => void) => {
+    within.forEach((each, h) => (each.visible = h === region));
+    const hidden = moving[region]!.filter(({ visible }) => !visible);
+    for (const each of hidden) each.visible = true;
+    draw();
+    for (const each of hidden) each.visible = false;
+  };
+  return { cast, plan, root, rooms, ceilings, shells, doors, battered, windows: glass, outside, dome, van, gates, update: motes.drift };
 }

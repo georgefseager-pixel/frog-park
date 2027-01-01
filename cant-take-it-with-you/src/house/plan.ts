@@ -886,6 +886,9 @@ export function wallsOf({ plot, gate, drive }: HousePlan): (readonly [number, nu
   return Array.from({ length: gaps.length + 1 }, (_, i) => [edges[i * 2]!, edges[i * 2 + 1]!] as const).filter(([a, b]) => b - a > 0.02);
 }
 
+/** Every stretch of low wall that can be got over, clear of the posts at its ends. None at home, where there's a fence. */
+export const lowWalls = (plan: Plan): (readonly [number, number])[] => (plan.fence ? [] : plan.houses.flatMap(wallsOf).map(([a, b]) => [a + 0.5, b - 0.5] as const).filter(([a, b]) => b > a));
+
 /** Whether one of these stands in the road, or up on the pavement or the grass. */
 export const footOf = ({ kind }: Lump): number => (['car', 'skip', 'works', 'branch'].includes(kind) ? YARD.road : YARD.ground);
 

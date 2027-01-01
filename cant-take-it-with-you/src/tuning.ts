@@ -30,6 +30,7 @@ export const NOISE_METRES = {
   curtains: 1.5,
   window: 4,
   climb: 5,
+  vault: 4,
   /** Landing, from upstairs. */
   dropOut: 15,
   /** A window going, whoever did it, and one of them beating on a door or the glass. */
@@ -147,6 +148,8 @@ export const ZOMBIES = {
   lungeSeconds: 0.42,
   catches: 0.64,
   over: 0.98,
+  /** How many metres round they'd sooner go than fall over a garden wall. Going round is quicker, but they don't know that. */
+  wall: 4,
   /** Getting over having missed. */
   recover: [0.95, 1.5],
   /** How close it holds you, how long before it bites, and how long until the next one. */
@@ -201,6 +204,12 @@ export const ZOMBIES = {
   grace: [40, 20],
   /** How fast that runs out while you're still at the wheel. */
   graceDriving: 0.25,
+  /**
+   * There’s always one house you can get to without being chased: the first you come to. Nobody outside starts nearer than this
+   * to the way there, or wanders any nearer, and nobody new turns up, until you’ve been indoors or for this many seconds.
+   */
+  keepsClear: 12.5,
+  wayInSeconds: 90,
   /** How many are about when you get there: in the houses, in the back gardens, and out on the street. More with every trip, up to the most. */
   inside: [2, 4],
   behind: [1, 3],
@@ -257,15 +266,18 @@ export const FIGHT = {
 
 /** Keeping them out. How many blows it takes one of them to get through each kind of thing. They land one about every second. */
 export const SIEGE = {
-  doors: { front: 30, back: 24, inside: 13, gate: 12 },
+  doors: { front: 62, back: 52, inside: 32, gate: 26 },
   /** How many times longer a locked one lasts, and how hurt one is once you've forced it yourself. */
   locked: 1.4,
   /** What something against a door has to weigh to hold it, in kilograms, with whatever's in it. */
   holds: 15,
   forced: 0.45,
-  /** Window glass, and how long it takes one to haul itself over the sill. */
+  /** Window glass, how long it takes one to haul itself over the sill, and how long it lies where it drops before it starts to get up. */
   glass: 7,
-  clamber: 3.4,
+  clamber: 2.7,
+  sprawled: [1.5, 2.6],
+  /** And how long it takes one to fall over a garden wall. */
+  topple: 1.5,
 } as const;
 
 /** Windows, in seconds. */
@@ -280,6 +292,19 @@ export const WINDOWS = {
   lever: 3.2,
   /** How much daylight still gets through curtains. */
   seeps: 0.16,
+} as const;
+
+/** Getting over a low garden wall. */
+export const VAULT = {
+  /** With a hand on top, and at a run. */
+  seconds: 0.85,
+  running: 0.56,
+  /** How near it you have to be for the button, and how near to go straight over it at a run. */
+  reach: 0.8,
+  from: 0.2,
+  /** How far you come up. */
+  rise: 0.34,
+  breath: 0.05,
 } as const;
 
 /** How each house was left. Shares, from 0 to 1. */

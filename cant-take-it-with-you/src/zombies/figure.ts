@@ -24,7 +24,7 @@ import { outOf, type Block } from '../player/walk';
 import { between, makeRng, type Rng } from '../rng';
 import { contactShadow } from '../scene/textures';
 import { clothesFor, FACE, PARTS, PEOPLE, SHEET, TORSO, YOU, type PartName, type Person } from './clothes';
-import type { Blow } from './mind';
+import type { Blow, Sill } from './mind';
 import type { Spot } from './nav';
 import { BONES, CRAWLING, KNEELING, SITTING, stanceFor, type BoneName, type Doing, type Stance } from './pose';
 import { JOINTS, Ragdoll, type Joint } from './ragdoll';
@@ -489,7 +489,7 @@ const LYING = [held(SITTING), held(CRAWLING)] as const;
 const ON_ONE_KNEE = held(KNEELING);
 
 /** What there is to see of one. */
-export type Shown = Spot & Doing & { readonly yaw: number; readonly struck: number; readonly blow: Blow | null; /** Something flat that its hands can't go through: a place on it, and which way it faces. */ readonly flat?: Flat | null };
+export type Shown = Spot & Doing & { readonly yaw: number; readonly struck: number; readonly blow: Blow | null; /** Something flat that its hands can't go through: a place on it, and which way it faces. */ readonly flat?: Flat | null; /** The window it's falling in by. */ readonly under?: Sill | null };
 type Flat = Spot & { readonly nx: number; readonly nz: number };
 /** What it might land on or against. */
 export type Ground = { readonly floor: (at: Spot) => number; /** Solid things near a place. */ readonly near: (at: Spot, reach: number) => readonly Block[] };
@@ -718,7 +718,7 @@ export class Figure {
 
   // Falling -----------------------------------------------------------------------------
 
-  #drop({ blow, pace, mood }: Shown, ground: Ground): void {
+  #drop({ blow, pace, mood, under }: Shown, ground: Ground): void {
     const { root } = this;
     root.updateMatrixWorld(true);
     const points: Partial<Record<Joint, Vector3>> = {};
@@ -727,16 +727,26 @@ export class Figure {
       points[joint] = root.worldToLocal(this.#bones.get(JOINT_BONES[joint])!.localToWorld(new Vector3(x, y, z)));
     }
     const here = { x: root.position.x, z: root.position.z };
-    const blocks = ground.near(here, 2.4);
+    // The wall it's coming over isn't something to be pushed out of sideways. What's still on it slides down off the sill.
+    const blocks = ground.near(here, 2.4).filter((block) => !under || outOf(block, under.x, under.z).away > 0);
+    const past = (at: Spot) => (under ? (at.x - under.x) * under.nx + (at.z - under.z) * under.nz - under.half : Infinity);
     const world = new Vector3();
     const level = root.position.y;
-    const ragdoll = new Ragdoll({
+    /** How long its legs are any use for holding on by. */
+    const hangs = () => ragdoll.age < 0.4;
+    const ragdoll: Ragdoll = new Ragdoll({
       floor: (x, z) => {
         root.localToWorld(world.set(x, 0, z));
-        return (ground.floor(world) - level) / root.scale.y;
+        return (Math.max(ground.floor(world), past(world) < 0 && hangs() ? level + under!.high : -Infinity) - level) / root.scale.y;
       },
       clear: (at, radius) => {
         root.localToWorld(world.copy(at));
+        const short = radius - past(world);
+        if (short > 0) {
+          const nudge = Math.min(short, hangs() && world.y > level + under!.high ? 0.008 : 0.02);
+          world.x += under!.nx * nudge;
+          world.z += under!.nz * nudge;
+        }
         for (const block of blocks) {
           const { away, nx, nz } = outOf(block, world.x, world.z);
           if (away >= radius) continue;

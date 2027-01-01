@@ -6,7 +6,7 @@ import { Quaternion, Vector3 } from 'three';
 import { hangingPose, outline, pose, restingPose, type Posed } from '../art/shapes';
 import { CATALOGUE, restsOf, typeOf, type TypeKey } from '../items/catalogue';
 import { drawerOf, type Item, type ItemStore, type Location, type Placed, type Site } from '../items/store';
-import { COMPOUND, floorsOf, HOME, houseBlocks, onVan, parkedAt, rectangle, roomAt, solids as houseSolids, STOREY, storeyOf, VAN, VAN_OUT, vanBlock, wellOf, windowsOf, YARD, type Plan, type VanPose } from '../house/plan';
+import { COMPOUND, floorsOf, HOME, houseBlocks, linesOf, lowWalls, onVan, parkedAt, type Plan, rectangle, roomAt, solids as houseSolids, STOREY, storeyOf, VAN, VAN_OUT, vanBlock, type VanPose, wellOf, windowsOf, YARD } from '../house/plan';
 import { floorAt, outlineOf, outOf, roomFor, type Block, type Ground } from '../player/walk';
 import type { Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
@@ -825,6 +825,23 @@ export class World {
         if (roomAt(this.plan, at.x, at.z, level) !== (outside ? -1 : room) || !this.standsClear(at.x, at.z, BODY.radius + 0.01, level)) continue;
         return at;
       }
+    }
+    return null;
+  }
+
+  /** Where you'd come down on the other side of the garden wall you're facing, or null if there isn't one that near, or there's something there. */
+  overWall(at: { readonly x: number; readonly z: number; readonly y?: number }, way: { readonly x: number; readonly z: number }, reach: number, radius: number = BODY.radius): { x: number; z: number } | null {
+    if (storeyOf(at.y ?? 0)) return null;
+    const { wall, pavement } = linesOf(this.plan);
+    const towards = at.z > wall ? -1 : at.z < pavement ? 1 : 0;
+    const off = towards < 0 ? at.z - wall : pavement - at.z;
+    if (!towards || off > reach + radius || way.z * towards < 0.7 * Math.hypot(way.x, way.z)) return null;
+    const stretch = lowWalls(this.plan).find(([a, b]) => at.x > a - 0.35 && at.x < b + 0.35);
+    if (!stretch) return null;
+    const z = towards < 0 ? pavement - radius - 0.08 : wall + radius + 0.08;
+    for (const aside of [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5]) {
+      const x = Math.min(Math.max(at.x + aside, stretch[0]), stretch[1]);
+      if (this.standsClear(x, z, radius, 0)) return { x, z };
     }
     return null;
   }

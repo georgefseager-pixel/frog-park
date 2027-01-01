@@ -11,12 +11,15 @@ export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part'>): strin
   return detail ? `${name} (${detail})` : name;
 }
 
-export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close' | 'use';
+export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close' | 'use' | 'first' | 'second';
 
 export type Shown = {
   /** Beside the buttons: what they would act on. */
   readonly label?: string | null;
   readonly main?: string | null;
+  /** For dealing with one of them. They have a place of their own, and never stand in for anything else. */
+  readonly first?: string | null;
+  readonly second?: string | null;
   /** The main button is bigger while your hands are full, and red when something's after you. */
   readonly big?: boolean;
   readonly urgent?: boolean;
@@ -40,6 +43,8 @@ export class Buttons {
   readonly #bag = find('#bag');
   readonly #close = find('#close');
   readonly #use = find('#use');
+  readonly #first = find('#first');
+  readonly #second = find('#second');
   readonly #words = find('#words');
   readonly #zone = find('#zone');
   #now = '';
@@ -52,6 +57,12 @@ export class Buttons {
     wire(this.#bag, 'bag');
     wire(this.#close, 'close');
     wire(this.#use, 'use');
+    // These go off as a thumb comes down, not as it leaves.
+    for (const [button, press] of [[this.#first, 'first'], [this.#second, 'second']] as const) {
+      button.addEventListener('pointerdown', () => onPress(press), { signal });
+      button.addEventListener('click', (event) => event.detail === 0 && onPress(press), { signal });
+      button.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
+    }
 
     // A tap turns it a step. Dragging sideways on the button turns it as far as you like.
     const turn = this.#turn;
@@ -93,12 +104,15 @@ export class Buttons {
     set(this.#close, shown.close);
     set(this.#use, shown.use);
     set(this.#words, shown.words);
+    set(this.#second, shown.second);
+    this.#first.hidden = !shown.first;
+    if (shown.first) this.#first.querySelector('span')!.textContent = shown.first;
     this.#turn.hidden = !shown.turn;
     this.#main.classList.toggle('big', !!shown.big);
     this.#main.classList.toggle('urgent', !!shown.urgent);
     // The pause button comes and goes with the rest of them, and is never there by itself.
-    const { main, other, turn, tip, bag, close, use } = shown;
-    document.body.classList.toggle('bare', !(main || other || turn || tip || bag || close || use));
+    const { main, other, turn, tip, bag, close, use, first } = shown;
+    document.body.classList.toggle('bare', !(main || other || turn || tip || bag || close || use || first));
   }
 
   /** How far along a job is, from 0 to 1, or null when there isn't one. */
@@ -106,6 +120,13 @@ export class Buttons {
     const bar = find('#progress');
     bar.hidden = share === null;
     if (share !== null) find('#progress i').style.transform = `scaleX(${share.toFixed(3)})`;
+  }
+
+  /** How near you are to getting loose, round the edge of the button, or null when nobody has hold of you. */
+  struggle(share: number | null): void {
+    const ring = this.#first.querySelector('i')!;
+    ring.hidden = share === null;
+    if (share !== null) ring.style.setProperty('--done', share.toFixed(3));
   }
 
   /** The place to drop things out of a drawer, or out of the backpack into your hands. */

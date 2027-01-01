@@ -107,6 +107,11 @@ export class Ragdoll {
     this.#calm = 0;
   }
 
+  /** Seconds since it went limp. */
+  get age(): number {
+    return this.#age;
+  }
+
   /** Whether it has come to rest. */
   get still(): boolean {
     return this.#calm > 0.5 || this.#age > 9;

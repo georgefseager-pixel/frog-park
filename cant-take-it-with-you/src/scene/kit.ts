@@ -1,5 +1,5 @@
 /** Shared by everything the house, the street and the van are built from. */
-import { BoxGeometry, BufferAttribute, BufferGeometry, Group, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, type Color, Group, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HEIGHT, upright, type RoomPlan, type Side } from '../house/plan';
 
@@ -130,8 +130,9 @@ export function wall(side: Side, line: number, thick: number, { from, to, low, h
 
 /** One of each paint, so that everything in the same paint can be drawn together. */
 const paints = new Map<string, MeshStandardMaterial>();
+const nameOf = (color: string, roughness: number) => `${color.toLowerCase()}/${roughness}`;
 function painted(color: string, roughness: number): MeshStandardMaterial {
-  const key = `${color}/${roughness}`;
+  const key = nameOf(color, roughness);
   const known = paints.get(key) ?? new MeshStandardMaterial({ color, roughness });
   paints.set(key, known);
   return known;
@@ -145,6 +146,20 @@ export const brass = new MeshStandardMaterial({ color: '#8f7a48', roughness: 0.3
 export function lit(material: MeshBasicMaterial): MeshBasicMaterial {
   material.userData.day = material.color.clone();
   return material;
+}
+
+/** Every colour of the same kind of paint can be drawn together too, with the colour on the shape itself. */
+const mixed = new Map<number, MeshStandardMaterial>();
+function mixedPaint(roughness: number): MeshStandardMaterial {
+  const known = mixed.get(roughness) ?? new MeshStandardMaterial({ roughness, vertexColors: true });
+  mixed.set(roughness, known);
+  return known;
+}
+function coloured(geometry: BufferGeometry, { r, g, b }: Color): void {
+  const { count } = geometry.getAttribute('position');
+  const made = new Uint16Array(count * 4);
+  for (let i = 0; i < count; i++) made.set([r * 65535, g * 65535, b * 65535, 65535], i * 4);
+  geometry.setAttribute('color', new BufferAttribute(made, 4, true));
 }
 
 /** Everything in a group that never moves, as one mesh for each material, so it's quick to draw. */
@@ -164,8 +179,11 @@ export function joined(root: Group): Group {
     // Wires and the like have no texture to lay out.
     if (!geometry.getAttribute('uv')) geometry.setAttribute('uv', new BufferAttribute(new Float32Array(geometry.getAttribute('position').count * 2), 2));
     if (!geometry.getAttribute('uv1')) geometry.setAttribute('uv1', geometry.getAttribute('uv').clone());
-    const key = `${material.uuid}/${object.castShadow}/${object.receiveShadow}`;
-    const batch = batches.get(key) ?? { material, casts: object.castShadow, takes: object.receiveShadow, parts: [] };
+    const plain = material instanceof MeshStandardMaterial && paints.get(nameOf(`#${material.color.getHexString()}`, material.roughness)) === material ? material : null;
+    if (plain) coloured(geometry, plain.color);
+    const paint = plain ? mixedPaint(plain.roughness) : material;
+    const key = `${paint.uuid}/${object.castShadow}/${object.receiveShadow}`;
+    const batch = batches.get(key) ?? { material: paint, casts: object.castShadow, takes: object.receiveShadow, parts: [] };
     batch.parts.push(geometry);
     batches.set(key, batch);
   });

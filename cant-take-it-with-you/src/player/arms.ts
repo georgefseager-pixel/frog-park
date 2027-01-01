@@ -31,10 +31,15 @@ const BACK_ON: Pose = { armL: [-0.1, 0, 0.1], armR: [-1.1, 0, -0.42], foreR: [-0
 const RAISED: Pose = { armL: [-0.9, 0, 0.05], foreL: [-1.1, 0, 0], armR: [-2.75, 0, 0.06], foreR: [-0.95, 0, 0], handR: [-0.7, 0, 0] };
 const BROUGHT_DOWN: Pose = { armL: [-0.2, 0, 0.1], armR: [-0.92, 0, 0.16], foreR: [-0.06, 0, 0], handR: [0.95, 0, 0] };
 
+/** Both hands down on top of a wall, and off it. */
+const PLANTED: Pose = { armL: [-1.3, 0, 0.12], foreL: [-0.5, -0.9, 0], handL: [-0.5, 0, 0.3], armR: [-1.3, 0, -0.12], foreR: [-0.5, 0.9, 0], handR: [-0.5, 0, -0.3] };
+const PRESSED: Pose = { armL: [-0.9, 0, 0.2], foreL: [-0.2, -0.9, 0], handL: [-0.9, 0, 0.3], armR: [-0.9, 0, -0.2], foreR: [-0.2, 0.9, 0], handR: [-0.9, 0, -0.3] };
+
 /** What each move goes through, and when it gets there, as shares of the whole of it. The blow lands at 0.34. */
 const MOVES = {
   shove: [[0.16, BRACED], [0.34, PUSHED], [0.55, PUSHED], [1, DOWN]],
   heave: [[0.4, HEAVED], [1, HOLDING]],
+  vault: [[0.2, PLANTED], [0.55, PRESSED], [1, DOWN]],
   forehand: [[0.19, WOUND], [0.34, STRUCK], [0.5, CARRIED_ON], [1, READY]],
   backhand: [[0.19, BACK_WOUND], [0.34, BACK_STRUCK], [0.5, BACK_ON], [1, READY]],
   overhead: [[0.21, RAISED], [0.34, BROUGHT_DOWN], [0.52, BROUGHT_DOWN], [1, READY]],

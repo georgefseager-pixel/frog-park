@@ -21,14 +21,15 @@ export type Gate = {
   readonly cost: number;
 };
 
-/** A window, as a step from one side of a wall to the other. `glazed` is one with the glass still in the way. */
+/** A window or a garden wall, as a step from one side to the other. `glazed` is one with the glass still in the way. */
 export type Link = { readonly index: number; readonly a: Spot; readonly b: Spot; readonly cost: number; readonly glazed?: boolean };
 
 /** The floor above: what's in the way up there, where there is any floor, and the stairs up to it. */
 export type Upper = { readonly blocks: readonly Block[]; readonly floors: readonly Area[]; readonly flights: readonly StairPlan[] };
 
-/** Ways through are known by one number, whichever kind they are: doors as they're numbered, and windows from here up. */
+/** Ways through are known by one number, whichever kind they are: doors as they're numbered, and windows from here up, and then places to get over a garden wall. */
 export const WINDOW = 1000;
+export const WALL = 2000;
 
 /** The size of a square. Small enough to find the way between a suitcase and a cabinet in a narrow hall. */
 export const CELL = 0.15;

@@ -245,7 +245,7 @@ body {
 }
 
 /* Until there's a game to play, and whenever you're between places or asleep, there's nothing to press and nothing to read. */
-.waiting :is(#you, #sense, #hurt, #stick, #zone, #words, #note, #update, #deck, #bag, #use, #close, #stop) {
+.waiting :is(#you, #sense, #hurt, #stick, #zone, #words, #note, #update, #deck, #fight, #bag, #use, #close, #stop) {
   visibility: hidden !important;
 }
 
@@ -440,7 +440,7 @@ body {
 }
 
 /* The end. Only what's in front of you, and then the title. */
-.over :is(#you, #sense, #note, #update, #hurt, #deck, #bag, #use, #close, #stop) {
+.over :is(#you, #sense, #note, #update, #hurt, #deck, #fight, #bag, #use, #close, #stop) {
   display: none;
 }
 
@@ -562,14 +562,51 @@ button:active {
   background: rgb(176 126 66 / 0.95);
 }
 
-/* Shoving, swinging and dropping what you're holding to run. */
-#main.urgent {
+/* Shoving, swinging, stamping, and dropping what you're holding to run. */
+:is(#main.urgent, #fight button) {
   background: rgb(142 48 30 / 0.94);
   border-color: rgb(255 214 190 / 0.66);
 }
 
-#main.urgent:active {
+:is(#main.urgent, #fight button):active {
   background: rgb(176 66 42 / 0.96);
+}
+
+/* Above everything in the corner, however much of it there is, so that neither ever moves the other. */
+#fight {
+  position: fixed;
+  right: calc(env(safe-area-inset-right) + 18px);
+  bottom: calc(env(safe-area-inset-bottom) + 218px);
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+#fight button {
+  width: 72px;
+  min-width: 0;
+  height: 72px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 15px;
+  pointer-events: auto;
+}
+
+#fight #first {
+  width: 96px;
+  height: 96px;
+  font-size: 18px;
+}
+
+/* How near you are to getting loose. */
+#first i {
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  background: conic-gradient(#f0c888 calc(var(--done) * 360deg), rgb(18 15 12 / 0.6) 0);
+  mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+  pointer-events: none;
 }
 
 #use {
@@ -977,6 +1014,16 @@ button:active {
   #deck {
     bottom: calc(env(safe-area-inset-bottom) + 20px);
     gap: 9px;
+  }
+
+  #fight {
+    bottom: calc(env(safe-area-inset-bottom) + 182px);
+  }
+
+  #fight #first {
+    width: 84px;
+    height: 84px;
+    font-size: 17px;
   }
 
   #close {

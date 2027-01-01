@@ -30,9 +30,9 @@ function cover(world: World, windows: readonly number[], across: boolean) {
 
 describe('something at the front door', () => {
   it('beats on it, and comes through if you stay where you are', () => {
-    for (const [many, least, most] of [[1, 20, 50], [3, 8, 24]] as const) {
+    for (const [many, least, most] of [[1, 50, 95], [3, 24, 55]] as const) {
       const { world, me, front } = indoors(7, 0, many);
-      while (!world.doors.isBroken(front) && me.seconds < 70) {
+      while (!world.doors.isBroken(front) && me.seconds < 110) {
         // Anybody would be making some noise by now.
         if (Math.round(me.seconds / STEP) % 60 === 0) me.danger.noise(me.at, NOISE_METRES.walk + 2);
         me.step();
@@ -104,7 +104,8 @@ describe('hiding', () => {
       Object.assign(me.at, { x: plan.x, z: plan.z + 2.1 });
       for (let i = 0; i < 2; i++) me.meet(doorstep.x + (i ? 2.2 : -1.8), doorstep.z - 2.5, false, 0);
       me.danger.noise(me.at, 9);
-      me.wait(90, false, () => {
+      // Somebody banging about in there gives them time to get through a door.
+      me.wait(noisy ? 150 : 90, false, () => {
         if (noisy && Math.round(me.seconds / STEP) % 90 === 0) me.danger.noise(me.at, 9);
       });
       times += Number(me.count.grabs > 0 || me.horde.zombies.some(({ hunting }) => hunting));

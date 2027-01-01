@@ -1,8 +1,6 @@
 /** One place, and you in it: walking about, searching, carrying, and packing the van. */
 import {
-  Box3,
   Euler,
-  Frustum,
   type Group,
   MathUtils,
   Matrix4,
@@ -32,7 +30,7 @@ import { Daylight } from './scene/daylight';
 import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
-import { BODY, CAB, DRAWER, DRIVING, FIGHT, LAST, LEAVING, LIFE, NOISE_METRES, RENDER, SIEGE, STOW, TOUCH, WINDOWS, WORK } from './tuning';
+import { BODY, CAB, DRAWER, DRIVING, FIGHT, LAST, LEAVING, LIFE, NOISE_METRES, RENDER, SIEGE, STOW, TOUCH, WINDOWS, WORK, VAULT } from './tuning';
 import { Buttons, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
 import { Ride } from './van/ride';
@@ -43,6 +41,7 @@ import { dropNoise, Impacts, stepNoise } from './world/noise';
 import type { Hit } from './world/solids';
 import { pick } from './world/pick';
 import type { Aim } from './world/spot';
+import { ALL, pieceOf, seenFrom, type Seen } from './scene/seen';
 import { standIn, WorldView, type Drawn } from './world/view';
 import { lyingRest, type World } from './world/world';
 import type { SavedZombie, Zombie } from './zombies/mind';
@@ -107,9 +106,10 @@ type Work = {
   beats: number;
 };
 
-/** Getting yourself through a window. */
+/** Getting yourself through a window, or over a garden wall if it isn't one. */
 type Climb = {
-  readonly window: number;
+  readonly window: number | null;
+  readonly seconds: number;
   readonly from: { readonly x: number; readonly z: number; readonly floor: number; readonly yaw: number; readonly pitch: number };
   readonly to: { readonly x: number; readonly z: number; readonly floor: number; readonly yaw: number };
   time: number;
@@ -117,7 +117,7 @@ type Climb = {
 };
 
 /** Something in a wall that you could do something about. */
-type Gap = { readonly kind: 'door' | 'window'; readonly index: number };
+type Gap = { readonly kind: 'door' | 'window' | 'wall'; readonly index: number };
 
 /** Somewhere to stand for the last look, and which way to face. */
 type View = { readonly x: number; readonly z: number; readonly yaw: number };
@@ -194,7 +194,7 @@ export class Game {
   #told = { food: 0, water: 0, dark: false };
   #dt = 0;
   /** The rooms you can see into from here, with -1 for outside. */
-  #seen: ReadonlySet<number> = new Set();
+  #seen: Seen = new Map();
   /** A door or a window you're looking at, close enough to touch. */
   #gap: Gap | null = null;
   #view: View | null = null;
@@ -338,7 +338,7 @@ export class Game {
     return {
       ...this.#at,
       yaw: this.#yaw,
-      busy: !this.ride.seated && (this.#mode !== 'walk' || !!this.#climb),
+      busy: !this.ride.seated && (this.#mode !== 'walk' || (this.#climb?.window ?? null) !== null),
       weapon,
       // Both hands on the wheel.
       laden: this.ride.seated || (!!this.hands.item && !weapon),
@@ -920,9 +920,10 @@ export class Game {
     }
     if (this.#mode !== 'walk' || this.#climb) return;
     const weapon = this.#weapon;
-    if ((press === 'main' || press === 'other') && this.#facing) {
+    if (press === 'first' || press === 'second') {
+      if (!this.#facing) return;
       this.#work = null;
-      this.danger.fight(press === 'other');
+      this.danger.fight(press === 'second');
       return;
     }
     if (this.danger.grip) return;
@@ -980,6 +981,7 @@ export class Game {
   #gapWords({ kind, index }: Gap): { readonly label: string; readonly main: string | null; readonly other?: string | null; readonly tip?: string | null } {
     const { doors, windows, plan } = this.world;
     const inside = this.#roomNow() >= 0;
+    if (kind === 'wall') return { label: 'Wall', main: 'Climb over' };
     if (kind === 'door') {
       const { kind: what } = plan.doors[index]!;
       const label = { front: 'Front door', back: 'Back door', inside: 'Door', gate: 'Gate' }[what];
@@ -1007,6 +1009,10 @@ export class Game {
     if (press !== 'main' && press !== 'other' && press !== 'tip') return;
     const says = this.#gapWords(gap)[press];
     const { index } = gap;
+    if (gap.kind === 'wall') {
+      this.#vault(this.#ahead, VAULT.reach, VAULT.seconds);
+      return;
+    }
     if (gap.kind === 'door') {
       if (says) this.#workDoor(index, says);
       return;
@@ -1064,6 +1070,7 @@ export class Game {
     this.#speed.x = this.#speed.z = 0;
     this.#climb = {
       window,
+      seconds: world.windows.plans[window]!.y > 0 && out ? WINDOWS.dropSeconds : WINDOWS.climbSeconds,
       from: { ...this.#at, floor: this.#height, yaw: this.#yaw, pitch: this.#pitch },
       to: { ...to, floor: floorAt(world.groundAt(), to.x, to.z), yaw: this.#yaw + turn },
       time: 0,
@@ -1072,11 +1079,55 @@ export class Game {
     this.sound.sash(world.windows.plans[window]!);
   }
 
+  /** Which way you're facing, along the ground. */
+  get #ahead(): { x: number; z: number } {
+    return { x: -Math.sin(this.#yaw), z: -Math.cos(this.#yaw) };
+  }
+
+  /** Over the garden wall that's in front of you, if there is one. */
+  #vault(way: { x: number; z: number }, reach: number, seconds: number): boolean {
+    const to = this.world.overWall(this.#at, way, reach);
+    if (!to) return false;
+    this.#work = null;
+    this.#gap = null;
+    this.#climb = { window: null, seconds, from: { ...this.#at, floor: this.#height, yaw: this.#yaw, pitch: this.#pitch }, to: { ...to, floor: floorAt(this.world.groundAt(), to.x, to.z), yaw: this.#yaw }, time: 0, cut: false };
+    this.danger.breath.spend(VAULT.breath);
+    this.danger.arms.go('vault', seconds * 1.15);
+    return true;
+  }
+
+  /** A hand on top, up, and over, looking wherever you like. */
+  #stepVault(dt: number, climb: Climb): void {
+    const { from, to, seconds } = climb;
+    const was = climb.time;
+    const time = (climb.time = Math.min(1, was + dt / seconds));
+    if (was < 0.2 && time >= 0.2) this.sound.thud(this.#at, 9);
+    for (const axis of ['x', 'z'] as const) this.#at[axis] = MathUtils.lerp(from[axis], to[axis], time);
+    this.#at.y = MathUtils.lerp(from.floor, to.floor, time);
+    // Quickly up, and then down with a bump.
+    this.#height = this.#at.y + Math.sin(Math.min(time * 1.12, 1) ** 0.8 * Math.PI) * VAULT.rise;
+    this.world.solids.stand(this.#at.x, this.#height, this.#at.z);
+    if (time < 1) return;
+    this.#climb = null;
+    // You come down still moving.
+    const away = Math.hypot(to.x - from.x, to.z - from.z) || 1;
+    const pace = Math.min((away / seconds) * 1.1, BODY.walkSpeed);
+    this.#speed.x = ((to.x - from.x) / away) * pace;
+    this.#speed.z = ((to.z - from.z) / away) * pace;
+    this.#kick = Math.max(this.#kick, 0.45);
+    this.sound.step(true, 14);
+    this.danger.noise(this.#at, NOISE_METRES.vault);
+  }
+
   #stepClimb(dt: number, climb: Climb): void {
     const { from, to, window } = climb;
+    if (window === null) {
+      this.#stepVault(dt, climb);
+      return;
+    }
     const { along, x, z } = this.world.windows.plans[window]!;
     const drop = from.floor - to.floor > 1;
-    const time = (climb.time = Math.min(1, climb.time + dt / (drop ? WINDOWS.dropSeconds : WINDOWS.climbSeconds)));
+    const time = (climb.time = Math.min(1, climb.time + dt / climb.seconds));
     const [half, second] = [MathUtils.smoothstep(time, 0, 0.5), MathUtils.smoothstep(time, 0.5, 1)];
     const over = along === 'x' ? { x: MathUtils.lerp(from.x, to.x, 0.8), z } : { x, z: MathUtils.lerp(from.z, to.z, 0.8) };
     for (const axis of ['x', 'z'] as const) this.#at[axis] = MathUtils.lerp(MathUtils.lerp(from[axis], over[axis], half), to[axis], second);
@@ -1106,7 +1157,9 @@ export class Game {
     const { doors, plan } = this.world;
     const at = plan.doors[index]!;
     if (what === 'Shut') {
-      if (!doors.shut(index)) this.#buttons.tell('Something’s in the way');
+      if (!doors.canShut(index)) this.#buttons.tell('Something’s in the way');
+      else if (!this.danger.slam(index)) this.#buttons.tell('One of them’s in the way');
+      else doors.shut(index);
       return;
     }
     if (what === 'Lock' || what === 'Unlock') {
@@ -1136,7 +1189,7 @@ export class Game {
     return this.store.all().some(({ type: each, location }) => each === type && (location.place === 'hands' || (location.place === 'grid' && location.space === 'backpack')));
   }
 
-  /** Whether the big button is for dealing with one of them: there's one on you, or near enough, and your hands aren't full of something else. */
+  /** Whether you could fight one off: there's one on you, or near enough, and your hands aren't full of something else. */
   get #facing(): boolean {
     const { danger, hands } = this;
     return !!danger.grip || (!!danger.move && (!hands.item || !!this.#weapon));
@@ -1673,7 +1726,7 @@ export class Game {
 
   #tap(px: number, py: number): void {
     // With one of them in your face, a tap is a thumb being moved.
-    if (this.#mode !== 'walk' || !this.ready || this.#dying !== null || this.#climb || this.danger.move) return;
+    if (this.#mode !== 'walk' || !this.ready || this.#dying !== null || this.#climb || this.danger.close) return;
     const { clientWidth, clientHeight } = this.canvas;
     const hit = this.hands.item && !this.#weapon ? null : pick(this.world, this.camera, px, py, clientWidth, clientHeight);
     const van = hit ? null : this.#vanOn(this.#rayAt(px, py).direction);
@@ -1725,6 +1778,11 @@ export class Game {
     this.#pace = 0;
   }
 
+  #turnBy(turn: { readonly x: number; readonly y: number }): void {
+    this.#yaw -= turn.x * TOUCH.lookRadiansPerPixel;
+    this.#pitch = MathUtils.clamp(this.#pitch - turn.y * TOUCH.lookRadiansPerPixel, -1.35, 1.2);
+  }
+
   #walk(dt: number): void {
     const { breath, grip, treading } = this.danger;
     this.#treads = MathUtils.damp(this.#treads, treading ? 1 : 0, treading ? 13 : 5, dt);
@@ -1732,19 +1790,18 @@ export class Game {
       this.#struggle(dt, grip.zombie);
       return;
     }
+    const turn = this.#thumbs.takeTurn();
     if (this.#climb) {
-      this.#thumbs.takeTurn();
       this.#pace = 0;
+      if (this.#climb.window === null) this.#turnBy(turn);
       this.#stepClimb(dt, this.#climb);
       return;
     }
-    const turn = this.#thumbs.takeTurn();
     if (treading) {
       this.#tread(dt, treading);
       return;
     }
-    this.#yaw -= turn.x * TOUCH.lookRadiansPerPixel;
-    this.#pitch = MathUtils.clamp(this.#pitch - turn.y * TOUCH.lookRadiansPerPixel, -1.35, 1.2);
+    this.#turnBy(turn);
 
     const { stick } = this.#thumbs;
     const { item } = this.hands;
@@ -1755,6 +1812,8 @@ export class Game {
     const cos = Math.cos(this.#yaw);
     const wantX = (stick.x * cos - stick.y * sin) * pace;
     const wantZ = (-stick.x * sin - stick.y * cos) * pace;
+    // Run straight at a garden wall and you go over it.
+    if (running && stick.y > 0.5 && this.#vault({ x: wantX, z: wantZ }, VAULT.from, VAULT.running)) return;
     // Heavy things take some getting going, and some stopping.
     const share = 1 - Math.exp((-11 * dt) / (laden ? 1 + this.store.weightOf(item.id) / 50 : 1));
     this.#speed.x += (wantX - this.#speed.x) * share;
@@ -1847,6 +1906,8 @@ export class Game {
     const { clientWidth, clientHeight } = this.canvas;
     const hit = pick(this.world, this.camera, clientWidth / 2, clientHeight / 2, clientWidth, clientHeight);
     this.#aimAt(hit && !this.world.isMoving(hit.id) ? hit.id : null);
+    // With one on its way, shutting the door on it matters more than what you can see past it.
+    if (this.#target && this.danger.chased && this.#doorwayAhead()) this.#aimAt(null);
     this.#gap = this.#target ? null : this.#gapAhead();
   }
 
@@ -1863,6 +1924,9 @@ export class Game {
       const locks = (kind === 'front' || kind === 'back') && this.#roomNow() >= 0 && doors.hurtOf(index) < SIEGE.forced;
       return doors.isLocked(index) || doors.isOpen(index) || locks ? { kind: 'door', index } : null;
     }
+    const doorway = this.#doorwayAhead();
+    if (doorway) return doorway;
+    if (this.world.overWall(this.#at, this.#ahead, VAULT.reach)) return { kind: 'wall', index: 0 };
     const window = windows.at(this.camera.position, way, BODY.reach);
     // Whatever's in front of it is what you're looking at.
     if (!window || (hit && hit.away < window.away - 0.3)) return null;
@@ -1872,6 +1936,16 @@ export class Game {
     if (here >= 0 ? here !== room : !outdoors) return null;
     const gap: Gap = { kind: 'window', index: window.index };
     return this.#gapWords(gap).main ? gap : null;
+  }
+
+  /** An open doorway with nothing between you and it: you can shut the door without finding where it's swung to. */
+  #doorwayAhead(): Gap | null {
+    const { doors, solids } = this.world;
+    const way = this.camera.getWorldDirection(new Vector3());
+    const ahead = doors.framed(this.camera.position, way, BODY.reach);
+    if (!ahead) return null;
+    const hit = solids.ray(this.camera.position, way, ahead.away);
+    return hit && hit.away < ahead.away - 0.1 ? null : { kind: 'door', index: ahead.index };
   }
 
   #tooFar(id: string): boolean {
@@ -1917,21 +1991,20 @@ export class Game {
     // Nothing else matters just now.
     const weapon = this.#weapon;
     if (this.#climb) {
-      this.#buttons.show({});
+      if (this.#climb.window !== null) this.#buttons.show({});
       return;
     }
-    if (this.#mode === 'walk' && this.#facing) {
-      const { move, grip } = this.danger;
-      this.#buttons.progress(grip ? grip.struggle : null);
-      this.#buttons.show({ main: move, big: true, urgent: true, other: this.danger.other });
+    const { grip } = this.danger;
+    this.#buttons.struggle(this.#mode === 'walk' && grip ? grip.struggle : null);
+    if (this.#mode === 'walk' && grip) {
+      this.#buttons.progress(null);
+      this.#buttons.show({ first: this.danger.move });
       return;
     }
-    if (this.#mode === 'walk' && hands.item && !weapon && this.danger.chased) {
-      this.#buttons.show({ label: wordsFor(hands.item), main: 'Drop', big: true, urgent: true });
-      return;
-    }
+    // Whatever's near, everything you could do before you can still do.
+    const fight = this.#mode === 'walk' && this.#facing ? { first: this.danger.move, second: this.danger.other } : {};
     if (work) {
-      this.#buttons.show({ label: work.words, main: 'Stop' });
+      this.#buttons.show({ label: work.words, main: 'Stop', ...fight });
       return;
     }
     if (this.#mode === 'drive') {
@@ -1944,14 +2017,16 @@ export class Game {
     }
     if (hands.item && !weapon) {
       const small = packable(hands.item.type);
+      const urgent = this.#mode === 'walk' && this.danger.chased;
       if (this.#atVan === 'back') {
-        this.#buttons.show({ label: wordsFor(hands.item), main: 'Load', big: true, bag: small ? 'Pack' : null });
+        this.#buttons.show({ label: wordsFor(hands.item), main: 'Load', big: true, urgent, bag: small ? 'Pack' : null });
         return;
       }
       this.#buttons.show({
         label: wordsFor(hands.item),
         main: hands.action,
         big: true,
+        urgent,
         turn: true,
         tip: hands.tipLabel,
         other: this.#useOf(hands.item),
@@ -1961,7 +2036,7 @@ export class Game {
     }
     const bag = weapon ? 'Pack' : 'Backpack';
     if (this.#atVan && !this.#target) {
-      this.#buttons.show({ label: 'Van', main: this.#atVan === 'back' ? 'Open' : 'Get in', bag });
+      this.#buttons.show({ label: 'Van', main: this.#atVan === 'back' ? 'Open' : 'Get in', bag, ...fight });
       return;
     }
     const target = this.#target && this.store.has(this.#target) ? this.store.get(this.#target) : null;
@@ -1972,11 +2047,11 @@ export class Game {
     const wired = !!target && this.#wiredIn(target.id);
     const bed = !!target && this.#bed(target.id);
     if (!target && this.#gap) {
-      this.#buttons.show({ ...this.#gapWords(this.#gap), bag });
+      this.#buttons.show({ ...this.#gapWords(this.#gap), bag, ...fight });
       return;
     }
     if (weapon && !(target && (opens || wired || bed))) {
-      this.#buttons.show({ label: wordsFor(hands.item!), main: 'Put down', other: this.#useOf(target), bag });
+      this.#buttons.show({ label: wordsFor(hands.item!), main: 'Put down', other: this.#useOf(target), bag, ...fight });
       return;
     }
     this.#buttons.show({
@@ -1985,6 +2060,7 @@ export class Game {
       other: !weapon && (bed || (opens && !fixed)) ? lift : this.#useOf(target),
       tip: target && this.#undoing(target.id),
       bag,
+      ...fight,
     });
   }
 
@@ -2038,9 +2114,11 @@ export class Game {
     const clock = performance.now() / 1000;
     const [rock, sway] = [Math.sin(clock * 13) * 0.6 + Math.sin(clock * 21.7) * 0.4, Math.sin(clock * 9.1)];
     // Ducking through a window, and leaning into it.
-    const through = this.#climb ? Math.sin(this.#climb.time * Math.PI) : 0;
-    const pitch = MathUtils.lerp(MathUtils.lerp(this.#pitch, 0.1, over), Math.min(this.#pitch, -1), this.#treads * (1 - over)) - Math.abs(jolt) * 0.09 - kick * 0.045 + held * rock * 0.02;
-    const roll = Math.sin(this.#stride) * this.#bob * 0.12 + jolt * 0.16 + over * 1.25 * this.#joltSide - kick * this.#kickSide * 0.03 + held * sway * 0.045 + through * 0.16;
+    const climb = this.#climb ? Math.sin(this.#climb.time * Math.PI) : 0;
+    const through = this.#climb?.window === null ? 0 : climb;
+    const vaults = climb - through;
+    const pitch = MathUtils.lerp(MathUtils.lerp(this.#pitch, 0.1, over), Math.min(this.#pitch, -1), this.#treads * (1 - over)) - Math.abs(jolt) * 0.09 - kick * 0.045 + held * rock * 0.02 - vaults * 0.16;
+    const roll = Math.sin(this.#stride) * this.#bob * 0.12 + jolt * 0.16 + over * 1.25 * this.#joltSide - kick * this.#kickSide * 0.03 + held * sway * 0.045 + through * 0.16 - vaults * 0.07;
     return {
       at: new Vector3(
         this.#at.x + held * sway * 0.018 * Math.cos(this.#yaw),
@@ -2247,69 +2325,55 @@ export class Game {
     const { camera, house } = this;
     const { plan, doors, windows } = this.world;
     const { x, y, z } = camera.position;
-    const frustum = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const inView = (ax: number, bx: number, ay: number, by: number, az: number, bz: number) => frustum.intersectsBox(new Box3(new Vector3(ax, ay, az), new Vector3(bx, by, bz)));
+    const sight = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const level = this.#level;
     const here = roomUnder(plan, { x, z, y: level });
     const { region } = this.light;
     const [first, last] = plan.houses[region]!.rooms;
-    const seen = new Set<number>([here]);
-    for (const from of seen) {
-      windows.plans.forEach(({ room, x: wx, z: wz, y: base, along, out, opening: { width, bottom, height }, cover }, i) => {
-        if ((from !== room && from !== -1) || cover === 'frosted' || windows.drawn(i) > 0.98) return;
-        const next = from === room ? -1 : room;
-        if (seen.has(next)) return;
-        // From out of doors you can only make out a room through its window if you go up and look.
-        if (next === room && (here !== -1 || base > 0 || room < first || room >= last || Math.hypot(x - wx, z - wz) > RENDER.peer || (along === 'x' ? z - wz : x - wx) * out < 0)) return;
-        const [w, d] = along === 'x' ? [width / 2, 0.2] : [0.2, width / 2];
-        if (inView(wx - w, wx + w, base + bottom, base + bottom + height, wz - d, wz + d)) seen.add(next);
-      });
-      for (const way of this.#ways) {
-        if (way.a !== from && way.b !== from) continue;
-        const next = way.a === from ? way.b : way.a;
-        if (seen.has(next) || (way.door !== null && !doors.isOpen(way.door))) continue;
-        const { well } = way;
-        const [w, d] = way.along === 'x' ? [way.width / 2, 0.2] : [0.2, way.width / 2];
-        const [x0, x1, z0, z1] = well ? [well.x0, well.x1, well.z0, well.z1] : [way.x - w, way.x + w, way.z - d, way.z + d];
-        if (inView(x0, x1, way.y, way.y + way.height, z0, z1)) seen.add(next);
-      }
-    }
+    const seen = seenFrom({ plan, ways: this.#ways, windows: windows.plans, isOpen: (door) => doors.isOpen(door), drawn: (window) => windows.drawn(window) }, here, region, { x, z }, sight);
     this.#seen = seen;
-    // Looking down from above the walls, or with shadows to draw, the whole of this house has to be there.
+    // Looking down from above the walls, every room in view has to be there.
     const over = y > level + HEIGHT - 0.06;
     // Nothing upstairs, though, or its floor would be in the way.
     const beneath = (room: number) => over && here >= 0 && !level && isUpstairs(plan, room);
     const inRoom = (i: number) => {
       const { x0, x1, z0, z1, y: base = 0 } = plan.rooms[i]!;
-      return inView(x0 - 0.3, x1 + 0.3, base, base + HEIGHT, z0 - 0.3, z1 + 0.3);
+      return pieceOf([x0 - 0.3, x1 + 0.3, base, base + HEIGHT, z0 - 0.3, z1 + 0.3], sight) !== null;
     };
-    const all = over ? this.light.due : this.light.lights.some(({ shadow }) => shadow.needsUpdate);
-    if (over) for (let i = first; i < last; i++) if (!beneath(i) && inRoom(i)) seen.add(i);
-    const out = all || over || seen.has(-1);
-    const shown = (room: number) => !beneath(room) && (seen.has(room) || (all && room >= first && room < last));
+    if (over) for (let i = first; i < last; i++) if (!beneath(i) && inRoom(i)) seen.set(i, ALL);
+    const out = over || seen.has(-1);
+    const shown = (room: number) => !beneath(room) && seen.has(room);
     house.rooms.forEach((room, i) => (room.visible = shown(i)));
     house.shells.forEach((shell, i) => {
       const [from, to] = plan.houses[i]!.rooms;
-      shell.visible = out || [...seen].some((room) => room >= from && room < to);
+      shell.visible = out || [...seen.keys()].some((room) => room >= from && room < to);
     });
     house.outside.visible = out;
     house.van.seated(this.#inside);
     house.van.roof.visible = this.#vanIn < 0.35 && !this.#inside;
-    plan.doors.forEach(({ kind }, i) => {
-      const way = this.#ways.find(({ door }) => door === i);
-      house.doors[i]!.visible = way ? shown(way.a) || shown(way.b) || (kind !== 'inside' && out) : out;
+    // From out of doors there's no seeing the ones round the other side of a house.
+    const faces = ({ along, x: ax, z: az }: { along: 'x' | 'z'; x: number; z: number }, towards: number) => over || (along === 'x' ? z - az : x - ax) * towards > -0.1;
+    plan.doors.forEach((door, i) => {
+      const way = this.#ways.find((each) => each.door === i);
+      house.doors[i]!.visible = way ? shown(way.a) || shown(way.b) || (door.kind !== 'inside' && out && faces(door, -door.into)) : out;
     });
     house.windows.forEach((glass, i) => {
-      const { room } = windows.plans[i]!;
-      const indoors = shown(room);
-      glass.show({ drawn: windows.drawn(i), open: windows.openness(i), broken: windows.isBroken(i), hurt: windows.hurtOf(i), shake: windows.shakeOf(i), seen: indoors, near: indoors || out });
+      const plan = windows.plans[i]!;
+      const indoors = shown(plan.room);
+      glass.show({ drawn: windows.drawn(i), open: windows.openness(i), broken: windows.isBroken(i), hurt: windows.hurtOf(i), shake: windows.shakeOf(i), seen: indoors, near: indoors || (out && (this.#inside || faces(plan, plan.out))) });
     });
     // Things are drawn where you can see them, and cast shadows in the house you're at.
-    const rooms = over && here >= 0 ? new Set([-1, ...plan.rooms.keys()].filter((room) => room < 0 || (room >= first && room < last && !beneath(room) && (all || seen.has(room))))) : null;
+    const rooms = over && here >= 0 ? new Map([-1, ...plan.rooms.keys()].filter((room) => room < 0 || (room >= first && room < last && !beneath(room) && seen.has(room))).map((room) => [room, ALL])) : null;
     // And behind you, where the mirror shows it.
     this.#drawn = { seen: rooms ?? (over ? null : seen), region, round: this.#inside };
   }
   #drawn: Drawn = { seen: null, region: 0 };
+
+  /** Draws shadows, with the whole of the house there to cast them. */
+  cast(draw: () => void): void {
+    const { region } = this.light;
+    this.house.cast(region, () => this.view.cast(region, draw));
+  }
 
   #hangDoors(): void {
     this.house.doors.forEach((door, i) => {
@@ -2370,7 +2434,7 @@ export class Game {
       pitch: this.#pitch,
       gap: this.#gap,
       climbing: !!this.#climb,
-      seen: [...this.#seen],
+      seen: [...this.#seen.keys()],
       held: !!this.danger.grip,
       breath: this.danger.breath.level,
       dying: this.#dying,
