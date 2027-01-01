@@ -50,12 +50,16 @@ const STEPS = [
 
 const tollOf = (metres: number): number => Math.min(Math.round((metres * STRAIGHT) / CELL), BUCKETS - ACROSS - 1);
 
-/** How far everywhere is from one place. */
+/** Working outwards from somewhere, as far as it's got. */
+type Wave = { readonly buckets: number[][]; now: number; waiting: number };
+
+/** How far everywhere is from one place. Only worked out as far as anybody asks, since most of a street is too far off to matter. */
 export class Field {
   constructor(
     readonly nav: Nav,
     readonly to: Spot,
     readonly far: Int32Array,
+    readonly wave: Wave,
     /** Whether it goes through windows that would have to be broken. */
     readonly smashes = true,
   ) {}
@@ -63,6 +67,7 @@ export class Field {
   /** Metres to walk, or Infinity if there's no way. */
   from(at: Spot): number {
     const cell = this.nav.nearest(at);
+    if (cell >= 0) this.nav.spread(this, cell);
     const far = cell < 0 ? FAR : this.far[cell]!;
     return far >= FAR ? Infinity : (far * CELL) / STRAIGHT;
   }
@@ -71,7 +76,9 @@ export class Field {
   next(at: Spot): { readonly at: Spot; readonly gate: number | null } | null {
     const { nav, far, smashes } = this;
     let cell = nav.nearest(at);
-    if (cell < 0 || far[cell]! >= FAR) return null;
+    if (cell < 0) return null;
+    nav.spread(this, cell);
+    if (far[cell]! >= FAR) return null;
     let best: Spot = this.to;
     // Cuts corners: as far along the way as can be walked to in a straight line.
     for (let i = 0; i < 20; i++) {
@@ -280,21 +287,28 @@ export class Nav {
 
   /** How far it is to walk to somewhere from everywhere. */
   field(to: Spot, smashes = true): Field {
-    const { cols, rows, shut } = this;
-    const { sheet } = this;
-    const flights = this.#flights;
-    const far = new Int32Array(shut.length).fill(FAR);
+    const far = new Int32Array(this.shut.length).fill(FAR);
     const start = this.nearest(to);
-    if (start < 0) return new Field(this, to, far, smashes);
-    far[start] = 0;
     // Costs are small whole numbers, so squares can wait in buckets instead of being sorted.
     const buckets: number[][] = Array.from({ length: BUCKETS }, () => []);
-    buckets[0]!.push(start);
-    for (let now = 0, waiting = 1; waiting > 0; now++) {
+    if (start >= 0) {
+      far[start] = 0;
+      buckets[0]!.push(start);
+    }
+    return new Field(this, to, far, { buckets, now: 0, waiting: start < 0 ? 0 : 1 }, smashes);
+  }
+
+  /** Carries on outwards until it's certain how far off a square is. Everything nearer than that is certain too. */
+  spread({ far, wave, smashes }: Field, until: number): void {
+    const { cols, rows, shut, sheet } = this;
+    const flights = this.#flights;
+    const { buckets } = wave;
+    for (; wave.waiting > 0 && far[until]! > wave.now; wave.now++) {
+      const { now } = wave;
       const bucket = buckets[now % BUCKETS]!;
       for (let i = 0; i < bucket.length; i++) {
         const cell = bucket[i]!;
-        waiting--;
+        wave.waiting--;
         if (far[cell] !== now) continue;
         const flat = cell >= sheet ? cell - sheet : cell;
         const up = cell - flat;
@@ -319,7 +333,7 @@ export class Nav {
           if (so >= far[next]!) continue;
           far[next] = so;
           buckets[so % BUCKETS]!.push(next);
-          waiting++;
+          wave.waiting++;
         }
         const windows = this.#links.get(cell);
         if (!windows) continue;
@@ -327,11 +341,10 @@ export class Nav {
           if ((link.glazed && !smashes) || now + toll >= far[next]!) continue;
           far[next] = now + toll;
           buckets[(now + toll) % BUCKETS]!.push(next);
-          waiting++;
+          wave.waiting++;
         }
       }
       bucket.length = 0;
     }
-    return new Field(this, to, far, smashes);
   }
 }

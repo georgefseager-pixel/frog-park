@@ -72,6 +72,7 @@ export class Someone {
   /** How many times each thing has happened. */
   readonly count = { grabs: 0, bites: 0, claws: 0, caught: 0, beaten: 0, broken: [] as number[] };
   #tap = 0;
+  #last: { readonly grounds: World['grounds']; readonly costs: string; readonly to: Spot; readonly field: Field } | null = null;
   #blink = 0;
   #everywhere: Set<number>;
 
@@ -159,9 +160,13 @@ export class Someone {
   /** Every way from where things are now, doors and open windows included, but not locked doors or any with one of them on the other side. */
   #wayTo(to: Spot): Field {
     const { world } = this;
+    const { grounds } = world;
     const { left, right, far } = linesOf(world.plan);
     const back = Math.max(...world.plan.houses.map(({ plot }) => plot.z1));
     const gates = world.doors.shutOnes.map(({ index, plan: { x, z, along, width, y = 0 }, locked, blocked }) => ({ index, x, z, y, along, width, cost: locked || blocked || this.horde.zombies.some((each) => each.up && awayFrom(each, { x, z, y }) < 1.6) ? 300 : 0.5 }));
+    // Nothing's moved and nobody's come to a door, so the way's the same as it was.
+    const costs = gates.map(({ index, cost }) => `${index}:${cost}`).join();
+    if (this.#last && this.#last.grounds === grounds && this.#last.costs === costs && this.#last.to === to) return this.#last.field;
     const links = world.windows.plans.flatMap(({ climbs, y }, index) => {
       const [a, b] = climbs && !y ? [world.landing(index, true), world.landing(index, false)] : [null, null];
       return a && b && world.windows.passable(index) ? [{ index, a, b, cost: 4 }] : [];
@@ -169,7 +174,9 @@ export class Someone {
     const blocks = ([0, 1] as const).map((storey) => [...houseBlocks(world.plan, false, storey), ...world.footprints[storey], ...world.doors.openBlocks[storey]]);
     const tall = world.plan.houses.filter(({ storeys = 1 }) => storeys > 1);
     const upper = tall.length ? { blocks: blocks[1]!, floors: tall.map(({ outer }) => outer), flights: world.plan.stairs ?? [] } : null;
-    return new Nav({ x0: left - 1, x1: right + 1, z0: far - 1, z1: back + 0.5 }, blocks[0]!, gates, BODY.radius - 0.03, links, null, upper).field(to);
+    const field = new Nav({ x0: left - 1, x1: right + 1, z0: far - 1, z1: back + 0.5 }, blocks[0]!, gates, BODY.radius - 0.03, links, null, upper).field(to);
+    this.#last = { grounds, costs, to, field };
+    return field;
   }
 
   /** Walks somewhere, round things and through doors and open windows. Pushes off anything that gets hold on the way. Returns whether it got there. */

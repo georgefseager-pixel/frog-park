@@ -58,7 +58,9 @@ describe('something at the front door', () => {
       const garden = { x: me.at.x, z: house.outer.z1 + 1.2 };
       expect(me.walk(garden), `out, ${seed} ${index}`).toBe(true);
       expect(inside(world, me.at)).toBe(false);
-      const van = arriveAt(world.plan);
+      // Left by the kerb one house along, as most people would: near enough to run for, and not right outside.
+      const next = world.plan.houses[index ? index - 1 : 1]!;
+      const van = { x: (next.outer.x0 + next.outer.x1) / 2, z: arriveAt(world.plan).z };
       let held = false;
       me.each = () => (held ||= them.some(({ mood }) => mood === 'hold'));
       if (me.walk(van, BODY.runSpeed, 90)) got++;

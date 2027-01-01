@@ -126,7 +126,10 @@ describe('closing the game', () => {
     world.doors.shut(2);
     for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x: 99, z: 99 }, { x: 0, z: 0 });
     world.doors.lock(2);
-    for (let i = 0; i < 40; i++) world.doors.strike(8, { x: 0, z: -9 });
+    const inside = world.plan.doors.findIndex(({ kind }, i) => kind === 'inside' && i > 2);
+    world.doors.shut(inside);
+    for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x: 99, z: 99 }, { x: 0, z: 0 });
+    for (let i = 0; i < 40; i++) world.doors.strike(inside, { x: 0, z: -9 });
     world.windows.draw(1, !world.windows.isDrawn(1));
     world.windows.smash(3);
     const shelf = new Box();
@@ -138,7 +141,7 @@ describe('closing the game', () => {
     expect(back.doors.locked).toEqual(world.doors.locked);
     expect(back.doors.locked).toContain(2);
     expect(back.doors.hurts).toEqual(world.doors.hurts);
-    expect(back.doors.isBroken(8)).toBe(true);
+    expect(back.doors.isBroken(inside)).toBe(true);
     expect(back.windows.save()).toEqual(world.windows.save());
     expect(back.windows.isBroken(3)).toBe(true);
     world.free();

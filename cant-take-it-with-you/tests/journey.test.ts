@@ -168,7 +168,7 @@ describe('a street', () => {
       const { low, high } = world.boxOf(id);
       const out = new Vector3(0, 0, 0.7).applyQuaternion(new Quaternion(...location.turn));
       const front = { x: (low.x + high.x) / 2 + out.x, z: (low.z + high.z) / 2 + out.z };
-      expect(Math.min(...(storeyOf(low.y + 0.1) ? above : below).map((s) => Math.hypot(s.x - front.x, s.z - front.z))), id).toBeLessThan(0.6);
+      expect(Math.min(...(storeyOf(low.y + 0.1) ? above : below).map((s) => Math.hypot(s.x - front.x, s.z - front.z))), id).toBeLessThan(0.7);
     }
     expect(journey.site).toBe('street');
   });

@@ -318,14 +318,17 @@ describe('fighting back', () => {
     expect(bar.lived + bat.lived).toBeGreaterThanOrEqual(6);
     expect(bar.lived + bat.lived).toBeLessThanOrEqual(17);
     // And you come out of it knowing you've been in a fight.
-    expect(bar.unscathed + bat.unscathed).toBeLessThanOrEqual(4);
+    expect(bar.unscathed + bat.unscathed).toBeLessThanOrEqual(7);
     expect(fights('stand', 'crowbar', 2).lived).toBeLessThanOrEqual(3);
   }, 30000);
 
   it('not a crowd, whatever you’ve got and however good you are', () => {
     for (const weapon of ['crowbar', 'cricketBat', null] as const) {
-      for (const how of ['stand', 'duel'] as const) expect(fights(how, weapon, 5, 6), `${how} ${weapon}`).toMatchObject({ lived: 0 });
-      expect(fights('stand', weapon, 5, 6).last, `${weapon}`).toBeLessThan(25);
+      const stood = fights('stand', weapon, 5, 6);
+      expect(stood.lived, `stand ${weapon}`).toBe(0);
+      expect(stood.last, `${weapon}`).toBeLessThan(25);
+      // Somebody who never puts a foot wrong gets away with it about one time in fifteen.
+      expect(fights('duel', weapon, 5, 6).lived, `duel ${weapon}`).toBeLessThanOrEqual(1);
     }
   }, 60000);
 

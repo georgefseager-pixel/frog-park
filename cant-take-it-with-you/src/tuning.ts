@@ -553,11 +553,11 @@ export const CONTENTS = {
   table: { count: [4, 7], of: { teaTowel: 5, cutlery: 3, plate: 1 } },
   sink: { count: [2, 4], of: { teaTowel: 4, bottle: 0.5, toiletRoll: 2, jar: 0.15 } },
   /** What's left of somebody's shopping. */
-  tins: { count: [0, 2], of: { tin: 2.4, jar: 1.4, packet: 0.8, mug: 2, plate: 1 } },
-  dry: { count: [0, 2], of: { bread: 3, packet: 1.2, jar: 0.8, tin: 0.3, teaTowel: 1 } },
+  tins: { count: [0, 2], of: { tin: 1.8, jar: 1.2, packet: 0.7, mug: 2.3, plate: 1.1 } },
+  dry: { count: [0, 2], of: { bread: 3, packet: 1.1, jar: 0.7, tin: 0.3, teaTowel: 1 } },
   veg: { count: [2, 4], of: { potatoes: 1.5, onions: 2, fruit: 5 } },
   bottles: { count: [0, 2], of: { bottle: 1.9, milk: 2, longLife: 1.1 } },
-  fridge: { count: [2, 4], of: { meat: 3, leftovers: 3, milk: 1.6, cheese: 1.3, eggs: 1.2, fruit: 1.4, jar: 0.5, bottle: 0.3 } },
+  fridge: { count: [2, 4], of: { meat: 3, leftovers: 3, milk: 1.6, cheese: 1.3, eggs: 1.2, fruit: 1.5, jar: 0.3, bottle: 0.3 } },
   toys: { count: [4, 7], of: { figure: 5, bear: 2, rabbit: 1.5, toyCar: 2, book: 1.2, batteries: 0.6, cards: 0.6 } },
   bathroom: { count: [3, 6], of: { toiletRoll: 6, bandage: 0.6, towel: 2 } },
   /** Boxes of what somebody was interested in. */

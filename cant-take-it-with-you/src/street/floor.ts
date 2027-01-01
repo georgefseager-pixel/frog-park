@@ -63,6 +63,7 @@ export class Floor {
     // Nobody stands inside the walls either.
     for (const wall of [around((x0 + x1) / 2, z0 - 0.5, 30, 1), around((x0 + x1) / 2, z1 + 0.5, 30, 1), around(x0 - 0.5, (z0 + z1) / 2, 1, 30), around(x1 + 0.5, (z0 + z1) / 2, 1, 30)]) this.#stamp(wall);
 
+    const leaves: Rect[] = [];
     for (const side of ['front', 'back', 'left', 'right'] as const) {
       for (const { kind, at, width } of room.openings[side] ?? []) {
         if (kind !== 'doorway') continue;
@@ -76,7 +77,11 @@ export class Floor {
         const [near, far] = [line, line + inwards * deep].sort((p, q) => p - q) as [number, number];
         const rect = upright(side) ? { x0: near, x1: far, z0: a, z1: b } : { x0: a, x1: b, z0: near, z1: far };
         this.#clear.push(rect);
-        if (swings) this.#swings.push(rect);
+        if (swings) {
+          this.#swings.push(rect);
+          const [hung, tip] = [at + (door.hinge * width) / 2, line + inwards * width];
+          leaves.push(upright(side) ? { x0: Math.min(line, tip), x1: Math.max(line, tip), z0: hung - 0.025, z1: hung + 0.025 } : { x0: hung - 0.025, x1: hung + 0.025, z0: Math.min(line, tip), z1: Math.max(line, tip) });
+        }
         const stand = line + inwards * 0.42;
         this.#stops.push(upright(side) ? { x: stand, z: at } : { x: at, z: stand });
       }
@@ -131,6 +136,11 @@ export class Floor {
       this.#block({ x0, x1, z0: z1 - BATH.wide, z1 });
       const z = LAVATORY.z(z1);
       this.#block({ x0: x1 - LAVATORY.out - 0.24, x1, z0: z - 0.22, z1: z + 0.22 });
+    }
+    // Doors get left standing open, and there has to be a way round them. Some small rooms haven't one, so those go without.
+    for (const leaf of leaves) {
+      this.#stamp(leaf);
+      if (!this.#joined()) this.#stamp(leaf, -1);
     }
   }
 
