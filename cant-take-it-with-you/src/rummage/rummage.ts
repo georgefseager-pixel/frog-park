@@ -96,6 +96,8 @@ export type Hooks = {
 
 type Region = 'bag' | 'heap' | 'out';
 
+type Tray = { readonly root: Group; readonly container: string; readonly shade: Bay['shade']; full: boolean };
+
 /** On its way out over the edge of the drawer or backpack, until it's clear of both. */
 type Leaving = {
   readonly id: string;
@@ -111,7 +113,10 @@ type Exit = { readonly along: 'x' | 'z'; readonly sign: 1 | -1; readonly edge: n
 export class Rummage {
   /** Sits where the open drawer is. Everything here is measured from the middle of its bottom. */
   readonly stage = new Group();
-  readonly #heap = new Group();
+  /** What's in each part of the furniture you're at. They move with its drawers and shelves. */
+  #trays: Tray[] = [];
+  /** Where the contents of the open one are drawn. */
+  #heap = new Group();
   readonly #bag = new Group();
   readonly #bagModel = buildBackpack();
   readonly #looks = new Map<string, Look>();
@@ -136,7 +141,7 @@ export class Rummage {
     readonly camera: PerspectiveCamera,
     readonly hooks: Hooks,
   ) {
-    this.stage.add(this.#heap, this.#bag);
+    this.stage.add(this.#bag);
     this.#bag.add(this.#bagModel);
     this.stage.visible = false;
     for (let i = 0; i < GRID.cols * GRID.rows; i++) {
@@ -197,6 +202,41 @@ export class Rummage {
     return group;
   }
 
+  /** Puts everything where it is in a piece of furniture before it opens, so it's all there to be seen. */
+  fill(unit: Unit, containerOf: (index: number) => string): void {
+    this.clear();
+    this.#trays = unit.bays.map(({ group, floor, shade }, index) => {
+      const root = new Group();
+      root.position.y = floor;
+      group.add(root);
+      return { root, container: containerOf(index), shade, full: false };
+    });
+    this.fillNext();
+  }
+
+  /** One part a frame: finding how a drawerful lies takes a moment, and the doors aren't open yet. */
+  fillNext(): void {
+    const tray = this.#trays.find(({ full }) => !full);
+    if (tray) this.#fill(tray);
+  }
+
+  #fill(tray: Tray): void {
+    if (tray.full) return;
+    tray.full = true;
+    const pile = this.#pileIn(tray.container);
+    for (const { id } of this.store.inContainer(tray.container)) tray.root.add(this.#look(id).object);
+    tray.shade(pile);
+  }
+
+  /** You've stepped away. */
+  clear(): void {
+    for (const { root } of this.#trays) {
+      root.clear();
+      root.removeFromParent();
+    }
+    this.#trays = [];
+  }
+
   openDrawer(opened: Opened): void {
     this.#open = opened;
     this.#held = null;
@@ -206,8 +246,8 @@ export class Rummage {
     unit.group.add(this.stage);
     this.stage.position.set(x, floor, shut + travel);
     this.stage.quaternion.identity();
-    this.#heap.clear();
-    for (const { id } of this.store.inContainer(container)) this.#heap.add(this.#look(id).object);
+    this.#fill(this.#trays[index]!);
+    this.#heap = this.#trays[index]!.root;
     // Pulling it open jogs everything a little.
     for (const body of pile.bodies) body.vz = 0.05 + 0.05 * Math.random();
     pile.wake();
@@ -222,8 +262,6 @@ export class Rummage {
     room.add(this.stage);
     this.stage.position.copy(at);
     this.stage.rotation.set(0, yaw, 0);
-    this.#heap.clear();
-    this.#heap.position.set(0, 0, 0);
     if (this.#held) {
       this.stage.add(this.#look(this.#held).object);
       this.#restHeld(1);
@@ -233,7 +271,11 @@ export class Rummage {
 
   #showBag(): void {
     this.stage.visible = true;
-    for (const { id } of this.store.packedIn(SPACE)) {
+    const packed = this.store.packedIn(SPACE);
+    // Things can leave the backpack without this open, at the back of the van.
+    const here = new Set(packed.map(({ id }) => id));
+    for (const [id, { object }] of [...this.#looks]) if (object.parent === this.#bag && !here.has(id)) this.#forget(id);
+    for (const { id } of packed) {
       const look = this.#look(id);
       this.#bag.add(look.object);
       this.#settlePacked(look, id, 0);
@@ -256,7 +298,6 @@ export class Rummage {
     if (this.#open) {
       const { group, shut, travel } = this.#open.unit.bays[this.#open.index]!;
       group.position.z = shut + drawerOut * travel;
-      this.#heap.position.z = (drawerOut - 1) * travel;
     }
     const away = (1 - bagIn) * 0.75;
     this.#bag.position.set(this.#frame?.beside ? away : 0, -away * 0.35, this.#frame?.beside ? 0 : away);
@@ -361,7 +402,6 @@ export class Rummage {
   /** The same, and sees anything on its way to the floor out of the drawer at once. */
   finish(): void {
     this.letGo();
-    this.#tipping = [];
     for (const leaving of this.#leaving.splice(0)) this.#throw(leaving);
   }
 
@@ -389,7 +429,6 @@ export class Rummage {
     if (this.#held && !(this.#grip?.dragging && this.#grip.id === this.#held)) {
       if (this.#restHeld(dt)) moving = true;
     }
-    this.#stepTipping(dt);
     if (this.#stepLeaving(dt)) moving = true;
     if (this.#stepPile(dt)) moving = true;
     if (this.#stepBag(dt)) moving = true;
@@ -763,37 +802,10 @@ export class Rummage {
     this.#unsettled = true;
   }
 
-  /** Turns the open drawer out: everything goes over the edge, top things first. */
-  tipOut(): void {
-    this.letGo();
-    const pile = this.#pile;
-    if (!pile) return;
-    this.#tipping = pile.bodies.map(({ id }) => id);
-  }
-  #tipping: string[] = [];
-  #sinceTip = 0;
-
-  get tipping(): boolean {
-    return this.#tipping.length > 0 || this.#leaving.length > 0;
-  }
-
-  #stepTipping(dt: number): void {
-    if (!this.#tipping.length || (this.#sinceTip += dt) < DRAWER.tipSeconds) return;
-    this.#sinceTip = 0;
-    const id = this.#tipping.pop()!;
-    const look = this.#look(id);
-    if (!this.#pile?.bodies.includes(look.body)) return;
-    this.#pile.remove(look.body);
-    this.stage.add(look.object);
-    const aside = (Math.random() - 0.5) * 1.2;
-    const leaving = { id, look, exit: this.#exitFor(look.body, aside, DRAWER.leaveSpeed * 2), speed: DRAWER.leaveSpeed * (0.9 + Math.random() * 0.5), across: aside, time: 0 };
-    this.#leaving.push(leaving);
-    this.#noteHeap(this.#open!.container);
-  }
-
   /** Lets go of everything drawn here, when leaving for somewhere else. */
   free(): void {
     this.shut();
+    this.clear();
     for (const id of [...this.#looks.keys()]) this.#forget(id);
   }
 
@@ -877,6 +889,11 @@ export class Rummage {
     const at = this.stage.localToWorld(new Vector3(x, y, z)).project(this.camera);
     const { clientWidth, clientHeight } = document.querySelector('#view')!;
     return { x: ((at.x + 1) / 2) * clientWidth, y: ((1 - at.y) / 2) * clientHeight };
+  }
+
+  /** For automated play: everything drawn in the backpack. */
+  get drawnInBag(): string[] {
+    return [...this.#looks].filter(([, { object }]) => object.parent === this.#bag).map(([id]) => id);
   }
 
   /** For automated play: what a touch at a point would take hold of. */

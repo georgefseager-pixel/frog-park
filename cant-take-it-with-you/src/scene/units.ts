@@ -381,7 +381,7 @@ export function wardrobe(): Unit {
   const parts = new Parts();
   for (const side of [-1, 1]) plank(parts, [SIDE, top - foot, depth], board, [side * (width / 2 - SIDE / 2), (top + foot) / 2, depth / 2]);
   for (const y of [foot + 0.01, split, top - 0.01]) plank(parts, [width - SIDE * 2, 0.02, depth - 0.004], board, [0, y, depth / 2]);
-  plank(parts, [width - 0.01, top - foot, 0.008], dull('#3a291e'), [0, (top + foot) / 2, 0.006]);
+  plank(parts, [width - 0.01, top - foot - 0.006, 0.006], dull('#3a291e'), [0, (top + foot) / 2, 0.0065]);
   // The upright between the hanging space and the shelves.
   const upright = width / 2 - SIDE - W - PANEL * 2 - 0.024;
   plank(parts, [0.016, top - split, depth - 0.02], board, [upright, (top + split) / 2, depth / 2 - 0.01]);
@@ -439,7 +439,8 @@ export function sideboard(look = 'teak'): Unit {
   plank(parts, [width + 0.03, 0.025, depth + 0.02], board, [0, height - 0.0125, depth / 2]);
   for (const x of [-width / 2 + SIDE / 2, 0, width / 2 - SIDE / 2]) plank(parts, [SIDE, top - foot, depth - 0.02], board, [x, (top + foot) / 2, depth / 2 - 0.01]);
   for (const y of [foot + 0.01, split]) plank(parts, [width - SIDE, 0.02, depth - 0.022], board, [0, y, depth / 2 - 0.01]);
-  parts.box([width - 0.01, top - foot, 0.008], dull('#2b1d12'), [0, (top + foot) / 2, 0.006]);
+  // Thinner than the backs of the trays in front of it, which slide right up to it.
+  parts.box([width - 0.01, top - foot - 0.006, 0.003], dull('#2b1d12'), [0, (top + foot) / 2, 0.0035]);
   for (const side of [-1, 1]) for (const z of [0.07, depth - 0.07]) parts.rod(0.016, foot, board, [side * (width / 2 - 0.08), foot / 2, z], [z > 0.2 ? -0.1 : 0.1, 0, side * 0.1], 12);
   group.add(parts.build());
   const shut = depth - FRONT * 2 - D / 2 + 0.004;
@@ -479,7 +480,7 @@ export function fridge(): Unit {
   for (const side of [-1, 1]) parts.box([0.03, height - 0.05, body], enamel, [side * (width / 2 - 0.015), 0.05 + (height - 0.05) / 2, body / 2]);
   parts.box([width, 0.04, body], enamel, [0, height - 0.02, body / 2]);
   parts.box([width, 0.16, body], enamel, [0, 0.13, body / 2]);
-  parts.box([width - 0.02, height - 0.06, 0.02], lining, [0, height / 2 + 0.02, 0.012]);
+  parts.box([width - 0.02, height - 0.06, 0.02], lining, [0, height / 2 + 0.022, 0.012]);
   parts.box([width - 0.06, 0.05, body - 0.06], dull('#23211f'), [0, 0.025, body / 2]);
   group.add(parts.build());
   const shut = body - D / 2 - 0.012;

@@ -64,6 +64,9 @@ type Live = {
   readonly searched: Set<number>;
   /** How far its doors or lid are open, and the furthest each can go here. */
   swung: number;
+  /** Seconds before its lid starts to lift, while whatever was on it gets out of the way. */
+  wait: number;
+  check: number;
   readonly limits: readonly number[];
 };
 
@@ -222,6 +225,7 @@ export class Game {
     this.#stepDoors(dt);
     this.#blend = Math.min(1, this.#blend + dt / this.#blendSeconds);
     this.#slide(dt);
+    this.rummage.fillNext();
 
     this.world.step(dt);
     this.#aimCamera();
@@ -279,10 +283,6 @@ export class Game {
     const { hands } = this;
     if (press === 'close') {
       this.#go(this.#mode === 'drawer' && this.#live!.unit.bays.length > 1 ? 'front' : 'walk');
-      return;
-    }
-    if (press === 'tipOut') {
-      if (this.#mode === 'drawer' && this.ready) this.rummage.tipOut();
       return;
     }
     if (this.#mode === 'leave') {
@@ -388,7 +388,8 @@ export class Game {
     if (!unit) this.#units.set(key, (unit = UNITS[model]!(look)));
     this.front.add(unit.group);
     standIn(unit.group, this.world, id);
-    this.#live = { id, unit, ajar: unit.bays.map(() => 0), searched: new Set(), swung: 0, limits: this.#limits(unit, id) };
+    this.#live = { id, unit, ajar: unit.bays.map(() => 0), searched: new Set(), swung: 0, wait: 0, check: 0.3, limits: this.#limits(unit, id) };
+    this.rummage.fill(unit, (index) => drawerOf(id, index));
     const blocker = this.#cramped(unit);
     if (blocker) {
       this.#blockedBy(blocker);
@@ -430,6 +431,7 @@ export class Game {
     this.#bagIn = 0;
     this.#opened = index;
     live.searched.add(index);
+    if (live.unit.bays[index]!.travel === 0) this.#clearLid(live);
   }
   #opened = 0;
 
@@ -459,11 +461,11 @@ export class Game {
     );
   }
 
-  /** Furniture or a wall that a drawer or door would run into, or anything standing on a lid. Small things just get pushed under. */
+  /** Furniture or a wall that a drawer or door would run into, or furniture standing on a lid. Small things get pushed aside. */
   #inTheWay(unit: Unit, index: number): string | null {
     const { group, width, height, depth, leaves } = unit;
     const { x: middle, floor, travel } = unit.bays[index]!;
-    if (travel === 0) return this.#onTopOf(unit);
+    if (travel === 0) return this.world.onLid(this.#live!.id).find((id) => typeOf(this.store.get(id).type).kind === 'furniture') ?? null;
     const out = new Vector3(0, 0, 1).applyQuaternion(group.quaternion);
     const skip = ({ id }: { id: string | null }) =>
       id !== null && (id === this.#live?.id || typeOf(this.store.get(id).type).kind !== 'furniture');
@@ -480,26 +482,46 @@ export class Game {
     return null;
   }
 
-  /** Whatever's lying on a lid. */
-  #onTopOf({ group, width, depth, height }: Unit): string | null {
-    const up = new Vector3(0, 1, 0);
-    for (const x of [-0.38, 0, 0.38]) {
-      for (const z of [0.12, 0.5, 0.88]) {
-        const hit = this.world.solids.ray(group.localToWorld(new Vector3(x * width, height - 0.01, z * depth)), up, 0.12, ({ id }) => id === this.#live?.id);
-        if (hit?.id) return hit.id;
-      }
+  /** Opening a lid knocks whatever's on it onto the floor, off the nearest side with room, and clear of the backpack. */
+  #clearLid(live: Live): void {
+    const { world } = this;
+    const on = world.onLid(live.id).filter((id) => !world.isMoving(id));
+    if (!on.length) return;
+    const { group, width, depth, height } = live.unit;
+    const beside = this.#frame.beside;
+    const sides = [
+      { way: new Vector3(-1, 0, 0), edge: width / 2, cost: 0 },
+      { way: new Vector3(1, 0, 0), edge: width / 2, cost: beside ? 0.5 : 0 },
+      { way: new Vector3(0, 0, 1), edge: depth, cost: beside ? 0.1 : 0.5 },
+    ].map((side) => {
+      const from = group.localToWorld(new Vector3(0, height + 0.12, depth / 2));
+      const out = side.way.clone().applyQuaternion(group.quaternion);
+      const room = world.solids.ray(from, out, side.edge + 0.45, ({ id }) => id !== null && (id === live.id || on.includes(id)));
+      return { ...side, out, cost: side.cost + (room ? 5 : 0) };
+    });
+    this.#guard();
+    for (const id of on) {
+      const { low, high } = world.boxOf(id);
+      const at = group.worldToLocal(low.clone().add(high).multiplyScalar(0.5));
+      const radius = Math.hypot(high.x - low.x, high.z - low.z) / 2;
+      const far = ({ way, edge }: { way: Vector3; edge: number }) => edge - at.x * way.x - at.z * way.z;
+      const side = sides.reduce((best, next) => (far(next) + next.cost < far(best) + best.cost ? next : best));
+      const stray = () => Math.random() * 2 - 1;
+      // Up off the lid, and over the edge before it comes down again.
+      const speed = MathUtils.clamp((far(side) + radius + 0.04) / DRAWER.knockSeconds, 0.9, 3.2);
+      // The air slows cloth down a lot more.
+      const push = world.loose.has(id) ? 1.9 : 1;
+      const velocity = side.out.clone().multiplyScalar(speed * push).setY((DRAWER.knockSeconds * 9.81 * Math.sqrt(push)) / 2 + Math.random() * 0.2);
+      const spin = new Vector3(0, 1, 0).cross(side.out).multiplyScalar(5).add(new Vector3(stray(), stray() * 2, stray()));
+      world.knock(id, velocity, spin);
     }
-    const middle = group.localToWorld(new Vector3(0, height, depth / 2));
-    for (const [id, { low, high }] of this.world.loose) {
-      const over = low.x < middle.x + 0.2 && high.x > middle.x - 0.2 && low.z < middle.z + 0.2 && high.z > middle.z - 0.2;
-      if (over && high.y > middle.y && low.y < middle.y + 0.15) return id;
-    }
-    return null;
+    if (!live.swung) live.wait = DRAWER.knockSeconds * 0.45;
   }
 
   #stopLive(): void {
     if (!this.#live) return;
     if (this.rummage.stage.visible) this.rummage.shut();
+    this.rummage.clear();
     this.world.unguard();
     this.#live.unit.group.removeFromParent();
     this.view.hide(this.#live.id, false);
@@ -535,7 +557,13 @@ export class Game {
     });
     const wide = this.#mode === 'front' || this.#mode === 'drawer' ? 1 : 0;
     const was = live.swung;
-    live.swung = towards(was, wide, wide ? DRAWER.swingSeconds : DRAWER.closeSeconds);
+    live.wait = Math.max(0, live.wait - dt);
+    // Cloth can catch on the edge, so see that it really has gone.
+    if (this.#mode === 'drawer' && live.unit.bays[this.#opened]!.travel === 0 && (live.check -= dt) < 0) {
+      live.check = 0.3;
+      this.#clearLid(live);
+    }
+    if (!live.wait) live.swung = towards(was, wide, wide ? DRAWER.swingSeconds : DRAWER.closeSeconds);
     if (live.swung !== was && live.unit.leaves.length) this.view.shadowsStale = true;
     this.#slideDrawers();
     if (this.#mode === 'walk' && this.#blend === 1 && !rummage.stage.visible && live.swung === 0) this.#stopLive();
@@ -551,13 +579,17 @@ export class Game {
     });
   }
 
+  /** Makes the open drawer and the backpack solid, so things fall past them. */
+  #guard(): void {
+    const { stage, blocks } = this.rummage;
+    if (!this.world.solids.guarded) this.world.guard(blocks, stage.getWorldPosition(new Vector3()), stage.getWorldQuaternion(new Quaternion()));
+  }
+
   /** Something has been tossed over the edge of the drawer: it goes on the floor, wherever it lands. */
   #thrown({ id, at, turn, velocity, points }: Thrown): void {
-    const { world, rummage } = this;
+    const { world } = this;
     const { type } = this.store.get(id);
-    if (!world.solids.guarded) {
-      world.guard(rummage.blocks, rummage.stage.getWorldPosition(new Vector3()), rummage.stage.getWorldQuaternion(new Quaternion()));
-    }
+    this.#guard();
     // Nothing is ever let go of perfectly straight, so a drawerful doesn't land in one neat stack.
     const stray = (most: number) => (Math.random() * 2 - 1) * most;
     velocity.add(new Vector3(stray(0.25), 0, stray(0.25)));
@@ -765,8 +797,7 @@ export class Game {
     if (this.#searching) {
       const named = (this.#touched && this.store.has(this.#touched) && this.store.get(this.#touched)) || this.store.inHands();
       const words = named ? wordsFor(named) : null;
-      const full = this.#mode === 'drawer' && this.ready && this.store.inContainer(drawerOf(this.#live!.id, this.#opened)).length > 0;
-      this.#buttons.show({ close: zone ? null : 'Close', words, tipOut: full && !zone ? 'Tip out' : null });
+      this.#buttons.show({ close: zone ? null : 'Close', words });
       return;
     }
     if (this.#mode === 'van') {

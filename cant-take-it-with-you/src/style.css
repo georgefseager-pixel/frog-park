@@ -143,12 +143,6 @@ button:active {
   bottom: calc(env(safe-area-inset-bottom) + 14px);
 }
 
-#tipout {
-  position: fixed;
-  left: calc(env(safe-area-inset-left) + 16px);
-  bottom: calc(env(safe-area-inset-bottom) + 14px);
-}
-
 /* Black between one place and the next. */
 #cut {
   position: fixed;
@@ -256,14 +250,6 @@ button:active {
   }
 
   #close {
-    top: calc(env(safe-area-inset-top) + 6px);
-    bottom: auto;
-    height: 44px;
-    min-width: 88px;
-    padding: 0 20px;
-  }
-
-  #tipout {
     top: calc(env(safe-area-inset-top) + 6px);
     bottom: auto;
     height: 44px;

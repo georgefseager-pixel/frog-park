@@ -305,6 +305,25 @@ describe('falling', () => {
     expect(placed(world, picture.id)).toEqual(hung);
   });
 
+  it('knows what’s on a lid, and sends it clear of the box', () => {
+    const world = empty();
+    const box = put(world, 'blanketBox', lookAt(4.6, 2.6, [4.6, 0, 1.2])).id;
+    const top = world.boxOf(box).high.y;
+    const aim = lookAt(4.6, 2.6, [4.6, top, 1.2]);
+    const bear = put(world, 'bear', aim).id;
+    const mug = put(world, 'mug', lookAt(4.6, 2.6, [4.85, top, 1.2])).id;
+    const sock = hold(world, 'sock').id;
+    world.toss(sock, new Vector3(4.4, top + 0.05, 1.2), new Quaternion(), SPREAD, new Vector3());
+    world.settleNow();
+    const beside = put(world, 'gnome', lookAt(4.6, 2.6, [5.3, 0, 1.3])).id;
+    expect(world.onLid(box).sort()).toEqual([bear, mug, sock].sort());
+    for (const id of world.onLid(box)) world.knock(id, new Vector3(-2.2, 1.6, 0), new Vector3(0, 0, 4));
+    world.settleNow();
+    expect(world.onLid(box)).toEqual([]);
+    for (const id of [bear, mug, sock]) expect(world.boxOf(id).low.y, id).toBeLessThan(0.02);
+    expect(world.onLid(beside)).toEqual([]);
+  });
+
   it('leaves alone anything that was only standing beside it', () => {
     const world = empty();
     const first = put(world, 'gnome', lookAt(4.6, 2.2, [4.6, 0, 0.8]));

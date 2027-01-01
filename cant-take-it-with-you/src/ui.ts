@@ -11,7 +11,7 @@ export function wordsFor(item: Pick<Item, 'type' | 'variation'>): string {
   return detail ? `${name} (${detail})` : name;
 }
 
-export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close' | 'tipOut';
+export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close';
 
 export type Shown = {
   /** Beside the buttons: what they would act on. */
@@ -24,8 +24,6 @@ export type Shown = {
   readonly tip?: string | null;
   readonly bag?: string | null;
   readonly close?: string | null;
-  /** Empties a drawer. Out of the way, on the other side from Close. */
-  readonly tipOut?: string | null;
   /** Along the top, while searching. */
   readonly words?: string | null;
 };
@@ -38,7 +36,6 @@ export class Buttons {
   readonly #tip = find('#tip');
   readonly #bag = find('#bag');
   readonly #close = find('#close');
-  readonly #tipOut = find('#tipout');
   readonly #words = find('#words');
   readonly #zone = find('#zone');
   #now = '';
@@ -50,7 +47,6 @@ export class Buttons {
     wire(this.#tip, 'tip');
     wire(this.#bag, 'bag');
     wire(this.#close, 'close');
-    wire(this.#tipOut, 'tipOut');
 
     // A tap turns it a step. Dragging sideways on the button turns it as far as you like.
     const turn = this.#turn;
@@ -90,7 +86,6 @@ export class Buttons {
     set(this.#tip, shown.tip);
     set(this.#bag, shown.bag);
     set(this.#close, shown.close);
-    set(this.#tipOut, shown.tipOut);
     set(this.#words, shown.words);
     this.#turn.hidden = !shown.turn;
     this.#main.classList.toggle('big', !!shown.big);

@@ -17,12 +17,12 @@ import {
   Vector3,
 } from 'three';
 import { wood } from '../art/surfaces';
-import { gardenOf, HEIGHT, linesOf, YARD, type Plan } from '../house/plan';
+import { gardenOf, HEIGHT, linesOf, YARD, type Plan, type Side } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, matt, paintwork, panel, type Spot } from './kit';
 import { brick, facade, grass, leaves, pane, roofTiles, sky, slabs, tarmac } from './outdoors';
-import { garden } from './textures';
+import { garden, MEADOW, meadow } from './textures';
 
 const textured = (map: MeshStandardMaterial['map'], roughness = 0.95) => new MeshStandardMaterial({ map, roughness });
 
@@ -363,22 +363,32 @@ export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Me
   // What the side and back windows look out on. Only there from indoors.
   const backdrops = new Group();
   const view = new MeshBasicMaterial({ map: garden(), toneMapped: false, fog: false });
-  plan.rooms.forEach((room) => {
-    for (const side of ['back', 'right'] as const) {
-      for (const { kind, at } of room.openings[side] ?? []) {
-        if (kind !== 'window') continue;
-        const picture = new Mesh(new PlaneGeometry(40, 20), view);
-        if (side === 'back') {
-          picture.rotation.y = Math.PI;
-          picture.position.set(at, 4.2, room.z1 + 19);
-        } else {
-          picture.rotation.y = -Math.PI / 2;
-          picture.position.set(room.x1 + 19, 4.2, at + 3);
-        }
-        backdrops.add(picture);
-      }
-    }
-  });
+  const turf = new MeshBasicMaterial({ map: meadow(), toneMapped: false, fog: false });
+  const beyond = (ax: number, bx: number, az: number, bz: number) => {
+    const mesh = new Mesh(new PlaneGeometry(bx - ax, bz - az), turf);
+    const uv = mesh.geometry.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (bx - ax)) / MEADOW, (uv.getY(i) * (bz - az)) / MEADOW);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set((ax + bx) / 2, ground, (az + bz) / 2);
+    backdrops.add(mesh);
+  };
+  // One picture for each side of the house, however many windows look out on it.
+  const looksOut = (side: Side) => plan.rooms.some(({ openings }) => openings[side]?.some(({ kind }) => kind === 'window'));
+  const far19 = { x: outer.x1 + 19, z: outer.z1 + 19 };
+  if (looksOut('back')) {
+    const picture = new Mesh(new PlaneGeometry(56, 20), view);
+    picture.rotation.y = Math.PI;
+    picture.position.set((outer.x0 + outer.x1) / 2, 4.2, far19.z);
+    backdrops.add(picture);
+    beyond((outer.x0 + outer.x1) / 2 - 28, (outer.x0 + outer.x1) / 2 + 28, outer.z1, far19.z);
+  }
+  if (looksOut('right')) {
+    const picture = new Mesh(new PlaneGeometry(56, 20), view);
+    picture.rotation.y = -Math.PI / 2;
+    picture.position.set(far19.x, 4.2, (outer.z0 + outer.z1) / 2 + 3);
+    backdrops.add(picture);
+    beyond(outer.x1, far19.x, outer.z0 - 24, outer.z1);
+  }
 
   const still = joined(root);
   root.clear();

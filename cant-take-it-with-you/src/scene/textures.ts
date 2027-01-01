@@ -1,4 +1,4 @@
-import { CanvasTexture, MathUtils, type Texture } from 'three';
+import { CanvasTexture, MathUtils, RepeatWrapping, type Texture } from 'three';
 import { paint, single, soft, speckle, tiled, type Ctx } from '../art/paint';
 import { between, makeRng } from '../rng';
 
@@ -465,6 +465,31 @@ export function tiles(): Texture {
     speckle(ctx, rng, 1600, 0.07);
   });
   return tiled(canvas, [0.17, 0.17]);
+}
+
+/** How many metres of long grass the picture of it covers. */
+export const MEADOW = 5;
+
+/** The same garden underfoot, to go between the house and the picture. */
+export function meadow(): Texture {
+  const rng = makeRng(61);
+  const texture = single(
+    paint(512, 512, (ctx) => {
+      ctx.fillStyle = '#8f9270';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 5200; i++) {
+        const [x, y] = [rng() * 512, rng() * 512];
+        ctx.strokeStyle = `rgba(${between(rng, 96, 156)},${between(rng, 100, 146)},${between(rng, 62, 92)},0.5)`;
+        ctx.lineWidth = between(rng, 1, 2.2);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + between(rng, -5, 5), y - between(rng, 5, 15));
+        ctx.stroke();
+      }
+    }),
+  );
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  return texture;
 }
 
 /** Out of the kitchen window: a garden left to itself, a shed, and fog. */

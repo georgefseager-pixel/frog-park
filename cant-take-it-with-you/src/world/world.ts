@@ -248,6 +248,29 @@ export class World {
     return found;
   }
 
+  /** Everything on top of something with a lid, cloth included, with the lowest first. */
+  onLid(id: string): string[] {
+    const { low, high } = this.boxOf(id);
+    const on = this.restingOn(id);
+    for (const [cloth, loose] of this.loose) {
+      const over = loose.low.x < high.x - 0.03 && loose.high.x > low.x + 0.03 && loose.low.z < high.z - 0.03 && loose.high.z > low.z + 0.03;
+      if (over && loose.high.y > high.y && loose.low.y < high.y + 0.4) on.push(cloth);
+    }
+    return on.sort((a, b) => this.boxOf(a).low.y - this.boxOf(b).low.y);
+  }
+
+  /** Sends something flying from where it is. */
+  knock(id: string, velocity: Vector3, spin: Vector3): void {
+    const { location } = this.store.get(id);
+    if (location.place !== 'world') return;
+    const at = new Vector3(...location.at);
+    const turn = new Quaternion(...location.turn);
+    const points = this.loose.get(id)?.points;
+    if (points) for (let i = 1; i < points.length; i += 3) points[i]! += 0.02;
+    else this.solids.where(id, at, turn);
+    this.toss(id, at, turn, location.rest, velocity, spin, points);
+  }
+
   #touches(id: string, others: ReadonlySet<string>): boolean {
     for (const other of others) if (this.solids.close(id, other, 0.012)) return true;
     return false;
