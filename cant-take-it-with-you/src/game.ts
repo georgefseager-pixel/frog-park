@@ -1450,6 +1450,9 @@ export class Game {
     this.#speed.x += (wantX - this.#speed.x) * share;
     this.#speed.z += (wantZ - this.#speed.z) * share;
 
+    // Opening a door towards you means stepping back from it.
+    Object.assign(this.#speed, this.world.doors.stepBack(this.#at));
+
     const { ground } = this.world;
     const { x, z } = this.#at;
     const wanted = this.danger.horde.pushOut({ x: x + this.#speed.x * dt, z: z + this.#speed.z * dt }, BODY.radius);

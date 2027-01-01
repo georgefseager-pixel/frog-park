@@ -348,7 +348,7 @@ Once you’re back from a trip and have put everything where you want it, you ca
 > No toothbrush or toothpaste.
 
 - **Your character eats and drinks for themselves,** from whatever you’ve brought home: fresh food first, before it goes off, then the rest. You can still eat something yourself whenever you like.
-- **Going without shows.** “Nothing to eat.” A night with food and water leaves you better off than when you went to bed, and a night without leaves you clearly worse.
+- **Going without shows.** “Nothing to eat.” It says so whenever the cupboard’s bare, even on a night you could do without. A night with food and water leaves you better off than when you went to bed, and a night without leaves you clearly worse.
 - **Everything in it really happened.** It names actual items you own, and anything eaten or used up is gone from where you put it.
 - **Your character can only use what works.** A console with no power or controller doesn’t count.
 - **Say when something runs out,** such as the last toilet roll, so it’s never a surprise later.
@@ -444,6 +444,9 @@ Survival exists to push the player out of the door. Playing carefully should wor
 Zombies react to sound first and sight second. One is a problem. Two are a reason to leave. Five will kill anyone who stands and fights.
 
 - **There are plenty of them.** Several are about on any street when you get there, and some are shut in the houses. Every loud noise brings more, and they don’t all go away again.
+- **You get a moment when you arrive.** Nobody’s waiting right where you park, and it’s a little while before they notice you: longest on your first trip, when the nearest house has nobody in it either. Get indoors before it runs out.
+- **More with every trip.** The first street has half a dozen. Ten trips in, there are twice as many, and quiet is harder to come by.
+- **Running usually works, if you do it at once.** Someone who leaves when they’re noticed nearly always gets away. Someone who finishes the drawer first gets hurt, and someone who stays dies.
 - **They’re patient, then quick.** They shuffle until they’re sure of you, and then they’re faster than you walk, with a lunge at the end. You can outrun one, but not for long, and not while carrying a sofa.
 - **They grab.** Arms up, then a lunge, so there’s always a moment to step back or shove. Once one has hold of you, you have a couple of seconds to push it off before it bites. Its friends don’t wait their turn.
 - **They’re heavy.** They’re thrown about by a blow, they fall differently every time, and they get back up. Stopping one for good takes several.
@@ -459,8 +462,11 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 | Dropping something | 4 m for a chair, 15 m or more for something heavy |
 | Forcing a door by hand | 25 m |
 | Forcing a door with a crowbar | 8 m |
+| Opening a window, or climbing through one | 5 to 6 m |
+| Shoving or swinging | 5 m, and 8 m when it lands |
 | Breaking a window | 22 m |
 | A zombie banging on a door | 12 m, so one brings others |
+| A door coming down | 17 m |
 | Starting the van | 30 m |
 | Driving | 15 m at a crawl, 35 m or more at speed |
 | Running a generator | 20 m, for as long as it’s on. Only out on a trip: at home, noise does nothing |
@@ -476,10 +482,12 @@ The heart of a trip is being in someone’s house with something outside that wa
 - **Hiding works.** With the doors shut and the curtains drawn, they can’t see you. If you keep quiet, the ones outside walk past.
 - **Open curtains don’t.** Anything that can see you through a window knows you’re there. Drawn curtains make a room darker, so it’s harder to search.
 - **Doors buy time, and then they go.** A zombie that knows you’re in there bangs until the door splinters and comes down. A front door lasts longer than a bedroom door, and a locked one longer still. More of them are quicker. A broken door stays broken.
-- **Windows too.** They bang on the glass, break it and climb in. That takes them a while, and it’s loud.
-- **Heavy furniture holds a door.** Nothing gets past a wardrobe pushed against it, but it’s loud to move, and it’s one way out fewer for you.
+- **You can see how long you’ve got.** The wood splits a little more with every blow, and a dark shape stands behind the frosted glass.
+- **Windows too.** They bang on the glass, break it and drag themselves in over the sill. Glass goes sooner than a door does, but climbing through takes them a few seconds, and it’s loud.
+- **Heavy furniture holds a door.** Nothing gets past a wardrobe pushed against it, but it’s loud to move, and it’s one way out fewer for you. Light things don’t hold anything: a door isn’t saved by a pair of shoes.
 - **There’s another way out.** The back door, a bedroom window, over the sill and round the side. Looking for it is the first thing a careful player does.
-- **Getting in works the same way.** Some houses are locked up. Find a window that was left open, force the door, or break the glass.
+- **Getting in works the same way.** Some houses are locked up. Find a window that was left open, force the door, or break the glass. Climbing in through broken glass cuts you.
+- **A way out is never cut off by accident.** An open door mustn’t end up standing across the only passage.
 
 ### Fighting
 
@@ -522,7 +530,7 @@ Play it straight. The game treats a stuffed bear and a bottle of water with the 
 - **Items are data.** One definition per type holds its name, footprint, size, weight, kind, title and genre, surfaces, model, what it needs to work (power, fuel, batteries, a part or another item), what it uses up, and what it does for comfort and boredom. Adding an item should never need new game code.
 - **One record per object.** Each item has an id, a type, a variation and exactly one location: in the world, backpack, vehicle, hands or another container. This prevents duplicates and makes “take the drawers full” work without special handling.
 - **Trips come from a seed.** The same seed always builds the same street, which makes bugs repeatable. Keep the generator separate from rendering so it can be tested on its own.
-- **Two kinds of place.** Home is saved in full. A trip saves its seed plus what has changed, and is discarded on leaving.
+- **Two kinds of place.** Home is saved in full. So is the street while you’re on it, and it’s discarded on leaving.
 - **Tuning numbers live in one file:** hunger, comfort, boredom, noise distances, zombie speed, grid sizes, loot shares and region odds.
 
 ### Performance on phones
@@ -535,14 +543,14 @@ Play it straight. The game treats a stuffed bear and a bottle of water with the 
 
 - Packing: fit, rotate, reject and swap.
 - Items: moving one never duplicates or loses it.
-- Generator: across 1,000 seeds, every house can be entered, every room reached, every house has two ways out, and every home holds at least two or three things worth stopping for.
-- Danger: a player who stands still and swings at a crowd dies, one who leaves by the back gets away, and one who hides quietly isn’t found.
+- Generator: across 1,000 seeds, every house can be entered, every room reached, every house has two ways out, no open door blocks a passage, and every home holds at least two or three things worth stopping for.
+- Danger: a player who stands still and swings at a crowd dies, one who leaves by the back or a window gets away, and one who hides quietly behind drawn curtains isn’t found.
 - Saves: saving and loading gives back an identical home.
 - Days: the rundown only mentions things that are in the home and work, whatever it says was used up is gone, and no single item changes a stat by much.
 
 ## Build phases for Claude Code
 
-Build one phase at a time, and play it on a real phone before starting the next. Phases 1 and 2 matter most: if rummaging and arranging aren’t satisfying on their own, zombies won’t fix that.
+Phases 0 to 5 are built. Build one phase at a time, and play it on a real phone before starting the next. Phases 1 and 2 matter most: if rummaging and arranging aren’t satisfying on their own, zombies won’t fix that.
 
 ### Rules for every phase
 

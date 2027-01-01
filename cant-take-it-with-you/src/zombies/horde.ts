@@ -1,6 +1,6 @@
 /** Everyone in one place who isn't you: what they can hear, where they come from, and how they get about. */
 import { Vector3 } from 'three';
-import { houseAt, houseBlocks, linesOf, roomAt, type Plan } from '../house/plan';
+import { houseAt, houseBlocks, linesOf, plotAt, roomAt, type Plan } from '../house/plan';
 import type { Site } from '../items/store';
 import { floorAt, walkTo, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
@@ -87,13 +87,15 @@ export class Horde {
   /** The street as you find it: some in the houses, some round the back, some in the road, and none of them near you. */
   settle(trip: number, you: Spot): void {
     const { rng, plan } = this;
-    this.#grace = trip <= 1 ? ZOMBIES.grace : 0;
+    this.#grace = ZOMBIES.grace[trip <= 1 ? 0 : 1]!;
     // The first trip has as few as there can be.
-    const count = ([least, most]: readonly [number, number]) => (trip <= 1 ? least : Math.min(least + Math.floor((trip - 1) / 2) + Math.floor(rng() * 1.8), most));
+    const count = ([least, most]: readonly [number, number]) => (trip <= 1 ? least : Math.min(least + Math.floor((trip - 1) / 3) + Math.floor(rng() * 1.8), most));
     const away = ZOMBIES.startsAway[trip <= 1 ? 0 : 1]!;
     const nav = this.#map();
     const apart = (spot: Spot) => this.zombies.every((other) => awayFrom(other, spot) > 1.6);
-    const rooms = plan.rooms.map((_, i) => i).filter((i) => !['hall', 'passage'].includes(plan.rooms[i]!.name));
+    // And nobody's in the first house you come to, so what goes wrong there is your own doing.
+    const near = trip <= 1 ? plan.houses[plotAt(plan, you.x)]!.rooms : [0, 0];
+    const rooms = plan.rooms.map((_, i) => i).filter((i) => !['hall', 'passage'].includes(plan.rooms[i]!.name) && (i < near[0]! || i >= near[1]!));
     for (let i = count(ZOMBIES.inside); i > 0 && rooms.length; i--) {
       const [room] = rooms.splice(Math.floor(rng() * rooms.length), 1);
       const { x0, x1, z0, z1 } = plan.rooms[room!]!;

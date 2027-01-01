@@ -221,4 +221,53 @@ describe('a street that has really been built', () => {
     expect(wrong).toEqual([]);
     expect(missing / planned).toBeLessThan(0.03);
   }, 120000);
+
+  it('never has a door left standing across a passage, whichever side it’s opened from and however close to it you are', () => {
+    const wrong: string[] = [];
+    let [opened, back] = [0, 0];
+    for (const seed of [3, 5, 11]) {
+      const { plan, kinds } = streetFrom(seed);
+      const left = furnish(plan, kinds, seed);
+      const world = new World(RAPIER, new ItemStore(), new Map(), plan, { ...left, locked: [], angles: [], hurt: [] }, left.windows);
+      furnishStreet(world, left.things);
+      world.settleNow();
+      const walls = houseBlocks(plan, false);
+      const { x, z } = arriveAt(plan);
+      const middleOf = ({ x0, x1, z0, z1 }: Plan['rooms'][number]) => [(x0 + x1) / 2, (z0 + z1) / 2] as const;
+      const free = new Chart(plan, walls, BODY.radius, 0.08).from(x, z);
+      const could = (room: Plan['rooms'][number]) => free(...middleOf(room), 0.7);
+      expect(plan.rooms.every(could)).toBe(true);
+      plan.doors.forEach((door, i) => {
+        if (door.kind !== 'inside') return;
+        for (const side of [1, -1]) {
+          for (const off of [0.42, 0.75]) {
+            const at = door.along === 'x' ? { x: door.x, z: door.z + side * off } : { x: door.x + side * off, z: door.z };
+            const going = door.along === 'x' ? { x: 0, z: -side * 1.45 } : { x: -side * 1.45, z: 0 };
+            for (let t = 0; t < 30; t++) world.doors.step(1 / 30, at, t < 3 ? going : { x: 0, z: 0 });
+            if (!world.doors.isOpen(i)) {
+              wrong.push(`${seed}: door ${i} won't open from ${side * off}`);
+              continue;
+            }
+            opened++;
+            if (world.doors.angles[i]! < 0) back++;
+            // Only the walls and this door matter: everything else has a test of its own.
+            const cutOff = (cell: number) => {
+              const reached = new Chart(plan, [...walls, ...world.doors.openBlocks], BODY.radius, cell).from(x, z);
+              return plan.rooms.flatMap((room, r) => (reached(...middleOf(room), 0.7) ? [] : [{ room, r }]));
+            };
+            cutOff(0.08).length && cutOff(0.03).forEach(({ room, r }) => {
+              wrong.push(`${seed}: door ${i} opened from ${side * off} cuts off the ${room.name} (${r})`);
+            });
+            world.doors.shut(i);
+            for (let t = 0; t < 30; t++) world.doors.step(1 / 30, { x: 999, z: 999 }, { x: 0, z: 0 });
+          }
+        }
+      });
+      world.free();
+    }
+    expect(wrong).toEqual([]);
+    expect(opened).toBeGreaterThan(50);
+    // There's still room for some of them to go the other way.
+    expect(back).toBeGreaterThan(0);
+  }, 60000);
 });

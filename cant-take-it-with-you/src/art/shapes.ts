@@ -2,7 +2,7 @@
  * Everything the game needs to know about the shape of a solid thing: how to draw it
  * near and far, what it looks like from above, and what others bump into.
  */
-import { type BufferGeometry, DoubleSide, Euler, type Group, Matrix4, type Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Euler, type Group, Matrix4, type Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import { restsOf, typeOf, type Turn, type TypeKey } from '../items/catalogue';
 import { profileOf, type Profile } from '../rummage/profile';
 import { atQuality } from './build';
@@ -16,12 +16,32 @@ export type Solid = {
   readonly meshes: readonly Drawn[];
   /** The same meshes made roughly, for seeing from across a room. */
   readonly rough: () => readonly BufferGeometry[];
+  /** All of that as one piece, with nothing but its shape, for casting a shadow. What can be seen from both sides casts from both. */
+  readonly shade: () => readonly { readonly geometry: BufferGeometry; readonly both: boolean }[];
   readonly profile: () => Profile;
   /** Corner points of each solid piece, as x, y, z. */
   readonly hulls: readonly Float32Array[];
   /** What was done to the model to centre it, for matching a moving copy to it. */
   readonly fit: Matrix4;
 };
+
+/** Several shapes in one, without their paint. Null for none. */
+function shapeOnly(parts: readonly BufferGeometry[]): BufferGeometry | null {
+  if (!parts.length) return null;
+  const points: number[] = [];
+  const corners: number[] = [];
+  for (const part of parts) {
+    const from = points.length / 3;
+    const position = part.getAttribute('position');
+    for (let i = 0; i < position.count; i++) points.push(position.getX(i), position.getY(i), position.getZ(i));
+    const index = part.getIndex();
+    for (let i = 0; i < (index ?? position).count; i++) corners.push(from + (index ? index.getX(i) : i));
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
+  geometry.setIndex(corners);
+  return geometry;
+}
 
 /** A number that stays the same for the same item, so its creases never change. */
 export function seedOf(id: string): number {
@@ -119,6 +139,7 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
     : [outline(all.flatMap((points) => [...points]))];
 
   let rough: BufferGeometry[] | null = null;
+  let shade: { geometry: BufferGeometry; both: boolean }[] | null = null;
   let profile: Profile | null = null;
   const made: Solid = {
     key,
@@ -127,6 +148,11 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
     meshes: (group.children as Mesh<BufferGeometry, MeshStandardMaterial>[]).map(({ geometry, material }) => ({ geometry, material })),
     rough: () =>
       (rough ??= (atQuality(0.34, () => build(look)).children as Mesh[]).map((child) => child.geometry.applyMatrix4(fit))),
+    shade: () =>
+      (shade ??= [false, true].flatMap((both) => {
+        const geometry = shapeOnly(made.rough().filter((_, i) => (made.meshes[i]!.material.side === DoubleSide) === both));
+        return geometry ? [{ geometry, both }] : [];
+      })),
     profile: () => (profile ??= profileOf(all.flatMap((points) => [...points]), null)),
   };
   solids.set(key, made);

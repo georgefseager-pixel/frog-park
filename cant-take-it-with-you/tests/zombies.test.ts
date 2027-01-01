@@ -2,7 +2,7 @@ import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { linesOf } from '../src/house/plan';
+import { linesOf, plotAt } from '../src/house/plan';
 import { typeOf } from '../src/items/catalogue';
 import { walkTo } from '../src/player/walk';
 import { makeRng } from '../src/rng';
@@ -459,9 +459,13 @@ describe('the street', () => {
         // Some in the houses, and some you can see outside.
         expect(zombies.length).toBeGreaterThanOrEqual(trip === 1 ? 5 : 8);
         expect(zombies.some(({ x, z }) => world.plan.houses.every(({ outer }) => x < outer.x0 || x > outer.x1 || z < outer.z0))).toBe(true);
-        for (const zombie of zombies) expect(awayFrom(zombie, at)).toBeGreaterThan(ZOMBIES.startsAway[trip === 1 ? 0 : 1]! - 4);
+        // The ones indoors can be a bit closer, with a wall in between.
+        const indoors = ({ x, z }: Zombie) => world.plan.houses.some(({ outer }) => x > outer.x0 && x < outer.x1 && z > outer.z0);
+        for (const zombie of zombies) expect(awayFrom(zombie, at)).toBeGreaterThan(indoors(zombie) ? 4 : ZOMBIES.startsAway[trip === 1 ? 0 : 1]! - 0.2);
         total += zombies.length;
         if (trip === 1) {
+          const { outer } = world.plan.houses[plotAt(world.plan, at.x)]!;
+          expect(zombies.some(({ x, z }) => x > outer.x0 && x < outer.x1 && z > outer.z0 && z < outer.z1)).toBe(false);
           me.wait(30);
           noticed += Number(zombies.some(({ hunting }) => hunting));
           expect(me.count.grabs).toBe(0);

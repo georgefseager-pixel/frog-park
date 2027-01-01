@@ -148,20 +148,6 @@ export class Doors {
     return to !== 0;
   }
 
-  /** Leans on a shut door from one side. It only goes away from whoever's pushing. Returns whether it did. */
-  push(index: number, at: { x: number; z: number }): boolean {
-    const state = this.#states[index]!;
-    const { plan, locked, angle, goal, fell } = state;
-    if (locked || fell || angle !== 0 || goal !== 0) return false;
-    const way = (plan.along === 'x' ? at.z - plan.z : at.x - plan.x) * plan.into > 0 ? -1 : 1;
-    this.solids.prop(state.name, null);
-    const { angle: far } = this.#limit(plan, way);
-    this.#put(state);
-    if (far < DOORS.least) return false;
-    this.#swing(state, way * far, false);
-    return true;
-  }
-
   /** Whether an open one could be shut: nothing standing in the way of it. */
   canShut(index: number): boolean {
     const { plan, angle, goal, fell } = this.#states[index]!;
@@ -278,9 +264,9 @@ export class Doors {
   #opening(state: State, at: { x: number; z: number }): [number, string | null] {
     const { plan } = state;
     const off = (plan.along === 'x' ? at.z - plan.z : at.x - plan.x) * plan.into;
-    // Not in your face.
-    const ways = off > 0 && off < plan.width + 0.05 ? [-1, 1] : [1, -1];
     this.solids.prop(state.name, null);
+    // Not in your face, unless the other way would leave it standing across a passage that nobody could then get down.
+    const ways = off > 0 && off < plan.width + 0.05 && this.#clearBeyond(plan) ? [-1, 1] : [1, -1];
     let what: string | null = null;
     let found = 0;
     for (const way of ways) {
@@ -293,6 +279,26 @@ export class Doors {
     }
     if (found === 0) this.#put(state);
     return [found, what];
+  }
+
+  /** Whether there'd be room to get round the end of it if it opened the wrong way. */
+  #clearBeyond(plan: DoorPlan): boolean {
+    const { at } = hang(plan, -DOORS.widest);
+    const way = plan.along === 'x' ? new Vector3(0, 0, -plan.into) : new Vector3(-plan.into, 0, 0);
+    const end = at.addScaledVector(way, plan.width);
+    return [0.35, 1.1].every((y) => [-1.2, -0.6, 0, 0.6, 1.2].every((aside) => !this.solids.ray(end.clone().setY(y), way.clone().applyAxisAngle(UP, aside), DOORS.passes)));
+  }
+
+  /** Which way to step back, in metres a second, for anyone a door is being pulled towards. Null if they're clear of it. */
+  stepBack(at: { x: number; z: number }): { x: number; z: number } | null {
+    for (const { plan, angle, goal } of this.#states) {
+      if (goal <= 0 || angle >= goal) continue;
+      const { x, z, along, width, into } = plan;
+      const [aside, off] = along === 'x' ? [at.x - x, (at.z - z) * into] : [at.z - z, (at.x - x) * into];
+      if (off <= 0 || off > width + 0.12 || Math.abs(aside) > width / 2 + 0.2) continue;
+      return along === 'x' ? { x: 0, z: into * DOORS.stepBack } : { x: into * DOORS.stepBack, z: 0 };
+    }
+    return null;
   }
 
   #limit(plan: DoorPlan, way: number, hard = false): { angle: number; blocker: string | null } {

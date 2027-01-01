@@ -148,6 +148,14 @@ describe('the end of a day', () => {
     expect(bare.life.water).toBeLessThan(0.25);
   });
 
+  it('says the cupboard is bare even on a night you can do without', () => {
+    const { store, life } = evening([['vase']], { food: 0.9, water: 0.9 });
+    const night = spendNight(store, life, 'bed');
+    expect(words(night).sort()).toEqual(['Nothing to drink.', 'Nothing to eat.', 'Slept well enough on the bed.']);
+    const stocked = evening([['tin'], ['bottle']], { food: 1, water: 1 });
+    expect(words(spendNight(stocked.store, stocked.life, 'bed'))).toEqual(['Wasn’t hungry.', 'Slept well enough on the bed.']);
+  });
+
   it('never eats what has gone off, and eats what is about to first', () => {
     const rotten = evening([['fruit', 3], ['bread']]);
     expect(spendNight(rotten.store, rotten.life, 'bed').used).toEqual([]);

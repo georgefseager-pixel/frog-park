@@ -69,7 +69,7 @@ export function showPeople(query: URLSearchParams): void {
         const count = Math.floor(columns / moods.length);
         for (let i = 0; i < count; i++) {
           const from = (i * long) / count;
-          for (let t = 0; t < long / count; t += frame) figure.step(frame, (clock += frame), { ...shown, mood, pace: mood === 'rising' ? 0 : 1, span: long, ...struck, struck: 1, time: long - from - t, lift: mood === 'clamber' ? 0.3 * Math.min((from + t) / 1, 1) : 0 }, flat);
+          for (let t = 0; t < long / count; t += frame) figure.step(frame, (clock += frame), { ...shown, mood, pace: mood === 'rising' ? 0 : 1, span: long, ...struck, struck: 1, time: long - from - t, lift: mood === 'clamber' ? 0.16 * Math.min((from + t) / 1, 1) : 0 }, flat);
           draw(figure, row, col++, true);
         }
       }

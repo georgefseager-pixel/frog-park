@@ -170,6 +170,8 @@ export class Sound {
     const context = this.#context!;
     const start = context.currentTime + SOON + at;
     for (const [times, share, last] of type === 'sine' ? OVERTONES : ONE) {
+      // Too high for anyone to hear.
+      if (from * times > 16000) continue;
       const source = context.createOscillator();
       source.type = type;
       source.frequency.setValueAtTime(from * times, start);

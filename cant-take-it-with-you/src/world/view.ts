@@ -5,11 +5,13 @@
 import {
   type BufferAttribute,
   Color,
+  DoubleSide,
   Frustum,
   Group,
   InstancedMesh,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   type Object3D,
   type PerspectiveCamera,
@@ -35,14 +37,18 @@ type Kind = {
   readonly things: Map<string, Thing>;
   near: InstancedMesh[];
   far: InstancedMesh[];
+  /** Every one of them, wherever it is, and only for its shadow. */
+  shade: InstancedMesh[];
   room: number;
   /** What was last sent to the graphics chip, to avoid sending it again. */
   order: string;
   changed: boolean;
-  farSeen: number;
   all: number;
 };
 
+/** Never seen. */
+const SHADE = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const SHADE_BOTH = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide });
 const PLAIN = new Color(1, 1, 1);
 const LIT = new Color(1.42, 1.34, 1.18);
 
@@ -118,7 +124,7 @@ export class WorldView {
 
   /** Lets go of everything drawn, when leaving for somewhere else. Shapes and paints are shared, and stay. */
   free(): void {
-    for (const { near, far } of this.#kinds.values()) for (const mesh of [...near, ...far]) mesh.dispose();
+    for (const { near, far, shade } of this.#kinds.values()) for (const mesh of [...near, ...far, ...shade]) mesh.dispose();
     for (const mesh of this.#cloths.values()) mesh.geometry.dispose();
     this.root.clear();
   }
@@ -173,11 +179,10 @@ export class WorldView {
       kind.order = order;
       kind.changed = false;
       this.#fill(kind.near, near, near.length);
-      this.#fill(kind.far, [...far, ...rest], far.length);
-      kind.farSeen = far.length;
-      kind.all = far.length + rest.length + near.length;
-      // Near ones cast their shadows through the simpler shape too.
-      this.#fill(kind.far, near, kind.farSeen, far.length + rest.length);
+      this.#fill(kind.far, far, far.length);
+      // Where they are in the list doesn't matter, so it's only sent when something has moved.
+      kind.all = near.length + far.length + rest.length;
+      this.#fill(kind.shade, [...near, ...far, ...rest], 0);
     }
   }
 
@@ -195,23 +200,23 @@ export class WorldView {
     return this.#things.size + this.#cloths.size;
   }
 
-  #fill(meshes: readonly InstancedMesh[], ids: readonly string[], seen: number, from = 0): void {
+  #fill(meshes: readonly InstancedMesh[], ids: readonly string[], seen: number): void {
     for (const mesh of meshes) {
       ids.forEach((id, i) => {
-        mesh.setMatrixAt(from + i, this.#things.get(id)!.matrix);
-        mesh.setColorAt(from + i, id === this.#lit ? LIT : PLAIN);
+        mesh.setMatrixAt(i, this.#things.get(id)!.matrix);
+        if (mesh.instanceColor) mesh.setColorAt(i, id === this.#lit ? LIT : PLAIN);
       });
       mesh.count = seen;
       if (!ids.length) continue;
       mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor!.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
 
   #kindFor(solid: Solid): Kind {
     let kind = this.#kinds.get(solid.key);
     if (!kind) {
-      kind = { solid, things: new Map(), near: [], far: [], room: 0, order: '', changed: true, farSeen: 0, all: 0 };
+      kind = { solid, things: new Map(), near: [], far: [], shade: [], room: 0, order: '', changed: true, all: 0 };
       this.#kinds.set(solid.key, kind);
     }
     if (kind.things.size + 1 > kind.room) this.#makeRoom(kind, Math.max(4, kind.room * 2));
@@ -219,7 +224,7 @@ export class WorldView {
   }
 
   #makeRoom(kind: Kind, room: number): void {
-    for (const mesh of [...kind.near, ...kind.far]) {
+    for (const mesh of [...kind.near, ...kind.far, ...kind.shade]) {
       this.root.remove(mesh);
       mesh.dispose();
     }
@@ -227,21 +232,24 @@ export class WorldView {
     kind.room = room;
     kind.changed = true;
     kind.near = kind.solid.meshes.map(({ geometry, material }) => new InstancedMesh(geometry, material, room));
-    kind.far = kind.solid.meshes.map(({ material }, i) => {
-      const mesh = new InstancedMesh(rough[i]!, material, room);
+    kind.far = kind.solid.meshes.map(({ material }, i) => new InstancedMesh(rough[i]!, material, room));
+    kind.shade = kind.solid.shade().map(({ geometry, both }) => {
+      const mesh = new InstancedMesh(geometry, both ? SHADE_BOTH : SHADE, room);
       mesh.castShadow = true;
-      // Every one casts a shadow, whether or not it's in view itself.
+      // Every one casts a shadow, whether or not it's in view itself, and that's all this is for.
       mesh.onBeforeShadow = () => (mesh.count = kind.all);
-      mesh.onBeforeRender = () => (mesh.count = kind.farSeen);
+      mesh.onAfterShadow = () => (mesh.count = 0);
       return mesh;
     });
-    for (const mesh of [...kind.near, ...kind.far]) {
-      mesh.receiveShadow = true;
+    for (const mesh of [...kind.near, ...kind.far, ...kind.shade]) {
       mesh.frustumCulled = false;
       mesh.matrixAutoUpdate = false;
-      mesh.setColorAt(0, PLAIN);
       mesh.count = 0;
       this.root.add(mesh);
+    }
+    for (const mesh of [...kind.near, ...kind.far]) {
+      mesh.receiveShadow = true;
+      mesh.setColorAt(0, PLAIN);
     }
   }
 

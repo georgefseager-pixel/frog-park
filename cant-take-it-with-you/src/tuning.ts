@@ -174,9 +174,9 @@ export const ZOMBIES = {
   /** How much of a noise gets through a wall or a shut door. */
   muffled: 0.55,
   /** How far off the ones outside are when you get there, the first time and after that. */
-  startsAway: [12, 9],
-  /** On your very first trip they're slow to see you for this long, and keep away from where you parked. */
-  grace: 40,
+  startsAway: [12, 11],
+  /** When you've just got there they're slow to see you for this long, and keep away from where you parked. The first time, and after that. */
+  grace: [40, 20],
   /** How many are about when you get there: in the houses, in the back gardens, and out on the street. More with every trip, up to the most. */
   inside: [2, 4],
   behind: [1, 3],
@@ -432,6 +432,9 @@ export const DOORS = {
   widest: 1.68,
   /** With less room than this it won't open that way. */
   least: 0.95,
+  /** How much room there has to be past the end of one for somebody to get by, and how fast you step back from one you're opening. */
+  passes: 0.66,
+  stepBack: 2.3,
 } as const;
 
 /** Daylight. */

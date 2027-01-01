@@ -86,7 +86,8 @@ export function spendNight(store: ItemStore, life: Life, bed: string): Night {
   const say = (what: 'food' | 'water'): Line[] => {
     const plate = plates[what];
     const [did, still, nothing] = what === 'food' ? ['Ate', 'Still hungry.', 'Nothing to eat.'] : ['Drank', 'Still thirsty.', 'Nothing to drink.'];
-    if (!plate.length) return full[what] ? [] : [{ text: nothing!, bad: true }];
+    // An empty cupboard is always worth saying, even if you could do without tonight.
+    if (!plate.length) return full[what] && from.some(({ use }) => (use.verb === 'Eat') === (what === 'food')) ? [] : [{ text: nothing!, bad: true }];
     const kinds = new Map<string, { item: Item; n: number }>();
     for (const { item } of plate) {
       const key = `${item.type}-${item.variation}`;
@@ -99,7 +100,7 @@ export function spendNight(store: ItemStore, life: Life, bed: string): Night {
   };
   const moved = (what: 'food' | 'water') => Math.abs(life[what] - before[what]);
   const lines: Line[] = (moved('food') >= moved('water') ? (['food', 'water'] as const) : (['water', 'food'] as const)).flatMap(say);
-  if (!used.length && full.food && full.water) lines.push({ text: 'Wasn’t hungry.' });
+  if (!lines.length) lines.push({ text: 'Wasn’t hungry.' });
 
   // The last of something is worth knowing before you need it.
   const gone = (['food', 'water'] as const).filter((what) => plates[what].length && !from.some((each) => !used.includes(each) && (each.use.verb === 'Eat') === (what === 'food')));

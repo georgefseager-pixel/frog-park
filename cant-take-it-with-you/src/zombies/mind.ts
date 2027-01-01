@@ -555,7 +555,8 @@ export class Zombie {
     this.yaw = turnTo(this.yaw, Math.atan2(over.to.x - over.from.x, over.to.z - over.from.z), 4 * dt);
     this.x = over.from.x + (over.to.x - over.from.x) * across;
     this.z = over.from.z + (over.to.z - over.from.z) * across;
-    this.lift = over.sill * ease(0.08, 0.42) * (1 - ease(0.66, 0.95));
+    // High enough to lie across the sill on its belly.
+    this.lift = Math.max(over.sill - 0.76, 0.06) * ease(0.1, 0.38) * (1 - ease(0.7, 0.95));
     if (this.time > 0) return;
     this.#over = null;
     this.lift = 0;
