@@ -57,6 +57,10 @@ export type Item = {
 /** What can be written on something as it's used. */
 export type Mark = { readonly [K in 'level' | 'on' | 'plug' | 'best' | 'variation']?: Item[K] | null };
 
+/** It's only been knocked or shuffled along a bit, which doesn't pull a plug out. */
+const nudged = (from: Location, to: Location): boolean =>
+  from.place === 'world' && to.place === 'world' && siteOf(from) === siteOf(to) && Math.hypot(...from.at.map((v, i) => v - to.at[i]!)) < 0.6;
+
 /** Something that's about to exist. */
 export type NewItem = Omit<Item, 'id'>;
 
@@ -218,7 +222,7 @@ export class ItemStore {
     for (const { ajar: _, ...item } of before) {
       const { on: _, plug, ...off } = item;
       const to = moves[item.id]!;
-      const stops = plug || typeOf(item.type).works?.gives || (to.place !== 'hands' && to.place !== 'world');
+      const stops = plug || typeOf(item.type).works?.gives ? !nudged(item.location, to) : to.place !== 'hands' && to.place !== 'world';
       this.#put({ ...(stops ? off : item), location: to });
     }
     try {
@@ -227,7 +231,7 @@ export class ItemStore {
       for (const item of before) this.#put(item);
       throw error;
     }
-    for (const { id, type } of before) if (typeOf(type).works?.gives) this.#unplugFrom(id);
+    for (const { id, type, location } of before) if (typeOf(type).works?.gives && !nudged(location, moves[id]!)) this.#unplugFrom(id);
     this.onChange();
   }
 

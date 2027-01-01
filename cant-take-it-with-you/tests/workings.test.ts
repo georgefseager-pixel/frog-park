@@ -49,6 +49,17 @@ describe('parts', () => {
     expect(store.inHands()!.id).toBe(first);
   });
 
+  it('stays plugged in when it’s nudged along, and not when it’s carried off', () => {
+    const { store, works, add, generator } = powered();
+    const lamp = add('floorLamp');
+    works.turnOn(lamp);
+    store.move({ [lamp]: { ...out, at: [0.2, 0, 0.1] }, [generator]: { ...out, at: [0.1, 0, 0] } });
+    expect(works.working(lamp)).toBe(true);
+    store.move({ [generator]: { ...out, at: [2, 0, 0] } });
+    expect(store.get(lamp).plug).toBeUndefined();
+    expect(works.runs(generator)).toBe(false);
+  });
+
   it('only takes what fits, and one of each', () => {
     const { store, works, add } = kit();
     const arcade = add('arcade');

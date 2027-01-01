@@ -7,7 +7,7 @@ import { typeOf, type TypeKey } from './items/catalogue';
 import { ItemStore, siteOf, type Item, type Placed, type Site } from './items/store';
 import { nowhere, Workings, type Near, type Stop } from './items/workings';
 import { Life } from './life/body';
-import type { Heap, Home, Person, Running } from './save';
+import type { Heap, Home, Person } from './save';
 import { furnish, type Thing } from './street/furnish';
 import { opened, streetFrom } from './street/street';
 import { FUEL, LIFE, POWER } from './tuning';

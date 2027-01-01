@@ -678,6 +678,23 @@ export const POWER = {
   drone: { every: 0.5, share: 0.1 },
 } as const;
 
+/** Where the best things turn up, for streets. `first` is for a kind you haven't got yet. */
+export const FINDS = {
+  chance: {
+    generator: { first: 0.65, again: 0.12 },
+    handheld: { first: 0.4, again: 0.08 },
+    campingStove: { first: 0.45, again: 0.08 },
+    lantern: { first: 0.4, again: 0.12 },
+    recordPlayer: { first: 0.3, again: 0 },
+  },
+  /** Parts and supplies at the bottom of drawers, in each house. */
+  bits: [0, 2],
+  /** Batteries that are flat already, cars with nothing in them, and another can. */
+  flat: 0.3,
+  dryCar: 0.35,
+  secondCan: 0.25,
+} as const;
+
 /** The one fuel, for the van and the generator alike. In litres. */
 export const FUEL = {
   tank: 40,

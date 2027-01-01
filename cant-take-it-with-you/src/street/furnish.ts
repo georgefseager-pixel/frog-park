@@ -3,13 +3,14 @@
  * left. Only lists come out of here. `world/furnish.ts` makes them real.
  */
 import { COUNTER, houseOf, upright, wellOf, windowsOf, type Plan, type Side, type WindowPlan } from '../house/plan';
-import { restsOf, typeOf, type TypeKey } from '../items/catalogue';
+import { restsOf, typeOf, type Stuff, type TypeKey } from '../items/catalogue';
 import { makeRng, type Rng } from '../rng';
 import { fillContainer, freshOn, oneLike, oneOf, whole, type ContentKind } from '../rummage/fill';
 import { LEFT } from '../tuning';
 import { Floor, GAP, FACES, outlineOf, type Rect, type Stood } from './floor';
 import type { RoomKind } from './layouts';
 import { INTERESTS, someone, type Odds, type Owner } from './owners';
+import { hide } from './prizes';
 
 /** Where something goes. Lengths are metres, angles degrees. */
 export type Spot =
@@ -34,6 +35,8 @@ export type Thing = {
   readonly room: number;
   /** How far out its drawers were left, by whoever went through them: see `Item`. */
   ajar?: readonly number[];
+  /** How full it is, if it isn't new. */
+  level?: Readonly<Partial<Record<Stuff, number>>>;
 };
 
 export type Furnishing = {
@@ -45,12 +48,13 @@ export type Furnishing = {
   readonly hurt: readonly number[];
   readonly windows: readonly number[];
   readonly owners: readonly Owner[];
+  /** Litres in each parked car, by its place in the plan. */
+  readonly cars: Readonly<Record<number, number>>;
 };
 
 /** Lying folded, with its spine out, and sitting up. */
 const FOLDED = 1;
 const SPINE = 2;
-/** How much room things need in front of them to be got at. */
 /** What can be left standing open, and which of its drawers and shelves come open together. Lids fall shut by themselves. */
 export const OPENS: Partial<Record<TypeKey, readonly (readonly number[])[]>> = {
   chest: [[0], [1], [2]],
@@ -64,9 +68,10 @@ export const OPENS: Partial<Record<TypeKey, readonly (readonly number[])[]>> = {
   sinkUnit: [[0]],
 };
 
+/** How much room things need in front of them to be got at. */
 const REACH: Partial<Record<TypeKey, number>> = {
   chest: 0.64, cabinet: 0.64, sideboard: 0.64, wardrobe: 0.64, fridge: 0.66, larder: 0.64, blanketBox: 0.64, cooker: 0.6, bookcase: 0.5, longcase: 0.4,
-  sofa: 0.42, armchair: 0.36, bed: 0.4, mattress: 0, suitcase: 0.6, cardboardBox: 0.6, railway: 0.3, telescope: 0,
+  sofa: 0.42, armchair: 0.36, bed: 0.4, mattress: 0, suitcase: 0.6, cardboardBox: 0.6, railway: 0.3, telescope: 0, arcade: 0.62, generator: 0.4,
 };
 /** What's worth walking back to the van with. */
 const WORTH: Partial<Record<TypeKey, number>> = {
@@ -74,6 +79,7 @@ const WORTH: Partial<Record<TypeKey, number>> = {
   bear: 1, rabbit: 1, gnome: 0.8, globe: 1, radio: 0.8, record: 0.3, recordPlayer: 1, stagHead: 1, roadSign: 1, cone: 0.5, vase: 0.4, mug: 0.12, book: 0.1,
   tableLamp: 0.6, wallClock: 0.6, mirror: 0.5, picture: 0.4, longcase: 1, floorLamp: 0.4, rug: 0.4, kettle: 0.4, toyRobot: 1, toyCar: 0.6, locomotive: 1, railway: 1, track: 0.2,
   mantelClock: 1, alarmClock: 0.7, stuffedFox: 1, stuffedOwl: 1, birdcage: 1, binoculars: 1, telescope: 1, topHat: 1, cards: 0.3, divingHelmet: 1, flippers: 0.7, guitar: 1, wateringCan: 0.5, seeds: 0.2, figure: 0.4,
+  generator: 1, arcade: 1, console: 1, controller: 0.6, cartridge: 0.5, handheld: 1, espresso: 1, beans: 0.5, campingStove: 1, canister: 0.6, lantern: 0.8, extensionLead: 0.6, fuse: 0.2, clockKey: 0.3,
 };
 export const worthOf = ({ type, variation }: Pick<Thing, 'type' | 'variation'>): number => (typeOf(type).variations[variation]?.off ? 0 : (WORTH[type] ?? 0));
 
@@ -124,7 +130,7 @@ function sizeOn(type: TypeKey, rest: number): readonly [wide: number, deep: numb
 /** Somewhere flat to put things. */
 type Top = { readonly under: Thing | null; readonly wide: number; readonly deep: number; readonly place: (across: number, out: number, turn: number, rest: number) => Spot; readonly used: Rect[]; readonly room: number };
 
-class House {
+export class House {
   readonly things: Thing[] = [];
   readonly tops = new Map<number, Top[]>();
   readonly boxes: { readonly unit: Thing; readonly drawer: number; readonly room: number }[] = [];
@@ -136,7 +142,7 @@ class House {
     readonly plan: Plan,
     readonly kinds: readonly RoomKind[],
     readonly index: number,
-    readonly rng: Rng,
+    public rng: Rng,
     /** How much of the fresh food that might have kept still has, from 0 to 1. */
     readonly fresh: number,
   ) {
@@ -811,7 +817,7 @@ function big(house: House, room: number, type: TypeKey): void {
 // The whole street ------------------------------------------------------------------------
 
 /** Everything in a street, from one number. On the first trip the nearest house is always open, and the later it is, the less has kept. */
-export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, trip = 2): Furnishing {
+export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, trip = 2, owned: ReadonlySet<TypeKey> = new Set()): Furnishing {
   const rng = makeRng(seed ^ 0x5bd1e995);
   const windows = windowsOf(plan);
   const glass = windows.map(() => 0);
@@ -819,12 +825,13 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
   const hurt = plan.doors.map(() => 0);
   const locked: number[] = [];
   const owners: Owner[] = [];
-  const things: Thing[] = [];
+  const houses: House[] = [];
   // On a first trip the nearest house is just as its owner left it.
   const nearest = plan.houses.reduce((best, { gate }, i) => (Math.abs(gate - plan.van) < Math.abs(plan.houses[best]!.gate - plan.van) ? i : best), 0);
 
   plan.houses.forEach((_, index) => {
     const house = new House(plan, kinds, index, rng, freshOn(trip));
+    houses.push(house);
     const open = trip === 1 && index === nearest;
     const known = someone(rng);
     const owner: Owner = open ? { ...known, since: 'nothing' } : known;
@@ -890,12 +897,13 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
       const shutOut = locked.includes(front!) && backs.every((back) => locked.includes(back));
       if (climbs && !y && owner.since !== 'hideout' && house.chance(LEFT.window * (shutOut ? 2.5 : 1))) glass[i]! += 2;
     });
-    things.push(...house.things);
   });
+  const { cars } = hide(houses, plan, seed, trip, owned);
+  const things = houses.flatMap((house) => house.things);
 
   // Rugs under everything, and then things in the order they were thought of.
   const ordered = [...things.filter(({ type }) => typeOf(type).under), ...things.filter(({ type }) => !typeOf(type).under)];
-  return { things: ordered, angles, locked, hurt, windows: glass, owners };
+  return { things: ordered, angles, locked, hurt, windows: glass, owners, cars };
 }
 
 /** The house a door belongs to, or -1 for a gate. */
