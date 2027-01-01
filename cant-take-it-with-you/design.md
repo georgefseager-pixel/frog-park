@@ -186,6 +186,7 @@ You should never walk into a room already knowing what’s there. The owner make
   - **You can often see how they got in.** The front door is off its hinges, or splintered and hanging open, or a window downstairs is smashed. Now and then there’s a battered door that held, or a broken window with nothing taken.
   - **It matters once you’re inside.** You can walk straight in, and so can anything else: there’s no shutting yourself in behind a door that isn’t there.
   - **Most homes haven’t been touched,** and the nearest one on a first trip never has. They should look lived in.
+- **Sheds and greenhouses can be searched too.** They’re at the bottom of some gardens, with a bench and whatever was left on it. Some have next to nothing in them. Others have tools, camping things, a can of fuel or even a generator. Some sheds are padlocked, and forcing one open is loud. A shut shed is somewhere to hide and a greenhouse isn’t, and there’s only ever one way out.
 
 **Let things fall as they may.** Don’t stage big moments or guarantee a special find on each street. Some trips will be extraordinary and some won’t, and the odds alone decide.
 

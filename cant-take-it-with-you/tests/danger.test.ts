@@ -3,6 +3,7 @@ import { Color } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import './canvas';
 import { TYPE_KEYS, typeOf } from '../src/items/catalogue';
+import { inGarden } from '../src/house/plan';
 import { Journey } from '../src/journey';
 import { NEW_BODY } from '../src/life/body';
 import { forget, Keeper, readHome, type Shelf } from '../src/save';
@@ -107,7 +108,7 @@ describe('locked doors', () => {
         if (first) expect(locked, `seed ${seed}`).not.toContain(nearest.i);
         houses += each.length;
         fronts += each.filter(({ i }) => locked.includes(i)).length;
-        shutOut += plan.houses.filter(({ outer }) => plan.doors.every(({ kind, x }, i) => kind === 'inside' || kind === 'gate' || x < outer.x0 || x > outer.x1 || locked.includes(i))).length;
+        shutOut += plan.houses.filter(({ outer }) => plan.doors.every(({ kind, x }, i) => kind === 'inside' || inGarden(kind) || x < outer.x0 || x > outer.x1 || locked.includes(i))).length;
       }
       // Enough that you look for another way in, and not so many that you can't get going.
       expect(fronts / houses).toBeGreaterThan(0.2);

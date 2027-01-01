@@ -1,6 +1,6 @@
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Box3, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { Euler, Box3, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
@@ -133,6 +133,21 @@ describe('putting things down', () => {
     // Twenty-two and a half books' width. Pushed in anyhow, most of it should get used.
     expect(onShelf).toBeGreaterThan(15);
   });
+
+  it('lets nothing small sink into the floor, however it’s dropped', () => {
+    const rng = makeRng(5);
+    for (const type of LIFTED.filter((type) => !typeOf(type).cloth && typeOf(type).kind !== 'furniture')) {
+      const world = empty();
+      for (let i = 0; i < 6; i++) {
+        const item = hold(world, type);
+        world.toss(item.id, new Vector3(3.5 + rng(), 0.9 + rng() * 0.6, 0.6 + rng()), new Quaternion().setFromEuler(new Euler(rng() * 6, rng() * 6, rng() * 6)), 0, new Vector3());
+        world.settleNow();
+        expect(world.boxOf(item.id).low.y, type).toBeGreaterThan(-0.015);
+        world.vanish(item.id);
+      }
+      world.free();
+    }
+  }, 30000);
 
   it('never puts anything through a wall, the ceiling or another thing', () => {
     const rng = makeRng(17);

@@ -52,8 +52,10 @@ export type StairPlan = {
   readonly open: 1 | -1;
 };
 
-/** Front and back doors, doors between rooms, and gates in the garden. */
-export type DoorKind = 'front' | 'back' | 'inside' | 'gate';
+/** Front and back doors, doors between rooms, and gates, sheds and greenhouses in the garden. */
+export type DoorKind = 'front' | 'back' | 'inside' | 'gate' | 'shed' | 'greenhouse';
+/** Whether a door has the open air on both sides of it, as far as rooms go. */
+export const inGarden = (kind: DoorKind): boolean => kind === 'gate' || kind === 'shed' || kind === 'greenhouse';
 
 /** A door that swings. It's hung in the middle of its wall, and shut to begin with. */
 export type DoorPlan = {
@@ -211,6 +213,66 @@ export function climbAt({ from, to }: Pick<StairPlan, 'from' | 'to'>, z: number)
 }
 /** The floor a flight takes up, or the hole in the one above. */
 export const wellOf = ({ x0, x1, from, to }: StairPlan): Extent => ({ x0, x1, z0: Math.min(from, to), z1: Math.max(from, to) });
+/** How big each thing standing about outside is: width, height and depth. */
+export const LUMPS: Readonly<Record<Lump['kind'], readonly [number, number, number]>> = {
+  shed: [2.2, 2.3, 1.75],
+  greenhouse: [2.2, 2.36, 1.75],
+  bins: [1.3, 1.05, 0.65],
+  car: [4.1, 1.42, 1.72],
+  lamp: [0.2, 5.2, 0.2],
+  skip: [3.5, 1.3, 1.75],
+  works: [2.7, 1, 2.3],
+  branch: [3.4, 0.95, 1.3],
+  pallets: [1.2, 0.95, 1],
+  drums: [1.25, 0.9, 0.65],
+  poles: [3.2, 0.5, 0.5],
+  butt: [0.6, 1.1, 0.6],
+  tyres: [0.7, 0.8, 0.7],
+};
+
+/**
+ * The ones you can go in. They face the street, and everything's measured from the ground and the middle of them: how thick the walls are
+ * and how far in from the edge of the roof, how high they go, the door, and what there is along the back to put things on.
+ */
+export const OUTHOUSES = {
+  shed: { thick: 0.05, inset: 0.05, eaves: 1.9, door: { at: -0.5, width: 0.82, height: 1.8 }, shelves: [{ top: 0.86, deep: 0.44, thick: 0.035 }, { top: 1.4, deep: 0.25, thick: 0.03 }] },
+  greenhouse: { thick: 0.03, inset: 0.04, eaves: 1.62, door: { at: 0, width: 0.82, height: 1.8 }, shelves: [{ top: 0.76, deep: 0.44, thick: 0.03 }] },
+} as const;
+export type Outhouse = keyof typeof OUTHOUSES;
+export const isOuthouse = (kind: string): kind is Outhouse => kind in OUTHOUSES;
+
+/** The outside of its walls. */
+export function outhouseWalls({ kind, x, z }: Lump & { readonly kind: Outhouse }): Extent {
+  const [wide, , deep] = LUMPS[kind];
+  const { inset } = OUTHOUSES[kind];
+  return { x0: x - wide / 2 + inset, x1: x + wide / 2 - inset, z0: z - deep / 2 + inset, z1: z + deep / 2 - inset };
+}
+
+/** The door for one, which opens out into the garden. */
+export function doorFor(lump: Lump): DoorPlan[] {
+  const { kind } = lump;
+  if (!isOuthouse(kind)) return [];
+  const { thick, door } = OUTHOUSES[kind];
+  const { z0 } = outhouseWalls({ ...lump, kind });
+  return [{ x: lump.x + door.at, z: z0 + thick / 2, along: 'x', width: door.width, height: door.height, hinge: -1, into: -1, kind, deep: thick, y: YARD.ground }];
+}
+
+/** Which door is the door to this, or -1. In streets from before you could go in them there isn't one, and they're nailed up. */
+export const doorOf = ({ doors }: Pick<Plan, 'doors'>, lump: Lump): number => doors.findIndex(({ kind, x, z }) => kind === lump.kind && Math.abs(x - lump.x) < 1.2 && Math.abs(z - lump.z) < 1.2);
+
+/** Every shed and greenhouse you can go in. */
+export const outhousesOf = (plan: Pick<Plan, 'doors' | 'lumps'>): (Lump & { readonly kind: Outhouse })[] =>
+  plan.lumps.filter((lump): lump is Lump & { readonly kind: Outhouse } => isOuthouse(lump.kind) && doorOf(plan, lump) >= 0);
+
+/** The one you're standing in, if you are. */
+export const outhouseAt = (plan: Pick<Plan, 'doors' | 'lumps'>, x: number, z: number, y = 0): Outhouse | null =>
+  (y < HALFWAY &&
+    outhousesOf(plan).find((lump) => {
+      const { x0, x1, z0, z1 } = outhouseWalls(lump);
+      return x > x0 && x < x1 && z > z0 && z < z1;
+    })?.kind) ||
+  null;
+
 export const COUNTER = { depth: 0.6, height: 0.9, unit: 0.6875 };
 export const OUTER = 0.28;
 export const INNER = 0.07;
@@ -242,6 +304,9 @@ function alone(house: Omit<HousePlan, 'plot'>): Pick<Plan, 'houses' | 'fences' |
     right: gate + YARD.along,
   };
 }
+
+/** At the bottom of the garden, with nothing in it until you put something there. */
+const HOME_SHED: Lump = { kind: 'shed', x: -6.9, z: 10.1, turn: 0, seed: 7 };
 
 /** Your own place: two rooms, and the first thing in it is a mattress. */
 export const HOME: Plan = {
@@ -278,7 +343,7 @@ export const HOME: Plan = {
       curtains: '#7a5a48',
     },
   ],
-  doors: [{ x: 6.6, z: -2.64, along: 'x', width: 0.88, height: 2.04, hinge: 1, into: 1, kind: 'front', deep: OUTER }],
+  doors: [{ x: 6.6, z: -2.64, along: 'x', width: 0.88, height: 2.04, hinge: 1, into: 1, kind: 'front', deep: OUTER }, ...doorFor(HOME_SHED)],
   counters: [{ room: 1, side: 'right', from: 1.35, to: 4.1, sink: 2.381, kind: 'kitchen' }],
   radiators: [
     { room: 0, side: 'front', at: 0.1, width: 1.4 },
@@ -307,7 +372,7 @@ export const HOME: Plan = {
     { kind: 'drums', x: 14.4, z: -18.8, turn: 0, seed: 4 },
     { kind: 'tyres', x: 12.9, z: -18.7, turn: 0, seed: 5 },
     { kind: 'butt', x: 8.1, z: -2.3, turn: 0, seed: 6 },
-    { kind: 'shed', x: -6.9, z: 10.1, turn: 0, seed: 7 },
+    HOME_SHED,
     { kind: 'pallets', x: 13.9, z: 10.2, turn: 0, seed: 8 },
   ],
   fence: { x0: -8.5, x1: 15.5, z0: -19.5, z1: 11.5, gate: 6.6 },
@@ -511,8 +576,8 @@ export type Way = {
 };
 
 export function waysOf({ rooms, doors: all, stairs = [] }: Plan): Way[] {
-  // A gate has the open air on both sides of it.
-  const doors = all.map((door, index) => ({ ...door, index })).filter(({ kind }) => kind !== 'gate');
+  // A gate isn't a way from one room to another, and nor is a shed.
+  const doors = all.map((door, index) => ({ ...door, index })).filter(({ kind }) => !inGarden(kind));
   const roomOf = (x: number, z: number, y = 0) => rooms.findIndex((room) => level(room, y) && x > room.x0 - 0.02 && x < room.x1 + 0.02 && z > room.z0 - 0.02 && z < room.z1 + 0.02);
   const ways: Way[] = doors.map(({ along, x, z, width, height, index: door, y = 0 }) => {
     const [dx, dz] = along === 'x' ? [0, 0.4] : [0.4, 0];
@@ -859,12 +924,7 @@ export function yardSolids(plan: Plan): Solid[] {
     if (along === 'x') box('fixture', from, to, ground, ground + high, at - thick / 2, at + thick / 2);
     else box('fixture', at - thick / 2, at + thick / 2, ground, ground + high, from, to);
   }
-  for (const lump of plan.lumps) {
-    const [wide, high, deep] = LUMPS[lump.kind];
-    const [w, d] = lump.turn ? [deep, wide] : [wide, deep];
-    const base = footOf(lump);
-    box('fixture', lump.x - w / 2, lump.x + w / 2, base, base + high, lump.z - d / 2, lump.z + d / 2);
-  }
+  out.push(...lumpSolids(plan));
   // Neighbours' walls along the pavement, barriers across the road at each end, and the far side.
   const beside = (side: -1 | 1) => ground + (plan.exit === side ? 1.95 : 1.02);
   if (houses[0]!.plot.x0 > x0) box('fixture', x0, houses[0]!.plot.x0, ground, beside(-1), pavement, wall);
@@ -892,6 +952,38 @@ export const lowWalls = (plan: Plan): (readonly [number, number])[] => (plan.fen
 /** Whether one of these stands in the road, or up on the pavement or the grass. */
 export const footOf = ({ kind }: Lump): number => (['car', 'skip', 'works', 'branch'].includes(kind) ? YARD.road : YARD.ground);
 
+/** What stands about outside. Most of it's as solid as it looks, and some of it's only walls. */
+function lumpSolids(plan: Plan): Solid[] {
+  const out: Solid[] = [];
+  const box = (kind: Solid['kind'], x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+    out.push({ kind, size: [x1 - x0, y1 - y0, z1 - z0], at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
+  for (const lump of plan.lumps) {
+    const { kind, x, z, turn } = lump;
+    const [wide, high, deep] = LUMPS[kind];
+    const [w, d] = turn ? [deep, wide] : [wide, deep];
+    const base = footOf(lump);
+    const door = plan.doors[doorOf(plan, lump)];
+    if (!isOuthouse(kind) || !door) {
+      box('fixture', x - w / 2, x + w / 2, base, base + high, z - d / 2, z + d / 2);
+      continue;
+    }
+    const { thick, eaves, shelves } = OUTHOUSES[kind];
+    const { x0, x1, z0, z1 } = outhouseWalls({ ...lump, kind });
+    const made = kind === 'greenhouse' ? 'glass' : 'wall';
+    const top = base + eaves;
+    const [a, b] = [door.x - door.width / 2, door.x + door.width / 2];
+    box(made, x0, x1, base, top, z1 - thick, z1);
+    box(made, x0, x0 + thick, base, top, z0, z1 - thick);
+    box(made, x1 - thick, x1, base, top, z0, z1 - thick);
+    box(made, x0 + thick, a, base, top, z0, z0 + thick);
+    box(made, b, x1 - thick, base, top, z0, z0 + thick);
+    box(made, a, b, base + door.height, top, z0, z0 + thick);
+    if (kind === 'shed') box('fixture', x - w / 2, x + w / 2, top, base + high, z - d / 2, z + d / 2);
+    for (const { top: shelf, deep: out_, thick: board } of shelves) box('fixture', x0 + thick, x1 - thick, base + shelf - board, base + shelf, z1 - thick - out_, z1 - thick);
+  }
+  return out;
+}
+
 /** Home: level ground all round the house, and the fence. */
 function compoundSolids(plan: Plan, { x0, x1, z0, z1, gate }: NonNullable<Plan['fence']>): Solid[] {
   const out: Solid[] = [];
@@ -917,33 +1009,12 @@ function compoundSolids(plan: Plan, { x0, x1, z0, z1, gate }: NonNullable<Plan['
   box('rail', x0, x1, ground, top, z1 - half, z1 + half);
   box('rail', x0, gate - gateWide / 2, ground, top, z0 - half, z0 + half);
   box('rail', gate + gateWide / 2, x1, ground, top, z0 - half, z0 + half);
-  for (const lump of plan.lumps) {
-    const [wide, tall, deep] = LUMPS[lump.kind];
-    const [w, d] = lump.turn ? [deep, wide] : [wide, deep];
-    box('fixture', lump.x - w / 2, lump.x + w / 2, ground, ground + tall, lump.z - d / 2, lump.z + d / 2);
-  }
+  out.push(...lumpSolids(plan));
   return out;
 }
 
 /** The fence round home. */
 export const COMPOUND = { high: 2.35, thick: 0.08, gateWide: 4.1 } as const;
-
-/** How big each thing standing about outside is: width, height and depth. */
-export const LUMPS: Readonly<Record<Lump['kind'], readonly [number, number, number]>> = {
-  shed: [1.8, 2, 1.4],
-  greenhouse: [1.9, 1.95, 1.5],
-  bins: [1.3, 1.05, 0.65],
-  car: [4.1, 1.42, 1.72],
-  lamp: [0.2, 5.2, 0.2],
-  skip: [3.5, 1.3, 1.75],
-  works: [2.7, 1, 2.3],
-  branch: [3.4, 0.95, 1.3],
-  pallets: [1.2, 0.95, 1],
-  drums: [1.25, 0.9, 0.65],
-  poles: [3.2, 0.5, 0.5],
-  butt: [0.6, 1.1, 0.6],
-  tyres: [0.7, 0.8, 0.7],
-};
 
 const seenFromAbove = ({ size, at }: Pick<Solid, 'size' | 'at'>): Block => rectangle(at[0] - size[0] / 2, at[0] + size[0] / 2, at[2] - size[2] / 2, at[2] + size[2] / 2);
 

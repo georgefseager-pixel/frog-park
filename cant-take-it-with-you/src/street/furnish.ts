@@ -2,14 +2,15 @@
  * What's in a street: every stick of furniture, everything on it and in it, and how the houses were
  * left. Only lists come out of here. `world/furnish.ts` makes them real.
  */
-import { COUNTER, houseOf, upright, wellOf, windowsOf, type Plan, type Side, type WindowPlan } from '../house/plan';
+import { COUNTER, houseOf, inGarden, isOuthouse, plotAt, upright, wellOf, windowsOf, type Plan, type Side, type WindowPlan } from '../house/plan';
 import { restsOf, typeOf, type Stuff, type TypeKey } from '../items/catalogue';
 import { makeRng, type Rng } from '../rng';
 import { fillContainer, freshOn, oneLike, oneOf, whole, type ContentKind } from '../rummage/fill';
-import { LEFT } from '../tuning';
+import { LEFT, SHEDS } from '../tuning';
 import { Floor, GAP, FACES, outlineOf, type Rect, type Stood } from './floor';
 import type { RoomKind } from './layouts';
 import { INTERESTS, someone, type Odds, type Owner } from './owners';
+import { stock } from './outhouses';
 import { hide } from './prizes';
 
 /** Where something goes. Lengths are metres, angles degrees. */
@@ -117,7 +118,7 @@ const HUNG_AT: Partial<Record<TypeKey, number>> = { wallClock: 1.8, mirror: 1.5,
 const SHELVES = 5;
 
 /** The size of something put down: across, out and up, the way round it's been put. */
-function sizeOn(type: TypeKey, rest: number): readonly [wide: number, deep: number, high: number] {
+export function sizeOn(type: TypeKey, rest: number): readonly [wide: number, deep: number, high: number] {
   const { size, cloth, footprint } = typeOf(type);
   const [w, h, l] = size;
   // Folded up small.
@@ -275,6 +276,15 @@ export class House {
       return this.add(type, room, { how: 'stand', x, z, face, rest }, variation);
     }
     return null;
+  }
+
+  /** Puts something out in the garden, by the middle of the space it takes and how high up it is. */
+  setOut(type: TypeKey, { x, z, from, face, rest }: { readonly x: number; readonly z: number; readonly from: number; readonly face: number; readonly rest: number }, variation?: number): Thing {
+    const room = this.of('hall');
+    const thing = this.add(type, room, { how: 'set', x, z, from, face, rest }, variation);
+    const { drawers = 0 } = typeOf(type);
+    for (let drawer = 0; drawer < drawers; drawer++) this.boxes.push({ unit: thing, drawer, room });
+    return thing;
   }
 
   /** Takes out everything in one drawer. */
@@ -898,7 +908,18 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
       if (climbs && !y && owner.since !== 'hideout' && house.chance(LEFT.window * (shutOut ? 2.5 : 1))) glass[i]! += 2;
     });
   });
-  const { cars } = hide(houses, plan, seed, trip, owned);
+  const sheds = stock(plan, houses, seed);
+  const { cars } = hide(houses, sheds, plan, seed, trip, owned);
+  // Padlocked, or left open by whoever had been through the house.
+  const own = makeRng(seed ^ 0x7f4a7c15);
+  plan.doors.forEach(({ kind, x }, i) => {
+    if (!isOuthouse(kind)) return;
+    const house = plotAt(plan, x);
+    const { since } = owners[house]!;
+    const roll = own();
+    if ((since === 'looted' || since === 'rummaged') && roll < SHEDS.open) angles[i] = 1.44;
+    else if (kind === 'shed' && roll > 1 - SHEDS.locked) locked.push(i);
+  });
   const things = houses.flatMap((house) => house.things);
 
   // Rugs under everything, and then things in the order they were thought of.
@@ -906,10 +927,10 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
   return { things: ordered, angles, locked, hurt, windows: glass, owners, cars };
 }
 
-/** The house a door belongs to, or -1 for a gate. */
+/** The house a door belongs to, or -1 for anything out in the garden. */
 function houseOfDoor({ houses, doors }: Plan, index: number): number {
   const { x, z, kind } = doors[index]!;
-  return kind === 'gate' ? -1 : houses.findIndex(({ outer }) => x > outer.x0 - 0.01 && x < outer.x1 + 0.01 && z > outer.z0 - 0.01 && z < outer.z1 + 0.01);
+  return inGarden(kind) ? -1 : houses.findIndex(({ outer }) => x > outer.x0 - 0.01 && x < outer.x1 + 0.01 && z > outer.z0 - 0.01 && z < outer.z1 + 0.01);
 }
 
 /** A thing or two in the windows, on the part that doesn't open. */

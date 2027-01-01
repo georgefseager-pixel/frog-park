@@ -93,7 +93,7 @@ describe('a street', () => {
     // Shoes by the door, a letter on the mat, and what somebody took off and left by the bed.
     const left = ['shoes', 'letter', 'newspaper', 'umbrella', 'sock', 'shirt', 'jumper', 'towel', 'teaTowel'];
     // Things people keep on the floor.
-    const kept = ['wateringCan', 'cricketBat', 'crowbar', 'cone', 'divingHelmet', 'gnome', 'birdcage', 'jerrycan'];
+    const kept = ['wateringCan', 'cricketBat', 'crowbar', 'cone', 'divingHelmet', 'gnome', 'birdcage', 'jerrycan', 'campingStove', 'lantern', 'canister', 'extensionLead', 'console', 'controller', 'cartridge'];
     for (const seed of [7, 8]) {
       const { world } = setOut(seed);
       const floor = world.items().filter(({ type, location }) => packable(type) && location.at[1] < 0.02 && roomAt(world.plan, location.at[0], location.at[2]) >= 0);

@@ -4,7 +4,7 @@
  */
 import { Quaternion, Vector3 } from 'three';
 import { pose, type Posed } from '../art/shapes';
-import { storeyOf, type DoorPlan } from '../house/plan';
+import { isOuthouse, storeyOf, type DoorPlan } from '../house/plan';
 import type { Block } from '../player/walk';
 import { DOORS, SIEGE } from '../tuning';
 import type { Solids } from './solids';
@@ -312,7 +312,8 @@ export class Doors {
     const off = (plan.along === 'x' ? at.z - plan.z : at.x - plan.x) * plan.into;
     this.solids.prop(state.name, null);
     // Not in your face, unless the other way would leave it standing across a passage that nobody could then get down.
-    const ways = off > 0 && off < plan.width + 0.05 && this.#clearBeyond(plan) ? [-1, 1] : [1, -1];
+    // There's no room for a shed door to do anything but open outwards.
+    const ways = isOuthouse(plan.kind) ? [1] : off > 0 && off < plan.width + 0.05 && this.#clearBeyond(plan) ? [-1, 1] : [1, -1];
     let what: string | null = null;
     let found = 0;
     for (const way of ways) {
@@ -380,6 +381,7 @@ export class Doors {
       { low: new Vector3(0.01, 0.01, -THICK / 2), high: new Vector3(plan.width - 0.01, plan.height - 0.01, THICK / 2) },
       at,
       new Quaternion().setFromAxisAngle(UP, turn),
+      plan.kind === 'greenhouse' ? 'glass' : 'fixture',
     );
   }
 

@@ -2,7 +2,7 @@
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arriveAt, houseBlocks, houseOf, isUpstairs, linesOf, waysOf, windowsOf, type Plan } from '../src/house/plan';
+import { arriveAt, houseBlocks, houseOf, isUpstairs, linesOf, outhouseAt, outhousesOf, waysOf, windowsOf, type Plan } from '../src/house/plan';
 import { typeOf, useOf, type TypeKey } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
 import { behind, UNITS } from '../src/scene/units';
@@ -131,6 +131,8 @@ describe('a thousand streets', () => {
         if (doors.length + windows.length < 2) say(seed, `house ${house} has ${doors.length} doors and ${windows.length} windows to leave by`);
         if (doors.length !== outs.length) say(seed, `house ${house} has a door that's blocked`);
       });
+      // And into the sheds and greenhouses, up to the bench.
+      for (const { kind, x: sx, z: sz } of outhousesOf(plan)) if (!reached(sx, sz - 0.1, 0.1)) say(seed, `the ${kind} can't be got into`);
     };
     for (const street of streets) {
       let doubts = 0;
@@ -237,6 +239,31 @@ describe('a thousand streets', () => {
     expect(seen / SEEDS).toBeLessThan(0.7);
     expect(smashed / houses).toBeGreaterThan(0.07);
     expect(down / houses).toBeGreaterThan(0.03);
+  });
+
+  it('has things in most of its sheds and greenhouses, and all of them really inside', () => {
+    let [sheds, full, bare, locked, things] = [0, 0, 0, 0, 0];
+    for (const { seed, plan, left } of streets) {
+      const all = outhousesOf(plan);
+      expect(all.length).toBe(plan.lumps.filter(({ kind }) => kind === 'shed' || kind === 'greenhouse').length);
+      const inside = all.map(({ x, z }) => left.things.filter(({ at }) => at.how === 'set' && Math.abs(at.x - x) < 1.1 && Math.abs(at.z - z) < 0.9));
+      for (const [i, found] of inside.entries()) {
+        sheds++;
+        things += found.length;
+        if (found.length > 3) full++;
+        if (found.length < 2) bare++;
+        for (const { at, type } of found) if (at.how === 'set' && outhouseAt(plan, at.x, at.z) !== all[i]!.kind) say(seed, `a ${type} is in the wall of the ${all[i]!.kind}`);
+      }
+      locked += left.locked.filter((i) => plan.doors[i]!.kind === 'shed').length;
+      if (left.locked.some((i) => plan.doors[i]!.kind === 'greenhouse')) say(seed, 'a greenhouse is locked');
+    }
+    clean();
+    expect(things / sheds).toBeGreaterThan(3);
+    expect(things / sheds).toBeLessThan(6);
+    expect(full / sheds).toBeGreaterThan(0.3);
+    expect(bare / sheds).toBeGreaterThan(0.1);
+    expect(locked / sheds).toBeGreaterThan(0.12);
+    expect(locked / sheds).toBeLessThan(0.35);
   });
 
   it('has the mix of people and the amount of food it should', () => {

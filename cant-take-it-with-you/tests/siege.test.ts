@@ -2,7 +2,7 @@
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arriveAt, plotAt, roomAt } from '../src/house/plan';
+import { arriveAt, doorOf, outhousesOf, plotAt, roomAt, type Outhouse } from '../src/house/plan';
 import { BODY, NOISE_METRES, SIEGE, WINDOWS, ZOMBIES } from '../src/tuning';
 import type { World } from '../src/world/world';
 import { awayFrom } from '../src/zombies/mind';
@@ -145,4 +145,55 @@ describe('windows', () => {
     expect(house.rooms[0]).toBe(0);
     world.free();
   });
+});
+
+describe('sheds and greenhouses', () => {
+  /** Shut in one at the bottom of a garden, with something on the grass outside. */
+  function shutIn(kind: Outhouse, saw: boolean) {
+    for (const seed of [7, 8, 9, 11, 3, 5, 12, 15]) {
+      const { world, journey } = street(RAPIER, seed);
+      const lump = outhousesOf(world.plan).find((each) => each.kind === kind);
+      if (!lump) {
+        world.free();
+        continue;
+      }
+      const door = doorOf(world.plan, lump);
+      world.doors.unlock(door);
+      world.doors.shut(door);
+      for (let t = 0; t < 2; t += STEP) world.doors.step(STEP, { x: 999, z: 999 }, { x: 0, z: 0 });
+      expect(world.doors.isShut(door)).toBe(true);
+      const me = new Someone(world, journey, { x: lump.x, z: lump.z - 0.15 }, seed);
+      const one = me.meet(world.plan.doors[door]!.x + 0.1, lump.z - 3, saw);
+      return { world, me, one, door };
+    }
+    throw new Error(`no ${kind} anywhere`);
+  }
+
+  it('a shut shed hides you, and a greenhouse doesn’t', () => {
+    const [shed, glass] = [shutIn('shed', false), shutIn('greenhouse', false)];
+    shed.me.wait(40);
+    expect(shed.one.hunting).toBe(false);
+    expect(shed.me.count.grabs).toBe(0);
+    let seen = false;
+    glass.me.wait(8, false, () => void (seen ||= glass.one.hunting));
+    expect(seen).toBe(true);
+    for (const { world } of [shed, glass]) world.free();
+  }, 30000);
+
+  it('one that saw you go in has to get through the door, and then there’s no other way out', () => {
+    for (const kind of ['shed', 'greenhouse'] as const) {
+      const { world, me, door } = shutIn(kind, true);
+      while (!world.doors.isBroken(door) && me.seconds < 70) {
+        if (Math.round(me.seconds / STEP) % 60 === 0) me.danger.noise(me.at, NOISE_METRES.walk + 2);
+        me.step();
+        expect(me.count.grabs, `got hold of you through the wall of the ${kind}`).toBe(0);
+      }
+      expect(world.doors.isBroken(door), kind).toBe(true);
+      expect(me.seconds, kind).toBeGreaterThan(12);
+      const until = me.seconds + 12;
+      while (!me.count.grabs && me.seconds < until) me.step();
+      expect(me.count.grabs, kind).toBeGreaterThan(0);
+      world.free();
+    }
+  }, 30000);
 });

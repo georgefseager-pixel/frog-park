@@ -1,5 +1,5 @@
 /** A street nobody has seen before, from one number. Where everything stands and who lived there; nothing here draws. */
-import { LUMPS, YARD, type DoorPlan, type Fence, type HousePlan, type Lump, type Plan, type RoomPlan, type StairPlan } from '../house/plan';
+import { doorFor, LUMPS, YARD, type DoorPlan, type Fence, type HousePlan, type Lump, type Plan, type RoomPlan, type StairPlan } from '../house/plan';
 import { makeRng, type Rng } from '../rng';
 import { STREETS } from '../tuning';
 import { about, build, type Built, type RoomKind } from './layouts';
@@ -30,6 +30,7 @@ export function streetFrom(seed: number): StreetPlan {
   const fences: Fence[] = [];
   const lumps: Lump[] = [];
   const gates: DoorPlan[] = [];
+  const sheds: DoorPlan[] = [];
 
   let x = 0;
   for (let i = 0; i < STREETS.houses; i++) {
@@ -80,6 +81,7 @@ export function streetFrom(seed: number): StreetPlan {
     if (rng() < 0.6) {
       const left = rng() < 0.5;
       lumps.push({ kind: rng() < 0.25 ? 'greenhouse' : 'shed', x: left ? plot.x0 + 1.15 : plot.x1 - 1.15, z: plot.z1 - 0.95, turn: 0, seed: Math.floor(rng() * 1000) });
+      sheds.push(...doorFor(lumps.at(-1)!));
     }
     if (rng() < 0.75) {
       const gateSide = house.gate - plot.x0 > plot.x1 - house.gate ? -1 : 1;
@@ -114,7 +116,7 @@ export function streetFrom(seed: number): StreetPlan {
     } else fences.push({ kind: 'panels', along: 'z', at, from, to: back });
   });
 
-  doors.push(...gates);
+  doors.push(...gates, ...sheds);
   const exit = rng() < 0.5 ? -1 : 1;
   const [left, right] = exit < 0 ? [-STREETS.approach, x + STREETS.past] : [-STREETS.past, x + STREETS.approach];
   // You come in on the left, as you would, with the way out behind you.

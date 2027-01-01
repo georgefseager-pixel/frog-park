@@ -14,7 +14,7 @@ import {
   TubeGeometry,
   Vector3,
 } from 'three';
-import { linesOf, OUTER, SIDES, topOf, upright, wallsOf, YARD, type Fence, type HousePlan, type Plan } from '../house/plan';
+import { doorOf, isOuthouse, linesOf, OUTER, outhousesOf, outhouseWalls, SIDES, topOf, upright, wallsOf, YARD, type Fence, type HousePlan, type Plan } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
 import { buildCompound, type Yard } from './compound';
 import { box, brass, gloss, joined, lit, matt, paintwork, panel, shadeOnly, wall, type Spot } from './kit';
@@ -212,11 +212,14 @@ function backGarden(root: Group, plan: Plan, { outer, plot }: HousePlan, rng: Rn
       [plot.x0 + 0.5, plot.x1 - 0.5, outer.z1 + slab, end - 0.1, 1500],
       [plot.x0 + 0.5, plot.x1 - 0.5, outer.z1 + slab - 0.03, outer.z1 + slab + 0.03, 240],
       [plot.x0 + 0.1, plot.x1 - 0.1, outer.z1 + 0.55, outer.z1 + 0.66, 60],
-    ]),
+    ], outhousesOf(plan).filter(({ kind }) => kind === 'shed').map(outhouseWalls)),
   );
   // A washing line, with nothing on it.
   if (rng() < 0.7) {
-    const [z, a, b] = [outer.z1 + slab + 0.9, plot.x0 + 1.5, plot.x1 - 1.5];
+    const shed = outhousesOf(plan).find(({ x }) => x > plot.x0 && x < plot.x1);
+    const left = !!shed && shed.x < (plot.x0 + plot.x1) / 2;
+    // Clear of the way to the shed.
+    const [z, a, b] = [outer.z1 + slab + 0.9, plot.x0 + (shed && left ? 2.5 : 1.5), plot.x1 - (shed && !left ? 2.5 : 1.5)];
     const steel = gloss('#7c8079');
     for (const x of [a, b]) {
       const pole = new Mesh(new CylinderGeometry(0.022, 0.026, 2, 10), steel);
@@ -290,7 +293,7 @@ export function buildYard(plan: Plan): Yard {
     if (kind === 'panels') root.add(paling(fence, rng, use));
     else root.add(hedge(at - YARD.hedge.thick / 2, at + YARD.hedge.thick / 2, from, to, YARD.hedge.high, green));
   });
-  for (const lump of plan.lumps) root.add(drawLump(lump, green));
+  for (const lump of plan.lumps) root.add(drawLump(lump, green, isOuthouse(lump.kind) && doorOf(plan, lump) < 0));
   // Posts for the gates to hang on and shut against.
   for (const { kind, x, z, width, height } of plan.doors) {
     if (kind === 'gate') for (const side of [-1, 1]) root.add(box([0.09, height + 0.14, 0.09], [x + side * (width / 2 + 0.05), ground + (height + 0.14) / 2, z], use.ply));

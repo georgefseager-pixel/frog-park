@@ -7,9 +7,10 @@ import type { Plan } from '../house/plan';
 import { typeOf, type PartKey, type TypeKey } from '../items/catalogue';
 import { makeRng, type Rng } from '../rng';
 import { oneOf, whole } from '../rummage/fill';
-import { FINDS, FUEL } from '../tuning';
+import { FINDS, FUEL, SHEDS } from '../tuning';
 import type { House, Thing } from './furnish';
 import type { RoomKind } from './layouts';
+import type { Sheds } from './outhouses';
 import type { Odds } from './owners';
 
 /** Rooms each of them would be kept in, likeliest first. */
@@ -31,6 +32,8 @@ const KEPT: Partial<Record<TypeKey, readonly RoomKind[]>> = {
 };
 /** Bits and pieces that might be at the bottom of any drawer. */
 const LOOSE: Odds = { fuse: 3, clockKey: 2, batteries: 1.5, canister: 1, cartridge: 1, beans: 0.8, controller: 0.7 };
+/** What somebody might leave on the floor. Everything else is on top of something, or put away. */
+const FLOOR: readonly TypeKey[] = ['campingStove', 'lantern', 'canister', 'extensionLead', 'console', 'controller', 'cartridge'];
 /** What people keep bits and pieces in. */
 const DRAWERS: readonly TypeKey[] = ['kitchenDrawers', 'sideboard', 'cabinet', 'chest', 'bedside', 'cardboardBox', 'larder', 'kitchenCupboard'];
 
@@ -42,6 +45,7 @@ export type Prizes = {
 class Hiding {
   constructor(
     readonly houses: readonly House[],
+    readonly sheds: Sheds,
     readonly rng: Rng,
   ) {
     for (const house of houses) house.rng = rng;
@@ -75,7 +79,7 @@ class Hiding {
     for (const kind of kinds) {
       const room = house.of(kind);
       if (room < 0) continue;
-      const thing = typeOf(type).kind === 'furniture' ? house.against(type, room) : house.about(room, type) ?? (typeOf(type).size[1] < 0.2 ? house.loose(type, room) : null);
+      const thing = typeOf(type).kind === 'furniture' ? house.against(type, room) : house.about(room, type) ?? (FLOOR.includes(type) ? house.loose(type, room) : null);
       if (thing) return thing;
     }
     return null;
@@ -90,9 +94,19 @@ class Hiding {
     return null;
   }
 
+  /** Out in somebody's shed, if there's one with room. */
+  outdoors(type: TypeKey): Thing | null {
+    for (const shed of this.sheds) {
+      if (shed.kind !== 'shed') continue;
+      const thing = typeOf(type).kind === 'furniture' || type === 'jerrycan' ? shed.stow(type) : shed.lay(type);
+      if (thing) return thing;
+    }
+    return null;
+  }
+
   /** Into a drawer, under everything else. */
   tuck(house: House, type: TypeKey): Thing | null {
-    const boxes = house.boxes.filter(({ unit }) => DRAWERS.includes(unit.type) && house.things.includes(unit));
+    const boxes = house.boxes.filter(({ unit, drawer }) => DRAWERS.includes(unit.type) && house.things.includes(unit) && !unit.ajar?.[drawer]);
     if (!boxes.length) return null;
     const { unit, drawer } = boxes[Math.floor(this.rng() * boxes.length)]!;
     return house.add(type, unit.room, { how: 'in', unit, drawer });
@@ -110,7 +124,7 @@ class Hiding {
     if (roll < has) this.wear(this.fit(into, type));
     else if (roll < has + near) {
       const house = this.homeOf(into);
-      const found = house.about(into.room, type) ?? house.loose(type, into.room) ?? this.tuck(house, type);
+      const found = house.about(into.room, type) ?? (FLOOR.includes(type) ? house.loose(type, into.room) : null) ?? this.tuck(house, type);
       if (found) this.wear(found);
     }
   }
@@ -123,14 +137,14 @@ class Hiding {
 }
 
 /** Hides the best of it about a street. `owned` is every kind of thing you've already got. */
-export function hide(houses: readonly House[], plan: Plan, seed: number, trip: number, owned: ReadonlySet<TypeKey>): Prizes {
+export function hide(houses: readonly House[], sheds: Sheds, plan: Plan, seed: number, trip: number, owned: ReadonlySet<TypeKey>): Prizes {
   const rng = makeRng(seed ^ 0x3c6ef372);
-  const hiding = new Hiding(houses, rng);
+  const hiding = new Hiding(houses, sheds, rng);
   const { chance } = FINDS;
   const wants = (type: TypeKey, of: { readonly first: number; readonly again: number }) => hiding.chance(owned.has(type) ? of.again : of.first);
 
   if (hiding.chance(owned.has('generator') ? chance.generator.again : trip === 1 ? chance.generator.first : 1)) {
-    const generator = hiding.put('generator');
+    const generator = (hiding.chance(SHEDS.generator) ? hiding.outdoors('generator') : null) ?? hiding.put('generator');
     if (generator) generator.level = { fuel: Math.round(hiding.between(FUEL.generator) * 10) / 10 };
   }
 
@@ -139,7 +153,7 @@ export function hide(houses: readonly House[], plan: Plan, seed: number, trip: n
   const pick: 'arcade' | 'console' | 'espresso' = big.length && hiding.chance(0.8) ? big[Math.floor(rng() * big.length)]! : (['arcade', 'console', 'espresso'] as const)[Math.floor(rng() * 3)]!;
   for (const type of new Set([pick, 'console', 'espresso'] as const)) if (type === 'arcade' ? arcade(hiding) : type === 'console' ? console_(hiding) : espresso(hiding)) break;
 
-  for (const type of ['handheld', 'campingStove', 'lantern', 'recordPlayer'] as const) if (wants(type, chance[type])) hiding.put(type);
+  for (const type of ['handheld', 'campingStove', 'lantern', 'recordPlayer'] as const) if (wants(type, chance[type]) && !((type === 'campingStove' || type === 'lantern') && hiding.chance(SHEDS.camping) && hiding.outdoors(type))) hiding.put(type);
 
   // What everything's missing.
   for (const thing of [...hiding.all('handheld'), ...hiding.all('lantern'), ...hiding.all('radio')]) hiding.part(thing, 'batteries', 0.5, 0.12);
@@ -156,7 +170,9 @@ export function hide(houses: readonly House[], plan: Plan, seed: number, trip: n
   if (owned.has('espresso') && hiding.chance(0.6)) hiding.put('beans');
 
   // There's always a can somewhere, and it's usually been left outside.
-  if (!hiding.all('jerrycan').length || hiding.chance(FINDS.secondCan)) outside(hiding.shuffled()[0]!, 'jerrycan');
+  if (!hiding.all('jerrycan').length || hiding.chance(FINDS.secondCan)) {
+    if (!(hiding.chance(SHEDS.can) && hiding.outdoors('jerrycan'))) outside(hiding.shuffled()[0]!, 'jerrycan');
+  }
   for (const can of hiding.all('jerrycan')) can.level = { fuel: Math.round(hiding.between(FUEL.can) * 10) / 10 };
   const cars = plan.lumps.flatMap(({ kind }, i) => (kind === 'car' ? [[i, hiding.chance(FINDS.dryCar) ? 0 : Math.round(hiding.between(FUEL.car) * 10) / 10] as const] : []));
   return { cars: Object.fromEntries(cars) };

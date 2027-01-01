@@ -1,5 +1,5 @@
 /** One room's floor, while it's being furnished: what's taken, what has to stay clear, and whether you can still get about. */
-import { BATH, COUNTER, houseOf, LAVATORY, RAIL, upright, wellOf, windowsOf, type Plan, type RoomPlan, type Side } from '../house/plan';
+import { BATH, COUNTER, houseOf, inGarden, LAVATORY, RAIL, upright, wellOf, windowsOf, type Plan, type RoomPlan, type Side } from '../house/plan';
 import { BODY } from '../tuning';
 
 export type Rect = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
@@ -69,7 +69,7 @@ export class Floor {
         if (kind !== 'doorway') continue;
         const line = { front: z0, back: z1, left: x0, right: x1 }[side];
         const inwards = side === 'front' || side === 'left' ? 1 : -1;
-        const door = plan.doors.find(({ x, z, along, kind: sort, y = 0 }) => sort !== 'gate' && Math.abs(y - (room.y ?? 0)) < 1 && Math.abs((along === 'x' ? x : z) - at) < 0.1 && Math.abs((along === 'x' ? z : x) - line) < 0.32 && (along === 'x') === !upright(side));
+        const door = plan.doors.find(({ x, z, along, kind: sort, y = 0 }) => !inGarden(sort) && Math.abs(y - (room.y ?? 0)) < 1 && Math.abs((along === 'x' ? x : z) - at) < 0.1 && Math.abs((along === 'x' ? z : x) - line) < 0.32 && (along === 'x') === !upright(side));
         // A door swings through a square as deep as it's wide. Without one, or on its other side, you only need to get by.
         const swings = door && door.into === inwards;
         const deep = swings ? width + 0.06 : 0.72;

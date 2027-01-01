@@ -23,7 +23,7 @@ import {
 import { shiny } from '../art/build';
 import { once } from '../art/paint';
 import { wood } from '../art/surfaces';
-import { around, BATH, COUNTER, HEIGHT, houseOf, hungIn, LAVATORY, SIDES, skirtings, stairsIn, STOREY, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Plan, type RoomPlan } from '../house/plan';
+import { around, BATH, COUNTER, doorOf, HEIGHT, houseOf, hungIn, inGarden, isOuthouse, LAVATORY, outhousesOf, SIDES, skirtings, stairsIn, STOREY, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Lump, type Plan, type RoomPlan } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, mapInMetres, matt, paintwork, wall, type Spot } from './kit';
@@ -34,6 +34,7 @@ import { cornerShade, floorboards, lino, tiles, trellis, wallpaper } from './tex
 import { flight, gallery } from './stairs';
 import { buildVan, type Van } from './van';
 import { against, glassFor, pole, windowFrame, type Glass } from './window';
+import { outhouseDoor } from './lumps';
 import { buildSkin, buildYard } from './yard';
 
 const skirtingPaint = gloss('#d6d0be');
@@ -186,9 +187,10 @@ function panesOf({ width, height, kind }: DoorPlan): Pane[] {
 }
 
 /** A door, with its hinge at x = 0 and its foot on the floor. Front doors have small panes at the top, and back doors half of one big one. */
-function leaf(plan: DoorPlan, style: number): Group {
+function leaf(plan: DoorPlan, style: number, lump?: Lump): Group {
   const { width, height, kind } = plan;
   if (kind === 'gate') return gate(plan);
+  if (isOuthouse(kind)) return outhouseDoor(plan, lump);
   const group = new Group();
   const front = kind === 'front';
   const paint = front ? gloss(FRONTS[style % FRONTS.length]![0]) : paintwork;
@@ -643,7 +645,7 @@ function build(plan: Plan): House {
       shared.add(made);
     };
     for (const { along, x, z, width, height, deep, kind, into, y } of plan.doors) {
-      if (kind === 'gate' || x < house.outer.x0 || x > house.outer.x1) continue;
+      if (inGarden(kind) || x < house.outer.x0 || x > house.outer.x1) continue;
       const faces = kind === 'inside' ? [-1, 1] : [along === 'x' ? into : -into];
       add(casing(along, along === 'x' ? z : x, along === 'x' ? x : z, width, height, deep, faces, false), y);
     }
@@ -678,7 +680,7 @@ function build(plan: Plan): House {
 
   const styles = plan.houses.map(({ gate }, h) => (plan.name === 'home' ? 0 : Math.abs(Math.round(gate * 37)) + h));
   const doors = plan.doors.map((door) => {
-    const hung = leaf(door, styles[plan.houses.findIndex(({ plot }) => door.x >= plot.x0 && door.x <= plot.x1)] ?? 0);
+    const hung = leaf(door, styles[plan.houses.findIndex(({ plot }) => door.x >= plot.x0 && door.x <= plot.x1)] ?? 0, outhousesOf(plan).find((lump) => plan.doors[doorOf(plan, lump)] === door));
     hung.rotation.order = 'YXZ';
     return hung;
   });

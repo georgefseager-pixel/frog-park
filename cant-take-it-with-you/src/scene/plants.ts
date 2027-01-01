@@ -1,6 +1,6 @@
 /** Things that grow: hedges, shrubs, long grass and trees. */
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Euler, Group, type Material, MathUtils, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
-import { YARD } from '../house/plan';
+import { YARD, type Extent } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
 import { matt } from './kit';
 import { ivyLeaves, spray } from './outdoors';
@@ -153,7 +153,7 @@ export function shrub(x: number, z: number, wide: number, tall: number, seed: nu
 }
 
 /** Long grass, a few weeks past needing a cut. */
-export function tufts(rng: Rng, areas: readonly (readonly [x0: number, x1: number, z0: number, z1: number, count: number])[]): Mesh {
+export function tufts(rng: Rng, areas: readonly (readonly [x0: number, x1: number, z0: number, z1: number, count: number])[], bare: readonly Extent[] = []): Mesh {
   const position: number[] = [];
   const normal: number[] = [];
   const colour: number[] = [];
@@ -163,6 +163,8 @@ export function tufts(rng: Rng, areas: readonly (readonly [x0: number, x1: numbe
       const tall = between(rng, 0.05, 0.17) * (rng() < 0.1 ? 1.7 : 1);
       const [turn, lean] = [rng() * Math.PI, between(rng, -0.05, 0.05)];
       const [cx, cz] = [Math.cos(turn) * 0.007, Math.sin(turn) * 0.007];
+      // Not up through somebody's floor.
+      if (bare.some((hole) => x > hole.x0 && x < hole.x1 && z > hole.z0 && z < hole.z1)) continue;
       const y = YARD.ground;
       position.push(x - cx, y, z - cz, x + cx, y, z + cz, x + lean, y + tall, z + lean * 0.6);
       const light = between(rng, 0.55, 1.1);

@@ -1,10 +1,10 @@
 /** What stands about out of doors: bins, sheds, parked cars, lamp posts, and whatever has been left in the road. */
-import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, type Material, Mesh, MeshStandardMaterial, PlaneGeometry, Shape, TubeGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, type Material, Mesh, MeshStandardMaterial, PlaneGeometry, Shape, ShapeGeometry, TubeGeometry, Vector3 } from 'three';
 import { shiny } from '../art/build';
 import { wood } from '../art/surfaces';
-import { footOf, LUMPS, YARD, type Lump } from '../house/plan';
+import { around, footOf, LUMPS, OUTHOUSES, outhouseWalls, YARD, type DoorPlan, type Lump } from '../house/plan';
 import { between, makeRng } from '../rng';
-import { box, gloss, matt, type Spot } from './kit';
+import { box, gloss, joined, matt, type Hole, type Spot } from './kit';
 import { iron } from './outdoors';
 import { shrub } from './plants';
 
@@ -80,100 +80,251 @@ export function barrier(x: number, z0: number, z1: number, kerb: number, facing:
   return group;
 }
 
-/** Boards, a felt roof, and a door nobody has shut properly. Nothing in it: the door has been nailed up. */
-function shed({ x, z, seed }: Lump): Group {
+/** What sheds get painted with. */
+const STAINS = ['#5d4c39', '#4a5547', '#6a5340'] as const;
+const stainOf = ({ seed }: Lump) => gloss(STAINS[seed % STAINS.length]!);
+
+/** Boards on a frame, a felt roof, a window nobody has cleaned, and a bench along the back. `shut` is for ones that can't be got into. */
+function shed(lump: Lump, shut: boolean): Group {
   const group = new Group();
   const [wide, high, deep] = LUMPS.shed;
-  const stain = gloss(['#5d4c39', '#4a5547', '#6a5340'][seed % 3]!);
+  const { thick, eaves, door, shelves } = OUTHOUSES.shed;
+  const { x0, x1, z0, z1 } = outhouseWalls({ ...lump, x: 0, z: 0, kind: 'shed' });
+  const stain = stainOf(lump);
   const dark = gloss('#3b3226');
-  const wall = high - 0.34;
-  for (let i = 0; i < 11; i++) {
-    const y = ((i + 0.5) * wall) / 11;
-    const out = i % 2 ? 0.006 : 0;
-    group.add(box([wide - 0.1 + out, wall / 11 - 0.008, deep - 0.1 + out], [0, y, 0], stain));
-  }
-  // Two gables, and a shallow roof over them.
-  const gable = new Shape();
-  gable.moveTo(-(wide - 0.1) / 2, 0);
-  gable.lineTo((wide - 0.1) / 2, 0);
-  gable.lineTo(0, 0.3);
-  const ends = new Mesh(new ExtrudeGeometry(gable, { depth: deep - 0.12, bevelEnabled: false }), stain);
-  ends.position.set(0, wall - 0.005, -(deep - 0.12) / 2);
-  ends.castShadow = ends.receiveShadow = true;
-  group.add(ends);
-  const felt = matt('#38362f');
-  const slope = Math.hypot(wide / 2 + 0.06, 0.33);
+  const bare = wood('pine');
+  const lining = 0.018;
+  const doorway: Hole = { from: door.at - door.width / 2, to: door.at + door.width / 2, low: 0, high: door.height };
+  const window: Hole = { from: 0.28, to: 0.88, low: 1.02, high: 1.52 };
+  // Boards on both sides of it, every other one standing proud and lapping over its neighbours.
+  const inner = thick - lining;
+  const boards = (rows: number, lap: number, proud: number, holes: readonly Hole[], from: number, to: number, add: (size: [long: number, tall: number, through: number], along: number, y: number) => void) => {
+    const tall = eaves / rows;
+    for (let i = 0; i < rows; i++) {
+      const over = i % 2 ? lap : 0;
+      const row = { x0: from, x1: to, z0: Math.max(0, i * tall - over), z1: Math.min(eaves, (i + 1) * tall + over) };
+      for (const { x0: left, x1: right, z0: low, z1: top } of around(row, holes.map((hole) => ({ x0: hole.from - 0.005, x1: hole.to + 0.005, z0: hole.low - 0.005, z1: hole.high + 0.005 })))) add([right - left, top - low, i % 2 ? proud : 0], (left + right) / 2, (low + top) / 2);
+    }
+  };
+  const out = inner - 0.01;
   for (const side of [-1, 1]) {
-    const half = box([slope, 0.03, deep + 0.1], [0, 0, 0], felt);
-    half.position.set((side * (wide / 2 + 0.03)) / 2, wall + 0.165, 0);
-    half.rotation.z = -side * Math.atan2(0.33, wide / 2 + 0.06);
-    group.add(half);
+    boards(12, 0.005, 0.006, [], z0 + 0.02, z1 - 0.02, ([long, tall, more], along, y) => group.add(box([out + more * 0.5, tall, long], [side * (x1 - inner + (out + more * 1.5) / 2), y, along], stain)));
+    boards(9, 0.004, 0.004, [], z0 + thick - 0.004, z1 - thick + 0.004, ([long, tall, more], along, y) => group.add(box([lining + more * 0.5, tall, long], [side * (x1 - thick + (lining - more * 1.5) / 2), y, along], bare)));
   }
-  const front = -(deep / 2 - 0.045);
-  group.add(
-    box([0.72, wall - 0.14, 0.03], [-0.34, (wall - 0.14) / 2 + 0.05, front], dark),
-    box([0.66, wall - 0.2, 0.03], [-0.34, (wall - 0.14) / 2 + 0.05, front - 0.008], stain),
-    box([0.9, 0.11, 0.025], [-0.32, 0.9, front - 0.03], dark),
-    box([0.52, 0.44, 0.02], [0.44, 1.12, front], dark),
-    box([0.44, 0.36, 0.02], [0.44, 1.12, front - 0.006], shiny('#6f766f', 0.3, 0, 0.5)),
-  );
-  group.position.set(x, YARD.ground, z);
+  for (const [end, holes] of [[-1, [doorway, window]], [1, []]] as const) {
+    boards(12, 0.005, 0.006, holes, x0 - 0.007, x1 + 0.007, ([long, tall, more], along, y) => group.add(box([long, tall, out + more * 0.5], [along, y, end * (z1 - inner + (out + more * 1.5) / 2)], stain)));
+    boards(9, 0.004, 0.004, holes, x0 + inner, x1 - inner, ([long, tall, more], along, y) => group.add(box([long, tall, lining + more * 0.5], [along, y, end * (z1 - thick + (lining - more * 1.5) / 2)], bare)));
+  }
+  // Frames round the door and the window, and what's left of the glass.
+  const face = z0 - 0.011;
+  for (const { from, to, low: sill, high: head } of [doorway, window]) {
+    const low = sill || -0.008;
+    for (const side of [from - 0.022, to + 0.022]) group.add(box([0.044, head - low, thick + 0.03], [side, (low + head) / 2, z0 + thick / 2 - 0.006], dark));
+    group.add(box([to - from + 0.088, 0.05, thick + 0.034], [(from + to) / 2, head + 0.0251, z0 + thick / 2 - 0.006], dark));
+    if (sill) group.add(box([to - from + 0.14, 0.035, thick + 0.07], [(from + to) / 2, low - 0.0176, z0 + thick / 2 - 0.012], dark));
+  }
+  const middle = (window.from + window.to) / 2;
+  group.add(box([0.022, window.high - window.low, 0.024], [middle, (window.low + window.high) / 2, z0 + thick / 2], dark), glazing(window.to - window.from, window.high - window.low, [middle, (window.low + window.high) / 2, z0 + thick / 2 + 0.008], 0, 0.42));
+  if (shut) {
+    const leaf = shedDoor(door.width, door.height, stain);
+    leaf.position.set(door.at - door.width / 2, 0, face + 0.02);
+    group.add(leaf, box([0.95, 0.11, 0.025], [door.at, 0.95, face - 0.03], dark));
+  }
+  // The frame it all hangs on, from indoors.
+  for (const x of [x0 + thick + 0.018, x1 - thick - 0.018]) for (const z of [z0 + thick + 0.018, 0.05]) group.add(box([0.036, eaves - 0.002, 0.036], [x, eaves / 2, z], bare));
+  // Two gables, and a shallow roof over them.
+  const rise = high - eaves - 0.06;
+  const gable = new Shape();
+  gable.moveTo(x0, 0);
+  gable.lineTo(x1, 0);
+  gable.lineTo(0, rise);
+  for (const z of [z0 + 0.004, z1 - 0.034]) {
+    const end = new Mesh(new ExtrudeGeometry(gable, { depth: 0.03, bevelEnabled: false }), stain);
+    end.position.set(0, eaves - 0.002, z);
+    end.castShadow = end.receiveShadow = true;
+    group.add(end);
+  }
+  const felt = matt('#38362f');
+  const [half, angle] = [wide / 2, Math.atan2(rise, x1)];
+  for (const side of [-1, 1]) {
+    const slope = new Group();
+    slope.add(box([half / Math.cos(angle), 0.022, deep], [0, 0.028, 0], felt), box([half / Math.cos(angle) - 0.01, 0.014, deep - 0.02], [0, 0.0085, 0], bare));
+    slope.position.set((side * half) / 2, eaves + rise - (half / 2) * Math.tan(angle), 0);
+    slope.rotation.z = -side * angle;
+    group.add(slope);
+  }
+  group.add(box([0.05, 0.05, deep - 0.12], [0, eaves + rise - 0.045, 0], bare));
+  group.add(box([x1 - x0 - thick * 2, 0.02, z1 - z0 - thick * 2], [0, -0.005, 0], wood('oak')));
+  for (const shelf of shelves) group.add(...shelving(shelf, x0 + thick, x1 - thick, z1 - thick, bare));
+  return put(group, lump);
+}
+
+/** A board along the back, and whatever's holding it up. */
+function shelving({ top, deep, thick }: { readonly top: number; readonly deep: number; readonly thick: number }, x0: number, x1: number, back: number, material: Material): Mesh[] {
+  const board = box([x1 - x0 - 0.002, thick, deep - 0.001], [(x0 + x1) / 2, top - thick / 2, back - deep / 2 - 0.0005], material);
+  if (top > 1.2) {
+    // Brackets.
+    return [board, ...[0.14, 0.5, 0.86].flatMap((t) => [box([0.03, 0.03, deep * 0.8], [x0 + (x1 - x0) * t, top - thick - 0.0152, back - deep * 0.4 - 0.001], material), box([0.0295, 0.16, 0.03], [x0 + (x1 - x0) * t, top - thick - 0.112, back - 0.016], material)])];
+  }
+  const leg = top - thick;
+  return [board, ...[x0 + 0.045, x1 - 0.045].map((x) => box([0.05, leg - 0.006, 0.05], [x, leg / 2 + 0.0025, back - deep + 0.05], material)), box([x1 - x0 - 0.14, 0.07, 0.022], [(x0 + x1) / 2, leg - 0.0352, back - deep + 0.05], material)];
+}
+
+/** Old glass, gone green at the edges. */
+function glazing(wide: number, tall: number, at: Spot, turn: number, opacity = 0.2): Mesh {
+  const glass = shiny('#a9b6ad', 0.12, 0, 0.8);
+  Object.assign(glass, { transparent: true, opacity, side: DoubleSide, depthWrite: false });
+  const mesh = new Mesh(new PlaneGeometry(wide, tall), glass);
+  mesh.position.set(...at);
+  mesh.rotation.y = turn;
+  return mesh;
+}
+
+/** A shed's door, from its hinge. Its back is the side you see from the garden. */
+export function shedDoor(width: number, height: number, stain: Material): Group {
+  const group = new Group();
+  const dark = gloss('#3b3226');
+  const [wide, tall] = [width - 0.014, height - 0.024];
+  const count = 7;
+  for (let i = 0; i < count; i++) group.add(box([wide / count - 0.005, tall - (i % 2) * 0.004, 0.02], [0.007 + ((i + 0.5) * wide) / count, tall / 2 + 0.014, -0.004], stain));
+  group.add(box([wide - 0.01, tall - 0.012, 0.01], [width / 2, tall / 2 + 0.014, -0.003], stain));
+  // Ledges and a brace on the inside, and a bolt and its hinges on the out.
+  for (const y of [0.24, tall - 0.22]) group.add(box([wide - 0.05, 0.1, 0.02], [width / 2, y, 0.0162], dark));
+  const brace = box([Math.hypot(wide - 0.16, tall - 0.56), 0.085, 0.0185], [width / 2, tall / 2 + 0.01, 0.0158], dark);
+  brace.rotation.z = Math.atan2(tall - 0.56, wide - 0.16);
+  const iron = matt('#2c2a27');
+  group.add(brace, box([0.2, 0.03, 0.012], [width - 0.11, 1.0, -0.0195], iron), box([0.05, 0.07, 0.016], [width - 0.16, 1.0, -0.0205], iron), box([0.1, 0.03, 0.02], [width - 0.1, 1.0, 0.0165], iron));
+  for (const y of [0.25, tall - 0.21]) group.add(box([0.3, 0.035, 0.006], [0.16, y, -0.0172], iron));
   return group;
 }
 
-/** Somebody's tomatoes, two months on. */
-function greenhouse({ x, z, seed }: Lump, green: Material): Group {
+/** A greenhouse's: a frame, and glass you can see through. */
+export function glassDoor(width: number, height: number): Group {
   const group = new Group();
+  const frame = gloss('#aeb1a8');
+  const [wide, tall] = [width - 0.016, height - 0.024];
+  for (const x of [0.022, width - 0.022]) group.add(box([0.028, tall, 0.022], [x, tall / 2 + 0.014, 0], frame));
+  for (const y of [0.0285, 0.82, tall]) group.add(box([wide - 0.057, 0.029, 0.021], [width / 2, y, 0], frame));
+  group.add(box([wide - 0.058, 0.76, 0.006], [width / 2, 0.424, 0], gloss('#8d958b')), glazing(wide - 0.058, tall - 0.85, [width / 2, (tall + 0.82) / 2, 0], 0));
+  for (const face of [-1, 1]) group.add(box([0.018, 0.16, 0.022], [width - 0.05, 0.98, face * 0.02], matt('#2c2a27')));
+  return group;
+}
+
+/** The leaf of the door to one, to match it. */
+export const outhouseDoor = ({ kind, width, height }: DoorPlan, lump: Lump | undefined): Group =>
+  joined(kind === 'greenhouse' ? glassDoor(width, height) : shedDoor(width, height, stainOf(lump ?? { kind: 'shed', x: 0, z: 0, turn: 0, seed: 0 })));
+
+const withered = new MeshStandardMaterial({ color: '#7a6a3c', roughness: 0.95, side: DoubleSide });
+
+/** Up a cane, tied in twice, and dead. */
+function tomato(rng: () => number, x: number, z: number): Mesh[] {
+  const tall = between(rng, 1.05, 1.4);
+  const cane = new Mesh(new CylinderGeometry(0.005, 0.006, tall, 6), matt('#a58c55'));
+  cane.position.set(x, tall / 2 + 0.05, z);
+  cane.castShadow = true;
+  const up = tall * between(rng, 0.7, 0.92);
+  const turn = rng() * 6;
+  const stem = Array.from({ length: 7 }, (_, i) => new Vector3(x + Math.cos(turn + i * 1.1) * 0.016, 0.05 + (up * i) / 6, z + Math.sin(turn + i * 1.1) * 0.016));
+  stem.push(stem.at(-1)!.clone().add(new Vector3(Math.cos(turn) * 0.07, -0.05, Math.sin(turn) * 0.07)));
+  const vine = new Mesh(new TubeGeometry(new CatmullRomCurve3(stem), 26, 0.0045, 5), matt('#6b5a35'));
+  vine.castShadow = true;
+  // Everything on it has curled up and hung down.
+  const position: number[] = [];
+  for (let i = 0; i < 20; i++) {
+    const [y, way] = [0.05 + up * between(rng, 0.16, 1), rng() * Math.PI * 2];
+    const [long, wide, out] = [between(rng, 0.08, 0.17), between(rng, 0.016, 0.03), between(rng, 0.02, 0.085)];
+    const [c, s] = [Math.cos(way), Math.sin(way)];
+    const at = (along: number, side: number) => {
+      const reach = 0.008 + out * Math.min(1, along * 2.2);
+      const aside = side * wide * Math.sin(Math.PI * Math.min(0.98, along * 0.9 + 0.1));
+      return [x + c * reach - s * aside, y + 0.02 * Math.sin(along * 3) - long * along ** 1.6, z + s * reach + c * aside] as const;
+    };
+    for (let k = 0; k < 3; k++) {
+      const [a, b, c_, d] = [at(k / 3, -1), at(k / 3, 1), at((k + 1) / 3, -1), at((k + 1) / 3, 1)];
+      position.push(...a, ...b, ...c_, ...b, ...d, ...c_);
+    }
+  }
+  const leaves = new BufferGeometry();
+  leaves.setAttribute('position', new Float32BufferAttribute(position, 3));
+  leaves.computeVertexNormals();
+  const foliage = new Mesh(leaves, withered);
+  foliage.castShadow = foliage.receiveShadow = true;
+  return [cane, vine, foliage];
+}
+
+/** Somebody's tomatoes, two months on. */
+function greenhouse(lump: Lump, shut: boolean): Group {
+  const group = new Group();
+  const { seed } = lump;
   const rng = makeRng(seed + 11);
-  const [wide, high, deep] = LUMPS.greenhouse;
-  const [w, d, eaves] = [wide - 0.06, deep - 0.06, 1.35];
+  const [, high] = LUMPS.greenhouse;
+  const { thick, eaves, door, shelves } = OUTHOUSES.greenhouse;
+  const { x0, x1, z0, z1 } = outhouseWalls({ ...lump, x: 0, z: 0, kind: 'greenhouse' });
   const frame = gloss('#aeb1a8');
   const bar = 0.028;
+  const ridge = high - 0.03;
+  const [w, d] = [x1 - x0 - bar, z1 - z0 - bar];
+  const [front, back] = [-d / 2, d / 2];
+  /** How high the roof is, so far out from the middle. */
+  const roof = (px: number) => ridge - ((ridge - eaves) * Math.abs(px)) / (w / 2);
   const post = (px: number, pz: number, tall: number) => group.add(box([bar, tall, bar], [px, tall / 2, pz], frame));
+  const [a, b] = [door.at - door.width / 2 - bar / 2, door.at + door.width / 2 + bar / 2];
+  // The two sides, and the slopes over them.
+  const bays = 3;
+  const run = Math.hypot(w / 2, ridge - eaves);
+  const pitch = Math.atan2(ridge - eaves, w / 2);
   for (const side of [-1, 1]) {
-    for (let i = 0; i <= 3; i++) post(-w / 2 + (i * w) / 3, (side * d) / 2, eaves);
-    post((side * w) / 2, 0, high - 0.02);
-    for (const y of [0.05, eaves]) {
-      group.add(box([w, bar, bar], [0, y, (side * d) / 2], frame), box([bar, bar, d], [(side * w) / 2, y, 0], frame));
+    for (let i = 0; i <= bays; i++) {
+      const pz = front + (i * d) / bays;
+      post((side * w) / 2, pz, eaves);
+      const rafter = box([run, bar, bar * 0.9], [(side * w) / 4, (eaves + ridge) / 2, pz], frame);
+      rafter.rotation.z = -side * pitch;
+      group.add(rafter);
+      if (i === bays) continue;
+      const middle = pz + d / bays / 2;
+      group.add(glazing(d / bays - bar, eaves - 0.08, [(side * w) / 2, eaves / 2 + 0.02, middle], Math.PI / 2));
+      // A few have gone from the top.
+      if (rng() < 0.2) continue;
+      const pane = glazing(run - bar, d / bays - bar, [(side * w) / 4, (eaves + ridge) / 2, middle], 0);
+      pane.rotation.set(-Math.PI / 2, side * pitch, 0);
+      group.add(pane);
     }
-    const rafter = Math.hypot(d / 2, high - eaves - 0.02);
-    for (let i = 0; i <= 3; i++) {
-      const one = box([bar, bar, rafter], [-w / 2 + (i * w) / 3, (eaves + high - 0.02) / 2, (side * d) / 4], frame);
-      one.rotation.x = side * Math.atan2(high - eaves - 0.02, d / 2);
-      group.add(one);
-    }
+    for (const y of [0.024, eaves]) group.add(box([bar * 0.9, bar, d - bar], [(side * w) / 2, y, 0], frame));
   }
-  group.add(box([w, bar, bar * 1.4], [0, high - 0.02, 0], frame));
-  const glass = shiny('#a9b6ad', 0.12, 0, 0.8);
-  Object.assign(glass, { transparent: true, opacity: 0.2, side: DoubleSide, depthWrite: false });
-  const sheet = (gw: number, gh: number, at: Spot, turn: number) => {
-    if (rng() < 0.2) return;
-    const mesh = new Mesh(new PlaneGeometry(gw, gh), glass);
-    mesh.position.set(...at);
-    mesh.rotation.y = turn;
-    group.add(mesh);
-  };
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 3; i++) sheet(w / 3 - bar, eaves - 0.1, [-w / 2 + ((i + 0.5) * w) / 3, eaves / 2 + 0.03, (side * d) / 2], 0);
-    for (const half of [-1, 1]) sheet(d / 2 - bar, eaves - 0.1, [(side * w) / 2, eaves / 2 + 0.03, (half * d) / 4], Math.PI / 2);
+  group.add(box([bar * 1.4, bar * 1.2, d + bar], [0, ridge, 0], frame));
+  // The ends, with the door in one of them.
+  for (const pz of [front, back]) {
+    const uprights = pz === front ? [a, b] : [-w / 6, w / 6];
+    for (const px of uprights) post(px, pz, roof(px) - 0.012);
+    group.add(box([w - bar, bar * 0.95, bar * 0.9], [0, eaves, pz], frame));
+    const edges = [-w / 2, ...uprights, w / 2];
+    edges.slice(0, -1).forEach((from, i) => {
+      const to = edges[i + 1]!;
+      const way = pz === front && i === 1;
+      if (!way) group.add(box([to - from - bar, bar, bar * 0.9], [(from + to) / 2, 0.024, pz], frame), glazing(to - from - bar, eaves - 0.08, [(from + to) / 2, eaves / 2 + 0.02, pz], 0));
+    });
+    const gable = new Shape();
+    gable.moveTo(-w / 2 + 0.03, 0.02);
+    gable.lineTo(w / 2 - 0.03, 0.02);
+    gable.lineTo(0, ridge - eaves - 0.01);
+    const pane = glazing(1, 1, [0, eaves, pz], 0);
+    pane.geometry.dispose();
+    pane.geometry = new ShapeGeometry(gable);
+    group.add(pane);
   }
-  const bench = wood('pine');
-  group.add(box([w - 0.16, 0.03, 0.42], [0, 0.72, d / 2 - 0.26], bench));
-  for (const px of [-w / 2 + 0.14, w / 2 - 0.14]) group.add(box([0.05, 0.7, 0.4], [px, 0.35, d / 2 - 0.26], bench));
-  const clay = matt('#94634a');
-  for (let i = 0; i < 5; i++) {
-    const pot = new Mesh(new CylinderGeometry(0.065, 0.045, 0.11, 10), clay);
-    pot.position.set(-w / 2 + 0.24 + i * 0.32, 0.79, d / 2 - 0.27 + between(rng, -0.06, 0.06));
-    pot.castShadow = true;
-    group.add(pot);
+  if (shut) {
+    const leaf = glassDoor(door.width, door.height);
+    leaf.position.set(door.at - door.width / 2, 0, front);
+    group.add(leaf);
   }
-  group.position.set(x, YARD.ground, z);
-  for (let i = 0; i < 3; i++) {
-    const plant = shrub(-w / 2 + 0.35 + i * 0.55, -0.1, between(rng, 0.14, 0.24), between(rng, 0.5, 1.1), rng() * 9, green);
-    plant.position.y -= YARD.ground;
-    group.add(plant);
-  }
-  return group;
+  for (const shelf of shelves) group.add(...shelving(shelf, x0 + thick, x1 - thick, z1 - thick, wood('pine')));
+  // A bed down one side, and what has come up in it since.
+  const side = seed % 2 ? 1 : -1;
+  const long = d - 0.62;
+  const bed = side * (w / 2 - 0.16);
+  group.add(box([0.27, 0.07, long], [bed, 0.0355, front + long / 2 + 0.06], matt('#4c3d2f')));
+  for (let i = 0; i < 4; i++) group.add(...tomato(rng, bed + between(rng, -0.03, 0.03), front + 0.2 + (i * (long - 0.2)) / 3));
+  return put(group, lump);
 }
 
 /** A hatchback, parked, and never coming unparked. Two of its tyres have gone down. */
@@ -451,17 +602,17 @@ function tyres(lump: Lump): Group {
   return put(group, lump);
 }
 
-/** Any of them. */
-export function drawLump(lump: Lump, green: Material): Group {
+/** Any of them. `shut` is for a shed from before you could go in one, with no door of its own. */
+export function drawLump(lump: Lump, green: Material, shut = false): Group {
   switch (lump.kind) {
     case 'shed':
-      return shed(lump);
+      return shed(lump, shut);
     case 'bins':
       return bins(lump);
     case 'car':
       return car(lump);
     case 'greenhouse':
-      return greenhouse(lump, green);
+      return greenhouse(lump, shut);
     case 'lamp':
       // It hangs out over the road, whichever side that is.
       return lampPost(lump.x, lump.z, lump.z > ROAD_MIDDLE ? -1 : 1);

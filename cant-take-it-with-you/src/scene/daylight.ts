@@ -3,7 +3,7 @@
  * the windows comes from a few lights that move from room to room as you do.
  */
 import { Color, DepthFormat, DepthTexture, DirectionalLight, Group, HemisphereLight, LessEqualCompare, LinearFilter, MathUtils, PointLight, RedFormat, SpotLight, UnsignedShortType, Vector3, WebGLRenderTarget } from 'three';
-import { HEIGHT, houseOf, linesOf, onVan, parkedAt, plotAt, topOf, upright, VAN, vanBlock, waysOf, windowsOf, YARD, type Plan, type RoomPlan, type VanPose, type Way } from '../house/plan';
+import { HEIGHT, houseOf, linesOf, onVan, outhouseAt, parkedAt, plotAt, topOf, upright, VAN, vanBlock, waysOf, windowsOf, YARD, type Plan, type RoomPlan, type VanPose, type Way } from '../house/plan';
 import { setShine } from '../art/build';
 import { LIGHT, RENDER, WINDOWS } from '../tuning';
 import { Sky } from './sky';
@@ -298,7 +298,7 @@ export class Daylight {
       this.#here = here;
     }
     // The eye gets used to being outside.
-    const share = this.#here < 0 ? LIGHT.ambientOutside : LIGHT.ambient * MathUtils.lerp(0.42, 1, this.#shares[this.#here]!);
+    const share = this.#here < 0 ? (outhouseAt(this.plan, at.x, at.z, room < 0 ? 0 : 9) === 'shed' ? LIGHT.ambientShed : LIGHT.ambientOutside) : LIGHT.ambient * MathUtils.lerp(0.42, 1, this.#shares[this.#here]!);
     this.#ambient.intensity = MathUtils.damp(this.#ambient.intensity, share * MathUtils.lerp(this.sky.glow, Math.max(this.sky.glow, 0.72), this.#close), 3, dt);
     const home = this.#bounceAt(this.#here);
     const away = this.#bounce.position.distanceTo(home) > 0.01;

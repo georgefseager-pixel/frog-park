@@ -63,6 +63,7 @@ The project owner has asked for these. They win over `design.md`.
 - **Zombies fall flat coming in by a window,** and have to pull themselves up off the floor. They never slide in and flip upright.
 - **Low garden walls can be climbed over,** with the button or by running at them.
 - **There’s always a house you can get to without being chased,** from wherever a trip starts (`Horde.settle`, `ZOMBIES.keepsClear`). `tests/arriving.test.ts` checks it.
+- **Sheds and greenhouses can be gone into,** “with loot sometimes etc”. Some have next to nothing in them, some sheds are padlocked, and it’s the likeliest place for a generator or a can. A shut shed hides you and a greenhouse doesn’t, and neither has another way out.
 - **Skirting boards hold nothing up.** What’s put against a wall goes down to the floor in front of them (`clearSkirting` in `solids.ts`).
 
 ## For later phases
@@ -123,6 +124,7 @@ Run everything from this folder.
 - **Sound** is made in code in `src/sound.ts`, with no recordings. Phone speakers can’t play low notes, so deep sounds need higher ones in them too. Birds are `src/birdsong.ts`: short clips shaped on real songs, made by `sound.prepare()` before play.
 - **The time of day** is `src/scene/sky.ts`, which `daylight.ts` and `yard.ts` follow. Shiny things are dimmed at night through `setShine`.
 - **Flickering surfaces:** `tests/flicker.test.ts` finds places where two faces share a plane, in furniture, houses and yards. Outdoors, keep faces at least 2 mm apart. Walls with openings come from `wall()` in `kit.ts` as one mesh, as separate pieces show hairline gaps, and `shadeOnly` is for what only casts a shadow. Hedges and ivy (`plants.ts`) are one piece each for the same reason. `tests/units.test.ts` checks that no drawer comes out through a door.
+- **Sheds and greenhouses** are `OUTHOUSES` in `plan.ts`: a lump with walls, a shelf or two, and a door of its own kind in the plan’s doors, which only opens outwards. As far as rooms go you’re still outside (`outhouseAt` says if you’re in one). `street/outhouses.ts` is what’s in them, by dice of its own, and `SHEDS` has the shares. Streets saved before they opened have no door, and stay nailed up.
 - **Kitchen units are fixed** (`fixed` in the catalogue): they open, but can’t be carried.
 - **Doors** (`src/world/doors.ts`) open into the room as you walk at them, or away from you if you’re standing in the way and there's room beyond. They never open across a passage nobody could then get down, and you’re moved back from one you're pulling open instead. They’re beaten down a blow at a time (`hurtOf`), and only something heavy holds one (`SIEGE.holds`). `src/scene/battered.ts` shows the damage, and who's behind the glass.
 - **Windows** (`src/world/windows.ts`) have curtains, glass and a sill, and are numbered from `WINDOW` up wherever doors and windows share a list. Places to get over a garden wall follow on from `WALL`, for zombies only (`Horde.#crossings`). `World.overWall` is yours.

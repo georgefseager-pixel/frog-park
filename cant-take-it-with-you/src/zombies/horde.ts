@@ -1,6 +1,6 @@
 /** Everyone in one place who isn't you: what they can hear, where they come from, and how they get about. */
 import { Vector3 } from 'three';
-import { GLASS, houseAt, houseBlocks, linesOf, lowWalls, onVan, OUTER, plotAt, roomUnder, STOREY, storeyOf, vanBlock, VAN_OUT, YARD, type Plan, type VanPose } from '../house/plan';
+import { GLASS, houseAt, houseBlocks, linesOf, lowWalls, onVan, OUTER, outhouseAt, plotAt, roomUnder, STOREY, storeyOf, vanBlock, VAN_OUT, YARD, type Plan, type VanPose } from '../house/plan';
 import type { Site } from '../items/store';
 import { floorAt, outOf, walkTo, type Block, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
@@ -32,7 +32,7 @@ export type Weapon = { readonly hurts: number; readonly pushes: number; readonly
 export type Landed = { readonly zombie: Zombie; readonly did: 'hit' | 'floored' | 'killed'; readonly high: boolean } | null;
 
 /** How many metres' detour each kind of door is worth to one of them, rather than beating it down. */
-const GATE_COSTS = { front: 20, back: 17, inside: 7, gate: 8 } as const;
+const GATE_COSTS = { front: 20, back: 17, inside: 7, gate: 8, shed: 9, greenhouse: 8 } as const;
 
 /** Different people, so that two together don't look the same. */
 export const LOOKS = 6;
@@ -123,7 +123,7 @@ export class Horde {
     for (let i = count(ZOMBIES.behind); i > 0; i--) {
       const { plot, outer } = plan.houses[Math.floor(rng() * plan.houses.length)]!;
       if (plot.z1 - outer.z1 < 2) continue;
-      const at = this.#clearSpot(nav, () => ({ x: plot.x0 + 0.5 + rng() * (plot.x1 - plot.x0 - 1), z: outer.z1 + 1 + rng() * (plot.z1 - outer.z1 - 1.5) }), apart);
+      const at = this.#clearSpot(nav, () => ({ x: plot.x0 + 0.5 + rng() * (plot.x1 - plot.x0 - 1), z: outer.z1 + 1 + rng() * (plot.z1 - outer.z1 - 1.5) }), (spot) => apart(spot) && !outhouseAt(plan, spot.x, spot.z));
       if (at) this.#add(at);
     }
     const { left, right, far, pavement } = linesOf(plan);

@@ -530,7 +530,8 @@ function glasses(look: string): Group {
     frame,
   );
   parts.add(new RoundedBoxGeometry(0.0082, 0.0076, 0.0135, pieces(3, 1), 0.0024), tape, [-0.0102, 0.0135, 0.0585]);
-  return parts.build();
+  // A plain block to land on. The shape of the frame has so many little faces that it sank into the floor.
+  return parts.solid([0.04, 0.0186, 0.133], [0.0005, 0.0096, 0]).build();
 }
 
 // Toy diver ---------------------------------------------------------------------------

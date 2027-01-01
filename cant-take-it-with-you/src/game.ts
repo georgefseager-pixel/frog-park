@@ -14,7 +14,7 @@ import {
   Vector3,
 } from 'three';
 import { Danger, type You } from './danger';
-import { HEIGHT, isUpstairs, linesOf, onVan, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
+import { HEIGHT, isUpstairs, linesOf, onVan, OUTHOUSES, outhouseAt, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
 import { packable, typeOf, useOf, type ToolKey, type TypeKey } from './items/catalogue';
 import { drawerOf, type Item, type ItemStore } from './items/store';
 import type { Harm, Life } from './life/body';
@@ -477,7 +477,7 @@ export class Game {
     this.view.update(this.camera, this.canvas.clientHeight, this.#drawn);
     this.#watchRoom(dt);
     this.#say();
-    this.sound.listen(dt, this.#at, this.ride.seated ? this.ride.pose.yaw : this.#yaw, this.#roomNow() >= 0, this.life.health, this.#birds);
+    this.sound.listen(dt, this.#at, this.ride.seated ? this.ride.pose.yaw : this.#yaw, this.#roomNow() >= 0 || outhouseAt(this.world.plan, this.#at.x, this.#at.z, this.#at.y) === 'shed', this.life.health, this.#birds);
     this.#gauges.show(dt, this.life, this.#mode === 'walk' || this.#mode === 'drive' || this.#mode === 'leave' ? 'walking' : 'searching', this.danger.sensed, this.danger.breath);
   }
 
@@ -985,7 +985,7 @@ export class Game {
     if (kind === 'wall') return { label: 'Wall', main: 'Climb over' };
     if (kind === 'door') {
       const { kind: what } = plan.doors[index]!;
-      const label = { front: 'Front door', back: 'Back door', inside: 'Door', gate: 'Gate' }[what];
+      const label = { front: 'Front door', back: 'Back door', inside: 'Door', gate: 'Gate', shed: 'Shed', greenhouse: 'Greenhouse' }[what];
       if (doors.isOpen(index)) return { label, main: 'Shut' };
       const outer = what === 'front' || what === 'back';
       if (!doors.isLocked(index)) return { label, main: 'Lock' };
@@ -2282,7 +2282,9 @@ export class Game {
     const to = stage.localToWorld(new Vector3(bagX / 2, 0.05, bagZ / 2));
     if (this.#lightFrom === null) this.#lightFrom = this.#clearLight(stage, to);
     const from = stage.localToWorld(this.#drawerLight.from[this.#lightFrom]!.clone().add(new Vector3(bagX / 2, 0, bagZ / 2)));
+    const shed = outhouseAt(this.world.plan, this.#at.x, this.#at.z, this.#at.y);
     if (this.#roomNow() >= 0) from.y = Math.min(from.y, this.#level + HEIGHT - 0.1);
+    else if (shed) from.y = Math.min(from.y, YARD.ground + OUTHOUSES[shed].eaves - 0.06);
     const { strength, spread, near } = this.#drawerLight;
     this.light.borrow({ from, to, strength, spread, near }, t);
   }

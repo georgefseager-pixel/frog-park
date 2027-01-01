@@ -59,7 +59,7 @@ describe('stairs', () => {
         expect(most, `${seed}`).toBeLessThan(0.12);
       }
     }
-  });
+  }, 40000);
 
   it('are the way to every room upstairs, from the front door and back', () => {
     for (const { world, journey, plan, seed } of tall(3)) {

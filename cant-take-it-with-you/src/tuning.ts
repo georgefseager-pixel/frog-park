@@ -266,7 +266,7 @@ export const FIGHT = {
 
 /** Keeping them out. How many blows it takes one of them to get through each kind of thing. They land one about every second. */
 export const SIEGE = {
-  doors: { front: 62, back: 52, inside: 32, gate: 26 },
+  doors: { front: 62, back: 52, inside: 32, gate: 26, shed: 26, greenhouse: 18 },
   /** How many times longer a locked one lasts, and how hurt one is once you've forced it yourself. */
   locked: 1.4,
   /** What something against a door has to weigh to hold it, in kilograms, with whatever's in it. */
@@ -335,6 +335,21 @@ export const LEFT = {
   strewn: { looted: [7, 12], rummaged: [3, 5] },
   /** How many things worth stopping for there must be in every house. */
   worthwhile: 3,
+} as const;
+
+/** Sheds and greenhouses. */
+export const SHEDS = {
+  /** With next to nothing in them, padlocked, and left open by somebody who'd been through the house. */
+  bare: 0.28,
+  locked: 0.3,
+  open: 0.5,
+  /** How many things are lying on the bench and the shelf, and stood on the floor. */
+  lying: { shed: [2, 6], greenhouse: [2, 5] },
+  stood: { shed: [1, 3], greenhouse: [0, 2] },
+  /** How often what everybody's after was kept in the shed, if there is one: generators and cans, and camping things. */
+  generator: 0.5,
+  can: 0.6,
+  camping: 0.35,
 } as const;
 
 /** When the light changes, in hours. */
@@ -613,6 +628,7 @@ export const LIGHT = {
   fadeSeconds: 0.35,
   ambient: 1.3,
   ambientOutside: 2.3,
+  ambientShed: 1.7,
   /** The least light there is to search a drawer by, as a share of daylight. */
   closeInDark: 0.55,
 } as const;

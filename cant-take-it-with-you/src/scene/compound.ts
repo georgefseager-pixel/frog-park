@@ -3,7 +3,7 @@
  * somebody in a hurry, out of whatever there was. Beyond it there are only fields.
  */
 import { CatmullRomCurve3, DoubleSide, Group, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
-import { COMPOUND, linesOf, OUTER, YARD, type Plan } from '../house/plan';
+import { COMPOUND, doorOf, isOuthouse, linesOf, OUTER, outhousesOf, outhouseWalls, YARD, type Plan } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { box, gloss, joined, lit, matt, panel, type Spot } from './kit';
 import { drawLump, pallet, pole, sheet } from './lumps';
@@ -65,7 +65,8 @@ export function buildCompound(plan: Plan, fence: NonNullable<Plan['fence']>): Ya
     for (let x = a + 0.25; x < b - 0.2; x += between(rng, 0.42, 0.8)) root.add(shrub(x, outer.z0 - 0.27, between(rng, 0.13, 0.22), between(rng, 0.2, 0.5), rng() * 9, green));
   }
   root.add(box([0.07, 2.6, 0.07], [outer.x1 - 0.12, 1.2, outer.z0 - 0.045], gloss('#4a4742')));
-  for (const lump of plan.lumps) root.add(drawLump(lump, green));
+  const sheds = outhousesOf(plan).map(outhouseWalls);
+  for (const lump of plan.lumps) root.add(drawLump(lump, green, isOuthouse(lump.kind) && doorOf(plan, lump) < 0));
 
   // The fence, a bay at a time. `inside` is which way the house is.
   const nets = new Group();
@@ -82,8 +83,9 @@ export function buildCompound(plan: Plan, fence: NonNullable<Plan['fence']>): Ya
       const at = a.clone().addScaledVector(way, i * bay);
       const lean = between(own, -0.03, 0.03);
       root.add(pole([at.x, ground - 0.02, at.z], [at.x + lean, ground + high + 0.16, at.z + lean], 0.03, post));
-      // Every so often somebody has propped it from the inside.
-      if (i > 0 && i < bays && own() < 0.34) {
+      // Every so often somebody has propped it from the inside, where there's room between it and the shed.
+      const [px, pz] = [at.x + inside[0] * 1.2, at.z + inside[1] * 1.2];
+      if (i > 0 && i < bays && own() < 0.34 && !sheds.some(({ x0, x1, z0, z1 }) => px > x0 - 0.9 && px < x1 + 0.3 && pz > z0 - 1.5 && pz < z1 + 0.9)) {
         root.add(
           pole([at.x, ground + high * 0.72, at.z], [at.x + inside[0] * 1.15, ground + 0.03, at.z + inside[1] * 1.15], 0.026, steel),
           box([0.3, 0.05, 0.3], [at.x + inside[0] * 1.2, ground + 0.02, at.z + inside[1] * 1.2], use.ply),
@@ -160,7 +162,7 @@ export function buildCompound(plan: Plan, fence: NonNullable<Plan['fence']>): Ya
       [x0 - 5, x1 + 5, z0 - 6, z0 - 0.2, 2600],
       [gate - 1.5, gate - 1.3, z0 - 26, z0 - 1.5, 300],
       [gate + 1.3, gate + 1.5, z0 - 26, z0 - 1.5, 300],
-    ]),
+    ], sheds),
   );
 
   // Out beyond: the lane, hedges with trees in them, and the wires going off somewhere.
