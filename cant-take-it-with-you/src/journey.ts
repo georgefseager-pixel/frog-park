@@ -3,12 +3,15 @@
  * Things live in one store wherever they are, so nothing is ever copied between places.
  */
 import { HOME, roomAt, STREET, type Plan } from './house/plan';
-import { ItemStore, type Item, type Placed, type Site } from './items/store';
+import { typeOf, type TypeKey } from './items/catalogue';
+import { ItemStore, siteOf, type Item, type Placed, type Site } from './items/store';
+import { nowhere, Workings, type Near, type Stop } from './items/workings';
 import { Life } from './life/body';
-import type { Heap, Home, Person } from './save';
+import type { Heap, Home, Person, Running } from './save';
 import { furnish, type Thing } from './street/furnish';
 import { opened, streetFrom } from './street/street';
-import { LIFE } from './tuning';
+import { FUEL, LIFE, POWER } from './tuning';
+import { Cables } from './world/cables';
 import { fit, furnishHome, furnishStreet } from './world/furnish';
 import type { Rapier } from './world/solids';
 import { World } from './world/world';
@@ -17,6 +20,9 @@ import type { SavedZombie } from './zombies/mind';
 /** By the mattress, on the first day. */
 const FIRST: Person = { x: 0.35, z: 1.75, yaw: 0.35, pitch: -0.16 };
 
+/** Nothing's ever less than empty, or almost empty. */
+const clean = (litres: number) => (litres < 1e-3 ? 0 : litres);
+
 export class Journey {
   readonly store: ItemStore;
   readonly seed: number;
@@ -24,6 +30,14 @@ export class Journey {
   readonly heaps: Map<string, Heap>;
   /** You. */
   readonly life: Life;
+  /** What makes things work. Where things are depends on the place, so it's told that on arriving. */
+  readonly works: Workings;
+  /** Litres in the van. */
+  #fuel: number;
+  #cars: Record<number, number>;
+  #since: number;
+  readonly #cold: Map<string, number>;
+  #stops: Stop[];
   #site: Site;
   #trips: number;
   /** The hour you can go out again, which is the morning after you last did. */
@@ -59,6 +73,12 @@ export class Journey {
     const street = home?.street ?? (home?.site === 'street' ? STREET : null);
     this.#street = street && opened(street);
     this.life = new Life(home?.body);
+    this.works = new Workings(this.store, { cable: () => null, near: () => [] });
+    this.#fuel = Math.min(Math.max(home ? (home.fuel ?? FUEL.before) : FUEL.start, 0), FUEL.tank);
+    this.#cars = { ...home?.cars };
+    this.#since = home?.running?.since ?? this.life.hours;
+    this.#cold = new Map(Object.entries(home?.running?.cold ?? {}));
+    this.#stops = [...(home?.running?.stops ?? [])];
     // A street from before there was anyone else in it stays that way until the next one.
     this.#zombies = home ? (home.zombies ?? []) : null;
     this.#person = home?.person ?? FIRST;
@@ -106,6 +126,7 @@ export class Journey {
     const [doors, locked, hurt, windows] = [this.#doors, this.#locked, this.#hurt, this.#windows].map((each) => each[this.#site]);
     const world = new World(rapier, store, shapes, street ? this.#street! : HOME, { ...(doors && { angles: doors }), ...(locked && { locked }), ...(hurt && { hurt }) }, windows);
     // At home it's always in its own place, unless you were on your way in or out.
+    this.works.where = new Cables(world);
     const van = street || this.#person?.seated ? this.#person?.van : null;
     if (van) world.parkVan(van);
     if (this.#bare) {
@@ -131,13 +152,86 @@ export class Journey {
   #explore(): readonly Thing[] {
     const seed = this.seed * 31 + this.#trips * 7919;
     const { plan, kinds } = streetFrom(seed);
-    const { things, angles, locked, hurt, windows } = furnish(plan, kinds, seed, this.#trips);
+    const { things, angles, locked, hurt, windows, cars } = furnish(plan, kinds, seed, this.#trips, this.owned());
     this.#street = plan;
     this.#doors.street = angles;
     this.#locked.street = locked;
     this.#hurt.street = hurt;
     this.#windows.street = windows;
+    this.#cars = { ...cars };
     return things;
+  }
+
+  /** Every kind of thing you already have. */
+  owned(): Set<TypeKey> {
+    return new Set(this.store.all().map(({ type }) => type));
+  }
+
+  // Fuel --------------------------------------------------------------------------------
+
+  /** Litres in the van. */
+  get fuel(): number {
+    return this.#fuel;
+  }
+
+  /** What's in the tank of a parked car. */
+  tankOf(car: number): number {
+    return this.#cars[car] ?? 0;
+  }
+
+  /** Pours a can into the van, or the other way about if it's less than nothing. Returns how much went. */
+  fill(can: string, litres: number): number {
+    const { works, store } = this;
+    const amount = litres > 0 ? Math.min(litres, store.levelOf(can, 'fuel'), FUEL.tank - this.#fuel) : -Math.min(-litres, works.space(can, 'fuel'), this.#fuel);
+    this.#fuel = clean(this.#fuel + amount);
+    store.mark(can, { level: { fuel: clean(store.levelOf(can, 'fuel') - amount) } }, true);
+    return amount;
+  }
+
+  /** Takes some out of a parked car. */
+  siphon(car: number, can: string, litres: number): number {
+    const { works, store } = this;
+    const amount = Math.min(litres, this.tankOf(car), works.space(can, 'fuel'));
+    this.#cars[car] = clean(this.tankOf(car) - amount);
+    store.mark(can, { level: { fuel: clean(store.levelOf(can, 'fuel') + amount) } }, true);
+    return amount;
+  }
+
+  /** How many litres short of a way home you are, if there's any about that would make it up. With none, it gets there on fumes. */
+  get short(): number {
+    const needs = FUEL.drive - this.#fuel;
+    if (this.#site === 'home' || needs <= 0.01) return 0;
+    const cans = this.store.all().filter(({ type, location }) => typeOf(type).holds?.fuel && (location.place !== 'world' || siteOf(location) === 'street'));
+    // Nothing comes out of a car without something to put it in.
+    const about = cans.reduce((sum, { id }) => sum + this.store.levelOf(id, 'fuel'), 0) + (cans.some(({ type }) => type === 'jerrycan') ? Object.values(this.#cars).reduce((sum, each) => sum + each, 0) : 0);
+    return about >= needs ? needs : 0;
+  }
+
+  // What's running ----------------------------------------------------------------------
+
+  /** Whether you're there for something. */
+  readonly here: Near = ({ location }) => location.place !== 'world' || siteOf(location) === this.#site;
+
+  /** Lets what's on use up what it runs on. Returns what stopped where you could notice. */
+  run(hours: number, near: Near = this.here, quiet = false): readonly Stop[] {
+    const { stops, ran } = this.works.pass(hours, near, quiet);
+    for (const [id, each] of ran) this.#cold.set(id, (this.#cold.get(id) ?? 0) + each);
+    const seen = stops.filter(({ id }) => near(this.store.get(id)));
+    this.#stops.push(...stops.filter((stop) => !seen.includes(stop)));
+    return seen;
+  }
+
+  /** The night goes by, as far as anything plugged in is concerned. Returns which fridges kept cold, and what has stopped since yesterday while you weren't there. */
+  overnight(): { readonly cold: ReadonlySet<string>; readonly stops: readonly Stop[] } {
+    const until = this.life.untilMorning;
+    this.run(until, nowhere, true);
+    const now = this.life.hours + until;
+    const cold = new Set([...this.#cold].filter(([, hours]) => hours >= (now - this.#since) * POWER.coldNight).map(([id]) => id));
+    const stops = this.#stops.filter(({ id }) => this.store.has(id));
+    this.#since = now;
+    this.#cold.clear();
+    this.#stops = [];
+    return { cold, stops };
   }
 
   /** Whether something out of doors hasn't been touched. */
@@ -163,6 +257,7 @@ export class Journey {
     if (from === 'street') {
       for (const each of [this.#doors, this.#locked, this.#hurt, this.#windows]) delete each.street;
       this.#street = null;
+      this.#cars = {};
       this.#site = 'home';
     } else {
       this.#doors.home = world.doors.angles;
@@ -178,6 +273,8 @@ export class Journey {
     // It takes a while to get there, but nobody starves at the wheel.
     const { health } = this.life;
     this.life.pass(LIFE.driveHours);
+    this.run(LIFE.driveHours, nowhere, true);
+    this.#fuel = clean(this.#fuel - FUEL.drive);
     this.life.health = Math.max(this.life.health, Math.min(health, LIFE.leftWith));
     if (from === 'street') this.#getHome();
     return gone;
@@ -187,7 +284,10 @@ export class Journey {
   #getHome(): void {
     const { life } = this;
     const { health, hour } = life;
-    if (hour >= LIFE.wakeHour && hour < LIFE.homeBy) life.pass(LIFE.homeBy - hour);
+    if (hour >= LIFE.wakeHour && hour < LIFE.homeBy) {
+      life.pass(LIFE.homeBy - hour);
+      this.run(LIFE.homeBy - hour, nowhere, true);
+    }
     life.health = health;
     this.#next = life.hours + life.untilMorning;
   }
@@ -203,6 +303,9 @@ export class Journey {
       ...this.lately(person, zombies),
       seed: this.seed,
       next: this.#next,
+      fuel: this.#fuel,
+      cars: this.#cars,
+      running: { since: this.#since, cold: Object.fromEntries(this.#cold), stops: this.#stops },
       doors: { ...this.#doors, [this.#site]: world.doors.angles },
       locked: { ...this.#locked, [this.#site]: world.doors.locked },
       hurt: { ...this.#hurt, [this.#site]: world.doors.hurts },

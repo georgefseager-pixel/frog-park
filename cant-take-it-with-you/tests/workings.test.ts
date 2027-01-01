@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TypeKey } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
-import { Workings, type Where } from '../src/items/workings';
+import { nowhere, Workings, type Where } from '../src/items/workings';
 
 const out = { place: 'world', at: [0, 0, 0], turn: [0, 0, 0, 1], rest: 0, wall: false } as const;
 /** Everything's three metres from everything else, unless it says otherwise. */
@@ -190,11 +190,11 @@ describe('running out', () => {
     const lamp = add('tableLamp');
     works.turnOn(lamp);
     const before = store.levelOf(generator, 'fuel');
-    works.pass(12, false);
+    works.pass(12, nowhere);
     expect(store.levelOf(generator, 'fuel')).toBe(before);
     const fridge = add('fridge');
     works.turnOn(fridge);
-    const { ran } = works.pass(24, false);
+    const { ran } = works.pass(24, nowhere);
     expect(ran.get(fridge)).toBeCloseTo(24);
     const day = before - store.levelOf(generator, 'fuel');
     expect(day).toBeGreaterThan(1.2);
@@ -207,7 +207,7 @@ describe('running out', () => {
     const fridge = add('fridge');
     works.turnOn(fridge);
     store.mark(generator, { level: { fuel: 0.4 } });
-    const { stops, ran } = works.pass(14, false);
+    const { stops, ran } = works.pass(14, nowhere);
     expect(stops).toHaveLength(1);
     expect(ran.get(fridge)).toBeCloseTo(5);
   });
@@ -232,9 +232,9 @@ describe('running out', () => {
     works.fit(clock, add('clockKey'));
     store.mark(clock, { level: { wind: 192 } });
     expect(works.working(clock)).toBe(true);
-    for (let day = 0; day < 7; day++) works.pass(24, false);
+    for (let day = 0; day < 7; day++) works.pass(24, nowhere);
     expect(works.working(clock)).toBe(true);
-    expect(works.pass(30, false).stops).toEqual([{ id: clock, stuff: 'wind' }]);
+    expect(works.pass(30, nowhere).stops).toEqual([{ id: clock, stuff: 'wind' }]);
     expect(works.working(clock)).toBe(false);
   });
 
@@ -243,7 +243,7 @@ describe('running out', () => {
       const { store, works, add, generator } = powered();
       works.turnOn(add('fridge'));
       works.turnOn(add('tableLamp'));
-      for (let i = 0; i < steps; i++) works.pass(20 / steps, true, true);
+      for (let i = 0; i < steps; i++) works.pass(20 / steps, undefined, true);
       return store.levelOf(generator, 'fuel');
     };
     expect(run(2000)).toBeCloseTo(run(1), 5);

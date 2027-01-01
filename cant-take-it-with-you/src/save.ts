@@ -4,6 +4,7 @@
  */
 import type { Plan, VanPose } from './house/plan';
 import { ItemStore, type SavedStore, type Site } from './items/store';
+import type { Stop } from './items/workings';
 import type { Body } from './life/body';
 import { SAVE_VERSION } from './version';
 import type { SavedZombie } from './zombies/mind';
@@ -21,6 +22,9 @@ export type Heap = readonly (readonly [id: string, x: number, z: number, angle: 
  * The van is here because it moves as often as you do. From before it could, it's where it always was.
  */
 export type Person = { readonly x: number; readonly z: number; readonly y?: number; readonly yaw: number; readonly pitch: number; readonly seated?: true; readonly van?: VanPose; /** Whether you left its engine on. */ readonly running?: true };
+
+/** When you last slept, in hours, how long each fridge has been cold for since, and what has run dry. */
+export type Running = { readonly since: number; readonly cold: Readonly<Record<string, number>>; readonly stops: readonly Stop[] };
 
 /** How far each door is open, in the order of the plan. */
 export type Doors = Readonly<Partial<Record<Site, readonly number[]>>>;
@@ -47,6 +51,11 @@ export type Home = {
   /** How badly knocked about each door is, and how each window was left. Older homes have neither. */
   readonly hurt?: Doors;
   readonly windows?: Doors;
+  /** Litres in the van, and in each car parked in the street, by its place in the plan. Homes from before vans needed any don't say. */
+  readonly fuel?: number;
+  readonly cars?: Readonly<Record<number, number>>;
+  /** What's happened to things that were left running since you last slept. */
+  readonly running?: Running;
   /** The walls of the street you're in, whole. Without it, it's the one street there used to be. */
   readonly street?: Plan;
   readonly store: SavedStore;

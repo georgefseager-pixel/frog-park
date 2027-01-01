@@ -19,6 +19,11 @@ export type Stop = { readonly id: string; readonly stuff: Stuff };
 /** What happened while time went by: what stopped, and how long each thing that kept going went on for. */
 export type Passed = { readonly stops: readonly Stop[]; readonly ran: ReadonlyMap<string, number> };
 
+/** Whether you're near enough to something, and awake, for it to be worth leaving on. */
+export type Near = (item: Item) => boolean;
+const everywhere: Near = () => true;
+export const nowhere: Near = () => false;
+
 const NOTHING_LEFT: Record<Stuff, string> = {
   fuel: 'Needs fuel',
   charge: 'The batteries are flat',
@@ -227,13 +232,14 @@ export class Workings {
   // Time --------------------------------------------------------------------------------
 
   /** Every supply being run down, and how fast. */
-  #uses(about: boolean): { holder: string; id: string; stuff: Stuff; rate: number }[] {
+  #uses(here: Near): { holder: string; id: string; stuff: Stuff; rate: number }[] {
     const { store } = this;
     const all: { holder: string; id: string; stuff: Stuff; rate: number }[] = [];
     for (const id of store.going) {
       const { works } = typeOf(store.get(id).type);
       if (!works) continue;
       const { uses, always, gives } = works;
+      const about = here(store.get(id));
       if (gives) {
         if (!this.runs(id)) continue;
         // With nobody about, and nothing plugged in that has to stay on, it's turned off at night and back on again.
@@ -247,8 +253,8 @@ export class Workings {
     return all;
   }
 
-  /** Lets time go by. `about` is whether you're there and awake. Each thing stops at the moment it runs out. */
-  pass(hours: number, about = true, quiet = false): Passed {
+  /** Lets time go by. `about` says which things you're there and awake for. Each stops at the moment it runs out. */
+  pass(hours: number, about: Near = everywhere, quiet = false): Passed {
     const { store } = this;
     const stops: Stop[] = [];
     const ran = new Map<string, number>();
