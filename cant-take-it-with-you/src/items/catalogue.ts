@@ -11,6 +11,46 @@ export type Kind = 'supply' | 'tool' | 'fun' | 'common' | 'furniture';
 export type ToolKey = 'screwdriver' | 'spanner';
 export type Footprint = { readonly cols: number; readonly rows: number };
 
+/** What gets used up. Litres of fuel, hours of charge, hours of spring, meals of gas, and cups of the other two. */
+export type Stuff = 'fuel' | 'charge' | 'wind' | 'gas' | 'water' | 'beans';
+/** What can be fitted into something else. */
+export type PartKey = 'batteries' | 'fuse' | 'clockKey' | 'controller' | 'cartridge' | 'record' | 'extensionLead' | 'canister';
+/** Somewhere a part goes, and what the buttons call it. */
+export type Slot = {
+  readonly takes: PartKey;
+  readonly fit: string;
+  readonly out: string;
+  /** Said when it's missing and nothing will happen without it. */
+  readonly needs?: string;
+  /** Where the part can be seen once it's in, as a spot in the model. */
+  readonly at?: string;
+};
+/** `new` is how much is in one that nobody has used. Each unit adds its weight in kilograms. */
+export type Tank = { readonly most: number; readonly new: number; readonly weighs?: number };
+
+/** What something does once it has everything it needs. */
+export type Works = {
+  /** `power` runs other things, `cool` keeps food, `cook` and `brew` make something, `screen` and `play` are for games. */
+  readonly does: 'power' | 'light' | 'screen' | 'play' | 'music' | 'wireless' | 'cool' | 'brew' | 'cook' | 'tell';
+  /** How the buttons start and stop it. Without them, it isn't a thing you leave on. */
+  readonly verbs?: readonly [on: string, off: string];
+  /** Anything with a plug: how much of what a generator can run it takes up, and how many litres an hour it costs. */
+  readonly draws?: number;
+  readonly burns?: number;
+  /** What it uses up an hour, out of itself or what's fitted in it. */
+  readonly uses?: { readonly stuff: Stuff; readonly each: number };
+  /** It goes on all night, and while you're out. Nobody leaves a lamp on when they go to bed. */
+  readonly always?: true;
+  /** A generator: how much it can run at once, and how far its cable goes, in metres. */
+  readonly gives?: { readonly power: number; readonly reach: number };
+  /** Something else that has to be near it, and what to say if it isn't. */
+  readonly beside?: { readonly type: 'television' | 'mug'; readonly near: number; readonly needs: string };
+  /** The game that's in it, by its name in `src/games`. One that takes cartridges plays whatever's in the slot. */
+  readonly games?: readonly string[];
+  /** What it gives off: its colour, how strong, how far, and whether it shines all round or only forwards, from a spot in the model. */
+  readonly shines?: { readonly colour: string; readonly strength: number; readonly reach: number; readonly forward?: true };
+};
+
 /** `detail` goes in brackets after the name, to tell one from another: Jumper (Blue). */
 export type Variation = {
   readonly look: string;
@@ -96,7 +136,20 @@ export type ItemType = {
   readonly sleep?: true;
   /** Connected to the house, until it's undone with this tool. */
   readonly wired?: ToolKey;
+  /** What it can hold, and uses up. */
+  readonly holds?: Readonly<Partial<Record<Stuff, Tank>>>;
+  /** Goes into something else all at once, and is gone: a bottle of water, or a bag of coffee. */
+  readonly fills?: { readonly stuff: Stuff; readonly amount: number; readonly fit: string };
+  /** What can be fitted to it. Each is a container of its own, numbered after its drawers. */
+  readonly slots?: readonly Slot[];
+  readonly works?: Works;
 };
+
+/** Fittings that more than one thing has. */
+const BATTERIES: Slot = { takes: 'batteries', fit: 'Put in batteries', out: 'Take out batteries', needs: 'Needs batteries' };
+const KEY: Slot = { takes: 'clockKey', fit: 'Put in its key', out: 'Take out the key', needs: 'Needs its key' };
+const LEAD: Slot = { takes: 'extensionLead', fit: 'Add the lead', out: 'Take off a lead' };
+const SWITCH = ['Switch on', 'Switch off'] as const;
 
 const sheet = (width: number, length: number): readonly Strip[] => [
   {
@@ -287,6 +340,7 @@ const DRAWER_THINGS = {
     footprint: { cols: 1, rows: 1 },
     size: [0.062, 0.017, 0.074],
     weight: 0.1,
+    holds: { charge: { most: 12, new: 12 } },
     model: 'batteries',
     variations: [{ look: 'aa', detail: 'Four AA' }],
   },
@@ -552,6 +606,7 @@ const ORNAMENTS = {
     size: [0.078, 0.078, 0.26],
     weight: 1.05,
     use: { verb: 'Drink', water: 0.45, served: ['a litre of water', '# litres of water'] },
+    fills: { stuff: 'water', amount: 6, fit: 'Add water' },
     model: 'bottle',
     rests: STANDING,
     variations: [{ look: 'still', detail: '1 litre' }],
@@ -585,6 +640,7 @@ const ORNAMENTS = {
     footprint: { cols: 3, rows: 5 },
     size: [0.26, 0.26, 0.43],
     weight: 1.6,
+    works: { does: 'light', verbs: SWITCH, draws: 1, burns: 0.04, shines: { colour: '#ffb765', strength: 15, reach: 7 } },
     model: 'tableLamp',
     rests: STANDING,
     variations: [
@@ -608,6 +664,8 @@ const ORNAMENTS = {
     footprint: { cols: 3, rows: 2 },
     size: [0.25, 0.085, 0.17],
     weight: 1.6,
+    slots: [BATTERIES],
+    works: { does: 'wireless', verbs: SWITCH, uses: { stuff: 'charge', each: 0.5 } },
     model: 'radio',
     rests: STANDING,
     variations: [
@@ -638,6 +696,8 @@ const ORNAMENTS = {
     footprint: { cols: 5, rows: 4 },
     size: [0.43, 0.15, 0.35],
     weight: 6,
+    slots: [{ takes: 'record', fit: 'Put on a record', out: 'Take off the record', needs: 'Needs a record', at: 'platter' }],
+    works: { does: 'music', verbs: ['Play', 'Stop'], draws: 1, burns: 0.05 },
     model: 'recordPlayer',
     variations: [{ look: 'teak', detail: 'Teak' }],
   },
@@ -862,6 +922,7 @@ const FURNITURE = {
     footprint: { cols: 2, rows: 5 },
     size: [0.42, 1.56, 0.42],
     weight: 5,
+    works: { does: 'light', verbs: SWITCH, draws: 1, burns: 0.04, shines: { colour: '#ffb968', strength: 22, reach: 8 } },
     model: 'floorLamp',
     onBack: true,
     variations: [{ look: 'cream', detail: 'Cream' }],
@@ -872,6 +933,9 @@ const FURNITURE = {
     footprint: { cols: 2, rows: 7 },
     size: [0.5, 1.98, 0.29],
     weight: 48,
+    holds: { wind: { most: 192, new: 0 } },
+    slots: [KEY],
+    works: { does: 'tell', uses: { stuff: 'wind', each: 1 }, always: true },
     model: 'longcase',
     onBack: true,
     backed: true,
@@ -883,6 +947,7 @@ const FURNITURE = {
     footprint: { cols: 3, rows: 2 },
     size: [0.56, 0.46, 0.43],
     weight: 20,
+    works: { does: 'screen', verbs: SWITCH, draws: 2, burns: 0.14, shines: { colour: '#9fb8d8', strength: 7, reach: 4.5, forward: true } },
     model: 'television',
     onBack: true,
     variations: [{ look: 'old', detail: 'Old' }],
@@ -955,6 +1020,7 @@ const FURNITURE = {
     footprint: { cols: 3, rows: 6 },
     size: [0.7, 1.5, 0.65],
     weight: 52,
+    works: { does: 'cool', verbs: SWITCH, draws: 2, burns: 0.03, always: true },
     model: 'fridge',
     drawers: 4,
     onBack: true,
@@ -1228,6 +1294,9 @@ const FINDS = {
     footprint: { cols: 3, rows: 3 },
     size: [0.26, 0.118, 0.188],
     weight: 2.6,
+    holds: { wind: { most: 192, new: 0 } },
+    slots: [KEY],
+    works: { does: 'tell', uses: { stuff: 'wind', each: 1 }, always: true },
     model: 'mantelClock',
     rests: STANDING,
     variations: [
@@ -1298,10 +1367,11 @@ const FINDS = {
     kind: 'supply',
     footprint: { cols: 4, rows: 5 },
     size: [0.3, 0.158, 0.377],
-    weight: 17,
+    weight: 2,
+    holds: { fuel: { most: 10, new: 10, weighs: 0.85 } },
     model: 'jerrycan',
     rests: STANDING,
-    variations: [{ look: 'green', detail: 'Diesel, full' }],
+    variations: [{ look: 'green' }],
   },
   wateringCan: {
     name: 'Watering can',
@@ -1470,7 +1540,198 @@ const FINDS = {
   },
 } as const satisfies Record<string, ItemType>;
 
-export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS };
+/** What runs other things, what runs off them, and the bits that go missing. */
+const MACHINES = {
+  generator: {
+    name: 'Generator',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.6, 0.47, 0.44],
+    weight: 26,
+    holds: { fuel: { most: 5, new: 0, weighs: 0.85 } },
+    slots: [LEAD, LEAD],
+    works: { does: 'power', verbs: ['Start', 'Stop'], gives: { power: 6, reach: 5 } },
+    model: 'generator',
+    variations: [{ look: 'red' }],
+  },
+
+  extensionLead: {
+    name: 'Extension lead',
+    kind: 'tool',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.24, 0.13, 0.26],
+    weight: 2.2,
+    model: 'extensionLead',
+    variations: [{ look: 'orange', detail: '5 metres' }],
+  },
+
+  fuse: {
+    name: 'Fuse',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.019, 0.019, 0.07],
+    weight: 0.02,
+    model: 'fuse',
+    variations: [{ look: 'glass', detail: '13 amp' }],
+  },
+
+  clockKey: {
+    name: 'Clock key',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.044, 0.011, 0.072],
+    weight: 0.03,
+    model: 'clockKey',
+    variations: [{ look: 'brass', detail: 'Brass' }],
+  },
+
+  arcade: {
+    name: 'Arcade machine',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 7 },
+    size: [0.68, 1.74, 0.78],
+    weight: 88,
+    slots: [{ takes: 'fuse', fit: 'Fit the fuse', out: 'Take out the fuse', needs: 'Needs a fuse' }],
+    works: { does: 'play', verbs: SWITCH, draws: 3, burns: 0.45, games: ['lamplighter', 'moonpost'], shines: { colour: '#c9a2d8', strength: 7, reach: 4, forward: true } },
+    model: 'arcade',
+    onBack: true,
+    backed: true,
+    variations: [
+      { look: 'lamplighter', detail: 'Lamplighter' },
+      { look: 'moonpost', detail: 'Moon Post' },
+    ],
+  },
+
+  console: {
+    name: 'Games console',
+    kind: 'fun',
+    footprint: { cols: 4, rows: 3 },
+    size: [0.31, 0.075, 0.23],
+    weight: 1.5,
+    slots: [
+      { takes: 'controller', fit: 'Plug in the controller', out: 'Unplug the controller', needs: 'Needs a controller', at: 'pad' },
+      { takes: 'cartridge', fit: 'Put in the game', out: 'Take out the game', needs: 'Needs a game', at: 'slot' },
+    ],
+    works: { does: 'play', verbs: SWITCH, draws: 1, burns: 0.08, beside: { type: 'television', near: 2.5, needs: 'Needs a television' } },
+    model: 'console',
+    variations: [
+      { look: 'grey', detail: 'Grey' },
+      { look: 'walnut', detail: 'Walnut' },
+    ],
+  },
+
+  controller: {
+    name: 'Controller',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.155, 0.045, 0.1],
+    weight: 0.2,
+    model: 'controller',
+    variations: [
+      { look: 'grey', detail: 'Grey' },
+      { look: 'black', detail: 'Black' },
+    ],
+  },
+
+  cartridge: {
+    name: 'Game',
+    kind: 'fun',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.086, 0.019, 0.078],
+    weight: 0.08,
+    works: { does: 'play', games: ['steeple', 'bramble', 'longway'] },
+    model: 'cartridge',
+    variations: [
+      { look: 'steeple', name: 'Steeple', detail: 'Puzzle' },
+      { look: 'bramble', name: 'Bramble', detail: 'Action' },
+      { look: 'longway', name: 'Long Way Home', detail: 'Driving' },
+    ],
+  },
+
+  handheld: {
+    name: 'Handheld console',
+    kind: 'fun',
+    footprint: { cols: 1, rows: 2 },
+    size: [0.088, 0.031, 0.146],
+    weight: 0.25,
+    slots: [BATTERIES],
+    works: { does: 'play', uses: { stuff: 'charge', each: 1 }, games: ['eel', 'eel'] },
+    model: 'handheld',
+    variations: [
+      { look: 'grey', detail: 'Grey' },
+      { look: 'plum', detail: 'Plum' },
+    ],
+  },
+
+  espresso: {
+    name: 'Espresso machine',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.262, 0.31, 0.178],
+    weight: 7,
+    holds: { water: { most: 12, new: 0 }, beans: { most: 20, new: 0 } },
+    works: { does: 'brew', draws: 3, beside: { type: 'mug', near: 2.5, needs: 'Needs a mug' } },
+    model: 'espresso',
+    variations: [
+      { look: 'chrome', detail: 'Chrome' },
+      { look: 'cream', detail: 'Cream' },
+    ],
+  },
+
+  beans: {
+    name: 'Coffee beans',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 2 },
+    size: [0.086, 0.06, 0.17],
+    weight: 0.25,
+    fills: { stuff: 'beans', amount: 10, fit: 'Add beans' },
+    model: 'beans',
+    rests: STANDING,
+    variations: [{ look: 'dark', detail: 'Dark roast' }],
+  },
+
+  campingStove: {
+    name: 'Camping stove',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.262, 0.1, 0.176],
+    weight: 1.5,
+    slots: [{ takes: 'canister', fit: 'Fit the gas', out: 'Take out the gas', needs: 'Needs a gas canister', at: 'gas' }],
+    works: { does: 'cook' },
+    model: 'campingStove',
+    variations: [{ look: 'green', detail: 'One ring' }],
+  },
+
+  canister: {
+    name: 'Gas canister',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 2 },
+    size: [0.068, 0.068, 0.172],
+    weight: 0.35,
+    holds: { gas: { most: 8, new: 8 } },
+    model: 'canister',
+    rests: STANDING,
+    variations: [{ look: 'blue' }],
+  },
+
+  lantern: {
+    name: 'Lantern',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.145, 0.145, 0.25],
+    weight: 0.9,
+    slots: [BATTERIES],
+    works: { does: 'light', verbs: SWITCH, uses: { stuff: 'charge', each: 0.5 }, shines: { colour: '#ffe2ae', strength: 10, reach: 7 } },
+    model: 'lantern',
+    rests: STANDING,
+    variations: [
+      { look: 'green', detail: 'Green' },
+      { look: 'red', detail: 'Red' },
+    ],
+  },
+} as const satisfies Record<string, ItemType>;
+
+export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS, ...MACHINES };
 export type TypeKey = keyof typeof CATALOGUE;
 export const TYPE_KEYS = Object.keys(CATALOGUE) as TypeKey[];
 export const DRAWER_KEYS = Object.keys(DRAWER_THINGS) as (keyof typeof DRAWER_THINGS)[];

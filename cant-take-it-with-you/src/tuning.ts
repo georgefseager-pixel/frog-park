@@ -662,6 +662,48 @@ export const STILL_GOOD = { fruit: 0.24, potatoes: 0.28, onions: 0.3, cheese: 0.
 /** What's left of those shares with each trip, and the least there ever is. Somewhere, something has always kept. */
 export const SPOILING = { each: 0.84, least: 0.08 } as const;
 
+/** Generators and what runs off them. What each thing takes is in the catalogue. */
+export const POWER = {
+  /** Litres an hour just to keep it turning over. */
+  idle: 0.05,
+  /** How much further each extension lead lets it reach, in metres. */
+  lead: 5,
+  /** Cable outdoors, or anywhere else, never runs further than this. */
+  longest: 24,
+  /** What keeps in a fridge: it has to have been running for this share of the night. */
+  coldNight: 0.75,
+  /** How often what's being used up is written down, in hours. */
+  noted: 0.25,
+  /** How loud a generator is out on a trip, every so many seconds, and what share of a real noise each of those is worth. */
+  drone: { every: 0.5, share: 0.1 },
+} as const;
+
+/** The one fuel, for the van and the generator alike. In litres. */
+export const FUEL = {
+  tank: 40,
+  /** What's in the van on the first day, and in vans from before they used any. */
+  start: 15,
+  before: 12,
+  /** Each way, to the suburbs. */
+  drive: 2.5,
+  /** Pouring and siphoning, a second. */
+  pours: 1.5,
+  /** What's in a can somebody left, in the tank of a parked car, and in a generator. */
+  can: [4, 8],
+  car: [0, 3.5],
+  generator: [0, 2],
+} as const;
+
+/** Making things to eat and drink. */
+export const COOKING = {
+  /** Food from a tin or a packet does this many times as much good hot, and takes this long in seconds. */
+  hot: 1.35,
+  heats: 4.5,
+  brews: 6,
+  /** What a coffee does: a little to drink, and your breath back this much quicker until the evening's out. */
+  coffee: { water: 0.07, breath: 1.35, hours: 10 },
+} as const;
+
 export const STOW = {
   /** Backpack squares are drawn this big beside the van, so both are easy to touch. */
   packSquare: 0.21,

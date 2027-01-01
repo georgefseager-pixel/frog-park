@@ -1,6 +1,6 @@
 /** Every object in the game: one record each, and each in exactly one place. */
 import { GRIDS, type GridSize } from '../tuning';
-import { footprintOf, packable, typeOf, type Part, type TypeKey } from './catalogue';
+import { footprintOf, packable, typeOf, type Part, type Stuff, type TypeKey } from './catalogue';
 import { isFree, type Packed, type Spot } from './packing';
 
 export type Space = keyof typeof GRIDS;
@@ -44,7 +44,18 @@ export type Item = {
   readonly nights?: number;
   /** How far out each drawer was left, in metres. More than nothing for anything behind a door means the doors are open. */
   readonly ajar?: readonly number[];
+  /** How much is in it of whatever it holds. Left out when nobody has used any. */
+  readonly level?: Readonly<Partial<Record<Stuff, number>>>;
+  /** Switched on, whether or not there's anything to run it. */
+  readonly on?: true;
+  /** The generator it's plugged into. */
+  readonly plug?: string;
+  /** The most anyone has scored on it. */
+  readonly best?: number;
 };
+
+/** What can be written on something as it's used. */
+export type Mark = { readonly [K in 'level' | 'on' | 'plug' | 'best' | 'variation']?: Item[K] | null };
 
 /** Something that's about to exist. */
 export type NewItem = Omit<Item, 'id'>;
@@ -111,6 +122,51 @@ export class ItemStore {
     this.onChange();
   }
 
+  /** Everything that's switched on or wound up, so that it can be seen to every moment. */
+  get going(): ReadonlySet<string> {
+    return this.#going;
+  }
+  readonly #going = new Set<string>();
+
+  /** How much something has in it. */
+  levelOf(id: string, stuff: Stuff): number {
+    const { type, level } = this.get(id);
+    return level?.[stuff] ?? typeOf(type).holds?.[stuff]?.new ?? 0;
+  }
+
+  /**
+   * Notes something about one of them: how full it is, or that it's on. Null rubs it out. `quiet` is for what
+   * trickles away the whole time, which isn't worth saving at once.
+   */
+  mark(id: string, { level, ...rest }: Mark, quiet = false): void {
+    const was = this.get(id);
+    const now: Record<string, unknown> = { ...was, ...rest };
+    if (level) now.level = { ...was.level, ...level };
+    for (const [name, value] of Object.entries(rest)) if (value === null || value === undefined) delete now[name];
+    this.#put(now as Item);
+    if (!quiet) this.onChange();
+  }
+
+  #put(item: Item): void {
+    this.#items.set(item.id, item);
+    if (item.on || item.level?.wind) this.#going.add(item.id);
+    else this.#going.delete(item.id);
+  }
+
+  /** What's fitted to something, in the order of its slots. */
+  partsOf(id: string): (Item | null)[] {
+    const { slots = [], drawers = 0 } = typeOf(this.get(id).type);
+    return slots.length ? slots.map((_, i) => this.inContainer(drawerOf(id, drawers + i))[0] ?? null) : [];
+  }
+
+  /** What a part is fitted to, or null if it isn't. */
+  fittedTo(id: string): string | null {
+    const { location } = this.get(id);
+    if (location.place !== 'container') return null;
+    const [into, index] = location.container.split('/') as [string, string];
+    return Number(index) >= (typeOf(this.get(into).type).drawers ?? 0) ? into : null;
+  }
+
   /** Food gets older. */
   keep(id: string, nights: number): void {
     this.#items.set(id, { ...this.get(id), nights });
@@ -127,15 +183,17 @@ export class ItemStore {
   /** In kilograms, with everything that's in it. */
   weightOf(id: string): number {
     const { type, part } = this.get(id);
-    const { weight, drawers = 0 } = typeOf(type);
-    const own = part ? typeOf(part.of).weight / part.count + weight : weight;
-    if (!drawers) return own;
+    const { weight, drawers = 0, slots, holds = {} } = typeOf(type);
+    let own = part ? typeOf(part.of).weight / part.count + weight : weight;
+    for (const [stuff, { weighs = 0 }] of Object.entries(holds)) own += weighs * this.levelOf(id, stuff as Stuff);
+    if (!drawers && !slots) return own;
     return this.all().reduce((sum, { id: other, location }) => (location.place === 'container' && location.container.startsWith(`${id}/`) ? sum + this.weightOf(other) : sum), own);
   }
 
-  /** For building the test scene: a thing that never found a place. */
+  /** It doesn't exist any more. */
   discard(id: string): void {
     this.#items.delete(id);
+    this.#going.delete(id);
     this.onChange();
   }
 
@@ -156,15 +214,30 @@ export class ItemStore {
   /** Moves several things at once, as a swap must. If any can't go, none do. */
   move(moves: Readonly<Record<string, Location>>): void {
     const before = Object.keys(moves).map((id) => this.get(id));
-    // Nothing's carried about with its drawers hanging out.
-    for (const { ajar: _, ...item } of before) this.#items.set(item.id, { ...item, location: moves[item.id]! });
+    // Nothing's carried about with its drawers hanging out, or still plugged in.
+    for (const { ajar: _, ...item } of before) {
+      const { on: _, plug, ...off } = item;
+      const to = moves[item.id]!;
+      const stops = plug || typeOf(item.type).works?.gives || (to.place !== 'hands' && to.place !== 'world');
+      this.#put({ ...(stops ? off : item), location: to });
+    }
     try {
       this.#check(Object.keys(moves));
     } catch (error) {
-      for (const item of before) this.#items.set(item.id, item);
+      for (const item of before) this.#put(item);
       throw error;
     }
+    for (const { id, type } of before) if (typeOf(type).works?.gives) this.#unplugFrom(id);
     this.onChange();
+  }
+
+  /** Everything plugged into a generator that isn't there any more. */
+  #unplugFrom(id: string): void {
+    for (const item of this.all()) {
+      if (item.plug !== id) continue;
+      const { on: _, plug: __, ...off } = item;
+      this.#put(off);
+    }
   }
 
   inHands(): Item | null {
@@ -194,7 +267,10 @@ export class ItemStore {
       const { location } = this.outermost(id);
       return location.place === 'world' && siteOf(location) === 'street';
     });
-    for (const { id } of left) this.#items.delete(id);
+    for (const { id } of left) {
+      this.#items.delete(id);
+      this.#going.delete(id);
+    }
     if (left.length) this.onChange();
     return left.map(({ id }) => id);
   }
@@ -225,8 +301,11 @@ export class ItemStore {
       if (typeOf(type).fixed || !(vehicle || packable(type))) throw new Error(`${id} is too big to go in there`);
       if (location.place === 'container') {
         const [furniture, index] = location.container.split('/');
-        const drawers = this.#items.has(furniture!) ? (typeOf(this.get(furniture!).type).drawers ?? 0) : 0;
-        if (!(Number(index) < drawers)) throw new Error(`There's no ${location.container} to put ${id} in`);
+        const { drawers = 0, slots = [] } = this.#items.has(furniture!) ? typeOf(this.get(furniture!).type) : {};
+        if (Number(index) < drawers) continue;
+        // Parts go where they fit, and only one to each.
+        const slot = slots[Number(index) - drawers];
+        if (slot?.takes !== type || this.inContainer(location.container).length > 1) throw new Error(`There's no ${location.container} to put ${id} in`);
         continue;
       }
       const grid: GridSize = GRIDS[location.space];
@@ -242,7 +321,7 @@ export class ItemStore {
 
   static load({ next, items }: SavedStore): ItemStore {
     const store = new ItemStore();
-    for (const item of items) store.#items.set(item.id, item);
+    for (const item of items) store.#put(item);
     store.#next = next;
     store.#check(items.map(({ id }) => id));
     return store;
