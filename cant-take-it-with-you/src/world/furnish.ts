@@ -115,19 +115,19 @@ export function furnishStreet(world: World, rng: Rng): void {
   const folded = (under: Item, type: TypeKey, variation: number, across = 0, out = 0, face = 0) => on(under, type, variation, across, out, face, FOLDED);
 
   // Hall: somebody got as far as packing.
-  const phone = stand('cabinet', 0, hall, 'right', 1.42);
+  const phone = stand('cabinet', 0, hall, 'right', 2.36);
   fill(phone, ['papers']);
   on(phone, 'tableLamp', 0, -0.2, -0.02);
   on(phone, 'letter', 1, 0.12, 0.05, 12);
-  hang('mirror', 0, hall, 'right', 1.42, 1.5);
-  hang('picture', 1, hall, 'left', 2.25, 1.55);
+  hang('mirror', 0, hall, 'right', 2.36, 1.5);
+  hang('picture', 1, hall, 'left', 1.95, 1.55);
   hang('wallClock', 0, hall, 'left', 4.15, 1.75);
-  const hallCase = stand('suitcase', 0, hall, 'left', 2.2, { turn: 5, out: 0.06 });
+  const hallCase = stand('suitcase', 0, hall, 'left', 1.12, { turn: 4, out: 0.05 });
   fill(hallCase, ['packed']);
-  stand('shoes', 0, hall, 'left', 0.98, { out: 0.05 });
-  stand('shoes', 1, hall, 'left', 1.25, { out: 0.06, turn: 8 });
-  put('umbrella', 0, 0.085, 0.47, 2);
-  put('letter', 0, 0.98, 1.05, 30, { from: 0.05, rest: SPREAD });
+  stand('shoes', 0, hall, 'left', 0.24, { out: 0.05 });
+  stand('shoes', 1, hall, 'left', 0.52, { out: 0.06, turn: 8 });
+  put('umbrella', 0, 0.085, 2.0, 2);
+  put('letter', 0, 0.98, 0.72, 30, { from: 0.05, rest: SPREAD });
 
   // Front room: chairs turned to the fire, television in the corner.
   put('rug', 0, -2.45, 2.2, 90);
@@ -176,10 +176,10 @@ export function furnishStreet(world: World, rng: Rng): void {
   put('plate', 0, -2.2, 7.68, 0, { from: worktop });
   put('radio', 1, -3.6, 7.74, 172, { from: worktop });
   put('teaTowel', 1, -3.3, 7.62, 90, { from: worktop, rest: FOLDED });
-  const table = put('diningTable', 0, -2.35, 5.72, 0);
-  put('chair', 0, -2.75, 5.02, 0);
-  put('chair', 0, -2.0, 6.44, 184);
-  put('chair', 1, -3.32, 5.72, 90);
+  const table = put('diningTable', 0, -2.12, 5.8, 0);
+  put('chair', 0, -2.42, 5.12, 0);
+  put('chair', 0, -1.8, 6.5, 184);
+  put('chair', 1, -3.0, 5.84, 90);
   on(table, 'mug', 0, 0.32, -0.12, 30);
   on(table, 'letter', 2, 0.1, 0.1, 20);
   on(table, 'packet', 0, -0.3, 0.1, 170);
@@ -233,7 +233,7 @@ export function furnishStreet(world: World, rng: Rng): void {
   fill(basin, ['bathroom']);
   put('toiletRoll', 0, 1.42, LAVATORY.z(plan.rooms[bathroom]!.z1), 0, { from: 1 });
   put('towel', 1, 0.42, 7.32, 0, { from: 0.75, rest: SPREAD });
-  put('vase', 1, 0.09, 6.05, 0, { from: worktop });
+  put('vase', 1, 0.09, 6.29, 0, { from: worktop });
 
   // Outside, keeping watch.
   put('gnome', 0, 2.1, -1.5, 200);

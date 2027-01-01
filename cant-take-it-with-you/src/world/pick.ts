@@ -63,7 +63,7 @@ function pickCloth(world: World, ray: Ray, reach: number): Picked | null {
   let best: Picked | null = null;
   const [a, b, c, at] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   for (const [id, { cloth, points, low, high }] of world.loose) {
-    if (!ray.intersectsBox(new Box3(low, high).expandByScalar(0.01))) continue;
+    if (!ray.intersectsBox(new Box3(low.clone(), high.clone()).expandByScalar(0.01))) continue;
     for (let t = 0; t < cloth.index.length; t += 3) {
       a.fromArray(points, cloth.index[t]! * 3);
       b.fromArray(points, cloth.index[t + 1]! * 3);

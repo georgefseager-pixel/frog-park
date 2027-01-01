@@ -117,6 +117,47 @@ describe('the other house', () => {
     expect(inside(7)).toBe(inside(7));
   });
 
+  it('has a way to walk to every room and up to everything that opens', () => {
+    const { journey, world } = setOut();
+    const { plan } = world;
+    // Open every door by walking at it, from outside or the hall, as you'd have to.
+    for (const { x, z, along, into } of plan.doors) {
+      const [dx, dz] = along === 'x' ? [0, into] : [into, 0];
+      for (let i = 0; i < 60; i++) world.doors.step(1 / 60, { x: x - dx * 0.8, z: z - dz * 0.8 }, { x: dx, z: dz });
+    }
+    expect(plan.doors.every((_, i) => world.doors.isOpen(i))).toBe(true);
+    const step = 0.1;
+    const { x, z } = arriveAt(plan);
+    const been = new Set(['0,0']);
+    const queue: [number, number][] = [[0, 0]];
+    const spots: { x: number; z: number }[] = [];
+    for (const [i, k] of queue) {
+      const [ax, az] = [x + i * step, z + k * step];
+      spots.push({ x: ax, z: az });
+      for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const name = `${i + di},${k + dk}`;
+        const [bx, bz] = [ax + di * step, az + dk * step];
+        if (been.has(name) || bx < plan.outer.x0 || bx > plan.outer.x1 || bz > plan.outer.z1) continue;
+        // A little wider than you are, so that nowhere's a squeeze.
+        const to = walkTo(world.ground, ax, az, bx, bz, BODY.radius + 0.03);
+        if (Math.hypot(to.x - bx, to.z - bz) > 0.02) continue;
+        been.add(name);
+        queue.push([i + di, k + dk]);
+      }
+    }
+    for (const { name, x0, x1, z0, z1 } of plan.rooms) {
+      expect(spots.filter((s) => s.x > x0 && s.x < x1 && s.z > z0 && s.z < z1).length, name).toBeGreaterThan(name === 'bathroom' ? 12 : 60);
+    }
+    for (const { id, type, location } of world.items()) {
+      if (!typeOf(type).drawers) continue;
+      const { low, high } = world.boxOf(id);
+      const out = new Vector3(0, 0, 0.7).applyQuaternion(new Quaternion(...location.turn));
+      const front = { x: (low.x + high.x) / 2 + out.x, z: (low.z + high.z) / 2 + out.z };
+      expect(Math.min(...spots.map((s) => Math.hypot(s.x - front.x, s.z - front.z))), id).toBeLessThan(0.6);
+    }
+    expect(journey.site).toBe('street');
+  });
+
   it('lets you walk through every door, both ways, and out to the van', () => {
     const stuck: string[] = [];
     for (const name of ['home', 'street'] as const) {

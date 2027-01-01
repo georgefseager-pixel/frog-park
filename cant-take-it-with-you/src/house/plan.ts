@@ -253,7 +253,7 @@ export const STREET: Plan = {
   ],
   counters: [
     { room: 2, side: 'back', from: -3.82, to: -1.07, sink: -2.789, kind: 'kitchen' },
-    { room: 5, side: 'left', from: 5.92, to: 6.6075, sink: 6.264, kind: 'basin' },
+    { room: 5, side: 'left', from: 6.18, to: 6.8675, sink: 6.524, kind: 'basin' },
   ],
   radiators: [
     { room: 1, side: 'front', at: -2.4, width: 1.4 },
@@ -268,7 +268,7 @@ export const STREET: Plan = {
     { type: 'kitchenCupboard', variation: 1, x: -2.101, z: 8, face: 180 },
     { type: 'kitchenCupboard', variation: 1, x: -1.414, z: 8, face: 180 },
     { type: 'larder', variation: 1, x: -4.572, z: 5.3, face: 90 },
-    { type: 'sinkUnit', variation: 1, x: 0, z: 6.264, face: 90 },
+    { type: 'sinkUnit', variation: 1, x: 0, z: 6.524, face: 90 },
   ],
   outer: { x0: -4.88, x1: 5.88, z0: -0.28, z1: 8.28 },
   gate: 0.75,
@@ -492,14 +492,15 @@ export function solids(plan: Plan): Solid[] {
     box('fixture', x1 - 0.1, x1, 0.2, rim, front, z1);
     const z = LAVATORY.z(z1);
     box('fixture', x1 - 0.2, x1, 0.4, 0.8, z - 0.2, z + 0.2);
-    box('fixture', x1 - 0.64, x1 - 0.18, 0, 0.42, z - 0.18, z + 0.18);
+    box('fixture', x1 - LAVATORY.out - 0.22, x1 - 0.18, 0, 0.42, z - 0.18, z + 0.18);
   }
   out.push(...yardSolids(plan));
   return out;
 }
 
 export const BATH = { wide: 0.72, high: 0.55 };
-export const LAVATORY = { z: (back: number) => back - 1.09 };
+/** `out` is how far the middle of the bowl is from the wall. */
+export const LAVATORY = { z: (back: number) => back - 0.96, out: 0.34 };
 
 /** The boxes that make up the front garden, the street and the van. */
 export function yardSolids(plan: Plan): Solid[] {

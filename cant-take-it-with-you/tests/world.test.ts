@@ -1,6 +1,6 @@
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Box3, Quaternion, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
@@ -9,6 +9,7 @@ import { outOf, walkTo } from '../src/player/walk';
 import { DRAWER } from '../src/tuning';
 import { makeRng } from '../src/rng';
 import { UNITS } from '../src/scene/units';
+import { pick } from '../src/world/pick';
 import type { Aim, Spot } from '../src/world/spot';
 import { standIn } from '../src/world/view';
 import { FOLDED, restCount, SPREAD, World } from '../src/world/world';
@@ -399,6 +400,18 @@ describe('cloth', () => {
     world.remove(table.id, { place: 'hands', rest: 0 });
     world.settleNow();
     expect(world.boxOf(jumper.id).high.y).toBeLessThan(0.08);
+  });
+
+  it('stays the size it is, however often you look at it', () => {
+    const world = empty();
+    const { id } = put(world, 'letter', lookAt(0, 0.6, [0, 0, 1.4]));
+    const camera = new PerspectiveCamera(60, 0.5, 0.05, 50);
+    camera.position.set(0, 1.6, 0.6);
+    camera.lookAt(0, 0, 1.4);
+    camera.updateMatrixWorld();
+    const before = world.boxOf(id).low.clone();
+    for (let i = 0; i < 50; i++) expect(pick(world, camera, 195, 422, 390, 844)?.id).toBe(id);
+    expect(world.boxOf(id).low.distanceTo(before)).toBe(0);
   });
 
   it('is pressed flat by whatever is put on it', () => {
