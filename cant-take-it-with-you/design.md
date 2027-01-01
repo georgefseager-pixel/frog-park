@@ -1,6 +1,6 @@
 # You Can’t Take It With You: game design doc
 
-31 Dec 2026
+31 Dec 2026, updated 1 Jan 2027
 
 ## The game in brief
 
@@ -11,7 +11,7 @@ A first-person zombie survival game for phones where the reward is stuff. You dr
 **Four rules settle design arguments:**
 
 1. **Space is the currency.** A teddy bear takes the same room as two days of water. Every item costs you something else you wanted.
-2. **Fun items give no advantage.** An arcade machine can be played and a record player plays records, but nothing gives morale, bonuses or score. You take them because you want them.
+2. **Fun is what you’re surviving for.** Fun items won’t feed you or protect you, but a home with nothing to do in it is a miserable one. They ease boredom and nothing else: no score, and no help out on a trip. You take them because you want them.
 3. **Risk is chosen.** You can see what you want, and roughly what it might cost, before you commit.
 4. **The world never jokes.** The setting is quiet, sad and believable. The comedy comes from what the player decides to drag home.
 
@@ -32,11 +32,11 @@ Every trip ends in a choice about what to leave behind:
 3. **Pack and haul.** Big things go by hand.
 4. **Choose what to leave.** The street is gone for good.
 5. **Unpack and arrange.** Anything goes anywhere.
-6. **Enjoy it for a while.** Food and fuel run down, so you go back to step 1.
+6. **Enjoy it for a while.** End the day, and see how your character spent it. Food and fuel run down, so you go back to step 1.
 
 Die at any point and you lose everything, home included.
 
-**The central choice is practical or fun.** A player who takes only water, tins and bandages is safer and lives longer. A player who sees a rocking horse and goes back for it is taking a real risk for something that will never help them. Both are valid ways to play, and the game never says which is right.
+**The central choice is practical or fun.** A player who takes only water, tins and bandages is safer, but goes home to a bare, dull house. A player who sees a rocking horse and goes back for it is taking a real risk for something they can’t eat. Both are valid ways to play, and the game never says which is right.
 
 **Practical finds should be exciting too.** A generator, a camping stove or a water butt changes what you can do at home. The best practical items open up a new activity rather than topping up a bar.
 
@@ -167,15 +167,34 @@ Practical items keep you alive and let you do things. Fun items are there becaus
 | Kind | Examples | What it does |
 | --- | --- | --- |
 | Supplies | Tins, water, bandages, fuel, batteries, coffee beans | Used up, by you or by your things |
+| Comforts | Toilet rolls, toothbrush, toothpaste, soap, pillows, blankets | Make life at home comfortable; some get used up |
 | Tools | Crowbar, cricket bat, tin opener, toolbox, hiking rucksack | Quieter entry, defence, repairs, more space |
 | Equipment | Generator, camping stove, water butt, wood burner, planters | Opens up something new to do at home |
 | Appliances | Fridge, toaster, espresso machine, lamps | Work when powered: keep food fresh, cook, brew, light a room |
 | Furniture | Sofa, bookcase, grandfather clock | Adds surfaces and storage |
-| Fun | Teddy bears, gnomes, taxidermy, road signs, arcade machines, record players, other people’s wedding photos | No advantage, though some can be played or switched on |
+| Fun | Teddy bears, gnomes, taxidermy, road signs, arcade machines, record players, other people’s wedding photos | Ease boredom; many can be read, played or switched on |
 | Animals | Cat, hen, goat, horse | Company that needs feeding; hens lay eggs |
 | Common things | Socks, letters, tea towels, cutlery, phone chargers | Fill the drawers; take them if you want them |
 
 Every item gets one line of dry, sincere description. Aim for about 60 item types in the first full version, plus the common things that fill drawers, with variations in colour and condition.
+
+### Using things
+
+If you’d expect to be able to use something, you can, and it needs whatever the real thing would need. Objects should rely on each other wherever that makes sense.
+
+| To use | You need |
+| --- | --- |
+| A handheld console | Batteries |
+| A home console | Power from a generator, a controller and a television |
+| A record player | Power and a record |
+| A torch or portable radio | Batteries |
+| A tin | A tin opener |
+| A toothbrush | Toothpaste |
+
+- **Without them, it doesn’t work.** Trying says what’s missing in a few words, such as “Needs batteries”.
+- **Things that belong together are usually found together.** A console normally has its controller beside it. Now and then it doesn’t, and you have to find one somewhere else.
+- **Supplies run out.** Batteries go flat, toothpaste gets used up, and then the thing that needs them stops.
+- **New things should fit in with old ones.** When adding an item, ask what it could need and what might need it.
 
 ### Animals
 
@@ -189,7 +208,11 @@ A fictional toy line, called Fathom Patrol for now, has 12 deep-sea explorer fig
 
 ### Your own collections
 
-These need no system at all. If someone fills a room with blue mugs, that’s a collection. The game never detects, counts or rewards it.
+Keep enough of one kind of thing at home, such as teddy bears or gnomes, and the game recognises that you’re collecting it. Adding to a collection eases boredom.
+
+- Practical things don’t count. Forty tins are a full larder, not a collection.
+- Nothing says what to collect, how many there are or how many you’ve got. Only official sets have a checklist.
+- Each one you add helps a little less than the last, so a second collection is worth starting.
 
 ## Home and free placement
 
@@ -206,14 +229,55 @@ Home starts as an empty house with a mattress on the floor. There are no display
 
 **Defence is a side effect.** Zombies can’t get past a wardrobe pushed against the door, but no turrets, traps or wall upgrades exist.
 
+## Days at home
+
+Two stats sit alongside food, water and health: **comfort** and **boredom**. Both depend on the home you’ve made and what’s in it.
+
+### Ending the day
+
+Once you’re back from a trip and have put everything where you want it, you can end the day. The night passes, and you get a short rundown of what your character did with what’s in the house. For example:
+
+> Ate beans, cold.
+> Read *The Long Field* again.
+> Used the last of the toilet roll.
+> Slept badly on the mattress.
+> No toothbrush or toothpaste.
+
+- **Everything in it really happened.** It names actual items you own, and anything eaten or used up is gone from where you put it.
+- **Your character can only use what works.** A console with no power or controller doesn’t count.
+- **Say when something runs out,** such as the last toilet roll, so it’s never a surprise later.
+- **Plain and short.** A few lines in the game’s usual voice, with the things that changed most first.
+
+### What affects comfort and boredom
+
+| At home | Effect |
+| --- | --- |
+| A mattress on the floor | A poor night’s sleep. A proper bed is better, and better still with pillows and blankets |
+| No toilet roll | Uncomfortable |
+| No toothbrush and toothpaste | A little uncomfortable, every day |
+| A book you haven’t read | Eases boredom. Rereading one does less each time |
+| Nothing to do | Boredom climbs |
+| A console, records or an arcade machine that works | Eases boredom, less so if it’s the same thing every night |
+| A collection that’s growing | Eases boredom |
+| Somewhere to sit, light in the evening, hot food | More comfortable |
+
+- **Lots of small things that add up.** Most effects are minor, and no single item makes or breaks a home. The more kinds of thing that count, the better.
+- **More of the same helps less.** A second sofa does much less than a first.
+- **It starts hard and gets better.** With a mattress and an empty house, your character struggles. Someone who survives long enough, and brings enough home, ends up very happy.
+
+### Saying what’s missing
+
+The game tells you what your character is going without, such as a toothbrush and toothpaste, so there’s a reason to go out and find it. Show the few things that matter most, not a full list. Name the thing, but never where to find it.
+
 ## Reasons to go back out
 
-The rhythm is: come home, unpack, enjoy it for a while, notice you’re short of something, and head out again. Two forces drive it.
+The rhythm is: come home, unpack, enjoy it for a while, notice you’re short of something, and head out again. Three forces drive it.
 
 - **Need pushes.** Food and water run down whatever you do.
+- **Home nags.** Your character gets bored and uncomfortable, and says what they’re missing.
 - **Want pulls.** The things you bring home need other things. The more you own, the more reasons you have to leave.
 
-Only food and water are compulsory. Every other loop starts because the player chose to bring something home.
+Only food and water are compulsory. Comfort and boredom make the rest worth having, and most other loops start because the player chose to bring something home.
 
 | You bring home | So now you need | Which leads to |
 | --- | --- | --- |
@@ -221,6 +285,9 @@ Only food and water are compulsory. Every other loop starts because the player c
 | An arcade machine | Power, and a new fuse if it’s broken | Playing it, and wanting a second one |
 | An espresso machine | Power, water, beans | A morning coffee, and hunting for cups |
 | A fridge | Constant power | Fresh food that lasts, at a steady cost in fuel |
+| A games console | Power, a television, a controller | Evenings that aren’t dull, and a hunt for a second controller |
+| A handheld console | Batteries | Something to do without the generator |
+| A bookcase | Books you haven’t read | Checking every shelf you pass |
 | A record player | Power, records | A search through every shelf of records you pass |
 | A camping stove | Gas canisters | Hot meals from tins and dried food |
 | Planters | Seeds, compost, water | A slow supply of fresh food |
@@ -241,17 +308,18 @@ Some of the best items come home not quite working: a clock without its key, a p
 
 - A good haul should buy two or three quiet days. Home must have time to be enjoyable.
 - Time passes while you play, cook and rearrange, so relaxing slowly creates the next trip.
-- The game never gives quests or tells you what to fetch. The player looks around, sees what’s missing, and decides.
+- The game never gives quests. It says what your character is missing, and the player decides whether to do anything about it.
 
 ## Survival, zombies and death
 
-Survival exists to push the player out of the door. Playing carefully should work: you can live a long time in an empty house.
+Survival exists to push the player out of the door. Playing carefully should work: you can live a long time in an empty house, but not happily.
 
 ### Needs
 
 - Food and water fall steadily. At zero, health drains slowly enough to allow one more trip.
 - Fuel limits how far you can go, so distant regions cost more. It also runs your generator.
-- Sleeping at home passes the night. Staying out after dark is allowed and dangerous.
+- Comfort and boredom depend on your home. See Days at home.
+- Ending the day at home passes the night. Staying out after dark is allowed and dangerous.
 
 ### Zombies and noise
 
@@ -299,11 +367,11 @@ Play it straight. The game treats a stuffed bear and a bottle of water with the 
 
 ### Structure
 
-- **Items are data.** One definition per type holds its name, footprint, size, kind, description, surfaces, model and what it needs to work, such as power, fuel or a part. Adding an item should never need new game code.
+- **Items are data.** One definition per type holds its name, footprint, size, kind, description, surfaces, model, what it needs to work (power, fuel, batteries, a part or another item), what it uses up, and what it does for comfort and boredom. Adding an item should never need new game code.
 - **One record per object.** Each item has an id, a type, a variation and exactly one location: in the world, backpack, vehicle, hands or another container. This prevents duplicates and makes “take the drawers full” work without special handling.
 - **Trips come from a seed.** The same seed always builds the same street, which makes bugs repeatable. Keep the generator separate from rendering so it can be tested on its own.
 - **Two kinds of place.** Home is saved in full. A trip saves its seed plus what has changed, and is discarded on leaving.
-- **Tuning numbers live in one file:** hunger, noise distances, zombie speed, grid sizes, loot shares and region odds.
+- **Tuning numbers live in one file:** hunger, comfort, boredom, noise distances, zombie speed, grid sizes, loot shares and region odds.
 
 ### Performance on phones
 
@@ -317,6 +385,7 @@ Play it straight. The game treats a stuffed bear and a bottle of water with the 
 - Items: moving one never duplicates or loses it.
 - Generator: across 1,000 seeds, every house can be entered, every room reached, and every home holds at least two or three things worth stopping for.
 - Saves: saving and loading gives back an identical home.
+- Days: the rundown only mentions things that are in the home and work, whatever it says was used up is gone, and no single item changes a stat by much.
 
 ## Build phases for Claude Code
 
@@ -369,7 +438,7 @@ Build one phase at a time, and play it on a real phone before starting the next.
 ### Phase 4: Zombies, noise and one life
 
 - **Build:** food, water and sleep, noise distances, zombies that hear and see, shoving and weapons, locked doors, injuries, death, and the last look at home ending on the title.
-- **Leave out:** infection, and fuel until Phase 6.
+- **Leave out:** infection, fuel until Phase 6, and comfort, boredom and the rundown until Phase 7. Sleeping should be how a day ends, so the rundown has a place to go.
 - **Done when:** a death wipes the save, no single hit can kill, and closing the app never costs a life.
 - **Play test:** have you ever dropped something you loved so you could run?
 
@@ -382,19 +451,26 @@ Build one phase at a time, and play it on a real phone before starting the next.
 
 ### Phase 6: Power and things that need things
 
-- **Build:** generators, shared fuel, power limits, a playable arcade machine, an espresso machine, a fridge, a camping stove, and finds that need a part.
+- **Build:** generators, shared fuel, power limits, a playable arcade machine, an espresso machine, a fridge, a camping stove, finds that need a part, and things that depend on each other: a handheld console and its batteries, and a home console with its controller and television.
 - **Leave out:** animals and planters.
 - **Done when:** fuel can be spent on either the van or the generator, and running a generator attracts zombies.
 - **Play test:** do you go out again because you want to, before you have to?
 
-### Phase 7: More to want
+### Phase 7: Days at home
+
+- **Build:** comfort and boredom, ending the day, the rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding and books with titles.
+- **Leave out:** anything that makes comfort or boredom a way to die.
+- **Done when:** the rundown matches what’s really in the home, at least 30 kinds of item affect it, and a well-filled home is clearly happier than a bare one.
+- **Play test:** does the rundown make you want to go and find something?
+
+### Phase 8: More to want
 
 - **Build:** the other regions and their buildings, animals, planters, the toy catalogue, more vehicles, and about 60 item types. Split this into one published update per region.
 - **Leave out:** new systems that aren’t in this doc.
 - **Done when:** each region has its own buildings and at least five items you rarely find elsewhere.
 - **Play test:** do two players end up with completely different homes?
 
-### Phase 8: Polish
+### Phase 9: Polish
 
 - **Build:** sound, lighting, first-time hints, performance and battery use.
 - **Done when:** a new player can get through their first trip without being told how, at a steady 60 frames a second on a mid-range phone.
@@ -430,10 +506,11 @@ None of these block Phases 0 to 3.
 
 | Question | Options | Suggested default |
 | --- | --- | --- |
-| Do you drive the vehicle yourself? | Drive in first person, or cut between places | Cut between places until Phase 7 |
+| Do you drive the vehicle yourself? | Drive in first person, or cut between places | Cut between places until Phase 8 |
 | Can you move house? | One home for life, or move and leave behind what won’t fit | One home for life |
 | How many floors do houses have? | Bungalows only, or two storeys | Bungalows first; add upstairs in Phase 5 |
 | Do bites infect you? | Yes, as in Project Zomboid, or injuries only | Injuries only, so death stays fair |
+| What does being bored or uncomfortable do to you? | Nothing but the telling, small costs such as sleeping badly and healing slowly, or real danger | Small costs, never death |
 | What survives death? | Nothing at all, or a single photo of the lost home | Nothing at all |
 
 ## Maybe later: winter
@@ -447,4 +524,4 @@ The game starts in autumn, and winter arrives if you live long enough. It would 
 - **Food:** planters stop producing, so stored tins count.
 - **Travel:** snow slows hauling, and days are shorter.
 
-Consider it after Phase 7, if trips start to feel unnecessary once a home is well stocked.
+Consider it after Phase 8, if trips start to feel unnecessary once a home is well stocked.
