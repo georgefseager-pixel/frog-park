@@ -328,12 +328,18 @@ Zombies are slow walkers who react to sound first and sight second. The player c
 | Action | Heard from about |
 | --- | --- |
 | Walking | 4 m |
-| Running, or carrying furniture | 10 m |
-| Dropping something heavy | 15 m |
+| Running | 10 m |
+| Carrying furniture | 5 m for a chair, up to 14 m for something very heavy |
+| Shifting a bed about a room | 14 m |
+| Taking furniture apart, or putting it back together | 12 m, for as long as it takes |
+| Disconnecting a cooker | 9 m, for as long as it takes |
+| Dropping something | 4 m for a chair, 15 m or more for something heavy |
 | Forcing a door by hand | 25 m |
 | Forcing a door with a crowbar | 8 m |
 | Starting the van | 30 m |
 | Running a generator | 20 m, for as long as it’s on |
+
+**Any noise is dangerous.** Nearly everything you do can be heard by something, and some things carry much further than others. Heavier is always louder. Whenever a new action is added, decide how far away it can be heard.
 
 A shove buys a second or two. Weapons help against one or two zombies and fail against a crowd.
 
@@ -437,7 +443,7 @@ Build one phase at a time, and play it on a real phone before starting the next.
 
 ### Phase 4: Zombies, noise and one life
 
-- **Build:** food, water and sleep, noise distances, zombies that hear and see, shoving and weapons, locked doors, injuries, death, and the last look at home ending on the title.
+- **Build:** food, water and sleep, noise distances (including moving heavy things and taking furniture apart), zombies that hear and see, shoving and weapons, locked doors, injuries, death, and the last look at home ending on the title.
 - **Leave out:** infection, fuel until Phase 6, and comfort, boredom and the rundown until Phase 7. Sleeping should be how a day ends, so the rundown has a place to go.
 - **Done when:** a death wipes the save, no single hit can kill, and closing the app never costs a life.
 - **Play test:** have you ever dropped something you loved so you could run?
