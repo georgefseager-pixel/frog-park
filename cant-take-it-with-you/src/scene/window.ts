@@ -1,5 +1,6 @@
 /** Windows that do things: curtains that draw, a part that opens, and glass that cracks, breaks and can be seen through. */
-import { BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, DoubleSide, Group, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
+import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, Group, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
+import { pictureOf } from '../art/paint';
 import { shiny } from '../art/build';
 import { GLASS, lightsOf, upright, type RoomPlan, type Side, type WindowPlan } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
@@ -116,7 +117,7 @@ function cracks(): MeshBasicMaterial {
     for (let i = 0; i <= 9; i++) ctx.lineTo(x + Math.cos(i * 0.7) * 15 * (0.8 + rng() * 0.4) * size, y + Math.sin(i * 0.7) * 15 * (0.8 + rng() * 0.4) * size);
     ctx.stroke();
   }
-  const map = new CanvasTexture(canvas);
+  const map = pictureOf(canvas);
   map.colorSpace = SRGBColorSpace;
   cracked = lit(new MeshBasicMaterial({ map, transparent: true, side: DoubleSide, depthWrite: false }));
   return cracked;

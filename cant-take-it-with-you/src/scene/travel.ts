@@ -1,12 +1,15 @@
 /**
  * The drive between places, seen from the side of the road. Putting up a whole street takes a few seconds, when
  * nothing else can be done, so all of this is pictures sliding past in CSS: a phone goes on moving those by itself.
- * Each strip is drawn into a canvas of its own first. A phone may drop a wide picture it's moving, or parts of one, and not
- * get round to putting it back while the game is busy, so that hedges come and go. It never does that to a canvas.
+ *
+ * iPhones keep anything wider than `WIDEST` in `pieces.ts` as tiles, and only paint the ones that are about to be seen. With the game busy
+ * they never get painted, so a hedge comes along with holes in it. So each strip is a row of small pieces, none of them big
+ * enough for that, which are all painted before you set off and ride along together.
  */
 import { SRGBColorSpace } from 'three';
 import { clockWords } from '../life/gauges';
 import { WHEEL } from './bodywork';
+import { piecesOf } from './pieces';
 import { Sky } from './sky';
 import farUrl from './travel/far.webp?url';
 import hedgeUrl from './travel/hedge.webp?url';
@@ -34,6 +37,8 @@ const STRIPS = [
 ] as const;
 type Strip = (typeof STRIPS)[number];
 
+/** Pieces are laid out this much smaller and then blown up, which is all the detail there is in the pictures, and a ninth of the memory. */
+const SHRINK = 3;
 /** Somewhere in time: which day, and the hour. */
 type When = { readonly day: number; readonly hour: number };
 
@@ -99,21 +104,17 @@ export class Travel {
   readonly #view = document.createElement('div');
   readonly #where = document.createElement('p');
   readonly #clock = document.createElement('p');
-  readonly #strips: readonly { readonly strip: Strip; readonly canvas: HTMLCanvasElement; readonly image: HTMLImageElement }[];
+  readonly #strips: readonly { readonly strip: Strip; readonly run: HTMLElement; readonly image: HTMLImageElement }[];
+  /** What they were last painted for. */
+  #size = '';
+  #painted: Promise<unknown> = Promise.resolve();
   readonly #vans: Readonly<Record<'out' | 'home', HTMLImageElement>>;
 
   /** Fetches the pictures, so they're there when they're wanted. */
   constructor() {
     this.#view.className = 'view';
-    this.#strips = STRIPS.map((strip) => {
-      const canvas = document.createElement('canvas');
-      canvas.className = 'strip';
-      canvas.style.setProperty('--wide', String(strip.wide));
-      canvas.style.setProperty('--tall', String(strip.tall));
-      canvas.style.setProperty('--below', String(strip.below));
-      canvas.style.animationDuration = `${strip.wide / strip.speed}s`;
-      return { strip, canvas, image: picture(strip.url) };
-    });
+    this.#root.style.setProperty('--shrink', String(SHRINK));
+    this.#strips = STRIPS.map((strip) => ({ strip, run: plain('run'), image: picture(strip.url) }));
     this.#vans = { out: picture(rightUrl, 'out'), home: picture(leftUrl, 'home') };
     const van = plain('van');
     const body = document.createElement('div');
@@ -129,7 +130,13 @@ export class Travel {
     });
     body.append(this.#vans.out, this.#vans.home, ...wheels);
     van.append(body);
-    const [far, trees, road, hedge, near] = this.#strips.map(({ canvas }) => canvas) as [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
+    const [far, trees, road, hedge, near] = this.#strips.map(({ strip, run }) => {
+      const holder = plain('strip');
+      holder.style.setProperty('--tall', String(strip.tall));
+      holder.style.setProperty('--below', String(strip.below));
+      holder.append(run);
+      return holder;
+    }) as HTMLElement[] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
     const dusk = plain('dusk');
     // In front of the dark, or it couldn't be any brighter than it.
     const lamps = plain('van lamps');
@@ -140,32 +147,48 @@ export class Travel {
     words.className = 'words';
     words.append(this.#where, this.#clock);
     this.#root.replaceChildren(this.#view, words);
+    this.#lay();
+  }
+
+  /** Paints every piece of every strip, for a phone held either way up. Nothing, if they're already done. */
+  #lay(): Promise<unknown> {
+    const { innerWidth, innerHeight } = window;
+    const [short, long] = [Math.min(innerWidth, innerHeight), Math.max(innerWidth, innerHeight)];
+    const size = `${short} ${long}`;
+    if (!short || size === this.#size) return this.#painted;
+    this.#size = size;
+    return (this.#painted = Promise.allSettled(
+      this.#strips.map(async ({ strip, run, image }) => {
+        await image.decode();
+        const { naturalWidth: pixels, naturalHeight: height } = image;
+        const { goes, pieces } = piecesOf(strip, pixels, long, short / 8);
+        const metres = (v: number) => String((v / pixels) * strip.wide);
+        run.style.setProperty('--goes', String(goes));
+        run.style.animationDuration = `${goes / strip.speed}s`;
+        run.replaceChildren(
+          ...pieces.map(({ from, pixels: width }) => {
+            const canvas = document.createElement('canvas');
+            Object.assign(canvas, { width, height });
+            canvas.style.setProperty('--from', metres(from));
+            canvas.style.setProperty('--long', metres(width));
+            const ctx = canvas.getContext('2d')!;
+            for (let x = -(from % pixels); x < width; x += pixels) ctx.drawImage(image, x, 0);
+            return canvas;
+          }),
+        );
+      }),
+    ));
   }
 
   /** Sets off. Resolves once there's something to see. */
   async show(home: boolean, when: When): Promise<void> {
-    const { innerWidth: wide, innerHeight: tall } = window;
-    const metre = Math.min(wide, tall) / 8;
     this.#root.classList.toggle('homeward', home);
     this.#paint(when.hour);
     this.#where.textContent = home ? 'Heading home' : 'Heading out';
     this.at(when);
     // Never kept waiting for a picture that isn't coming.
-    const all = [
-      ...[...this.#root.querySelectorAll('img')].map((image) => image.decode()),
-      ...this.#strips.map(async ({ strip, canvas, image }) => {
-        await image.decode();
-        // Enough of them, end to end, that there's always one coming.
-        const count = Math.ceil(wide / (strip.wide * metre)) + 1;
-        const width = image.naturalWidth * count;
-        if (canvas.width === width && canvas.height === image.naturalHeight) return;
-        Object.assign(canvas, { width, height: image.naturalHeight });
-        canvas.style.setProperty('--count', String(count));
-        const ctx = canvas.getContext('2d')!;
-        for (let i = 0; i < count; i++) ctx.drawImage(image, i * image.naturalWidth, 0);
-      }),
-    ];
-    await Promise.race([Promise.allSettled(all), new Promise((done) => setTimeout(done, 1500))]);
+    const all = [this.#lay(), ...[...this.#root.querySelectorAll('img')].map((image) => image.decode())];
+    await Promise.race([Promise.allSettled(all), new Promise((done) => setTimeout(done, 3000))]);
     this.#root.hidden = false;
   }
 

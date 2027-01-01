@@ -3,8 +3,8 @@
  * and drag things across. Everything here is measured from the middle of the load floor: x runs
  * from the cab to the back doors, z across.
  */
-import { CanvasTexture, Group, MathUtils, Mesh, MeshBasicMaterial, type PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
-import { paint } from '../art/paint';
+import { Group, MathUtils, Mesh, MeshBasicMaterial, type PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, SRGBColorSpace, type Texture, Vector2, Vector3 } from 'three';
+import { once, paint, pictureOf } from '../art/paint';
 import { footprintOf, packable, typeOf, type Footprint } from '../items/catalogue';
 import { planDrop, planTurn, sides, type Packed, type Plan, type Spot } from '../items/packing';
 import type { ItemStore, Location } from '../items/store';
@@ -84,7 +84,7 @@ export class Stow {
     this.#pack.add(model);
     this.#pack.scale.setScalar(K / DRAWER.square);
     this.#pack.visible = false;
-    this.#squares = new Mesh(new PlaneGeometry(VAN.long, VAN.wide), new MeshBasicMaterial({ map: chalk(), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+    this.#squares = new Mesh(new PlaneGeometry(VAN.long, VAN.wide), new MeshBasicMaterial({ map: once('chalk', chalk), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
     this.#squares.rotation.x = -Math.PI / 2;
     this.#squares.position.y = 0.006;
     const mark = () => {
@@ -536,10 +536,10 @@ export class Stow {
 }
 
 /** Chalk lines on the load floor, one square to 25 cm. */
-function chalk(): CanvasTexture {
+function chalk(): Texture {
   const { cols, rows } = GRIDS.van;
   const px = 64;
-  const texture = new CanvasTexture(
+  const texture = pictureOf(
     paint(cols * px, rows * px, (ctx) => {
       ctx.strokeStyle = 'rgba(244,236,214,0.9)';
       ctx.lineWidth = 2.5;

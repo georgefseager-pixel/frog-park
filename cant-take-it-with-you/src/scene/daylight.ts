@@ -2,7 +2,7 @@
  * All the light there is. The sun and the sky's general glow are always on. Daylight through
  * the windows comes from a few lights that move from room to room as you do.
  */
-import { Color, DirectionalLight, Group, HemisphereLight, MathUtils, PointLight, SpotLight, Vector3 } from 'three';
+import { Color, DepthFormat, DepthTexture, DirectionalLight, Group, HemisphereLight, LessEqualCompare, LinearFilter, MathUtils, PointLight, RedFormat, SpotLight, UnsignedShortType, Vector3, WebGLRenderTarget } from 'three';
 import { HEIGHT, houseOf, linesOf, onVan, parkedAt, plotAt, topOf, upright, VAN, vanBlock, waysOf, windowsOf, YARD, type Plan, type RoomPlan, type VanPose, type Way } from '../house/plan';
 import { setShine } from '../art/build';
 import { LIGHT, RENDER, WINDOWS } from '../tuning';
@@ -24,6 +24,21 @@ const FLOOR = new Color().setRGB(0.807, 0.557, 0.369);
 /** Out of doors, counting down: at the front, and then each back garden. */
 const FRONT = -1;
 const behind = (house: number) => -2 - house;
+
+/**
+ * Somewhere to draw a light's shadows. Left to itself three.js makes one with a picture in full colour that nothing ever looks
+ * at, and twice the depth it needs, which came to more memory than every wall, floor and garden in a street.
+ */
+function shadowsFor(light: DirectionalLight | SpotLight): void {
+  const { width, height } = light.shadow.mapSize;
+  const map = new WebGLRenderTarget(width, height, { format: RedFormat, generateMipmaps: false });
+  const depth = new DepthTexture(width, height, UnsignedShortType);
+  depth.format = DepthFormat;
+  depth.compareFunction = LessEqualCompare;
+  depth.minFilter = depth.magFilter = LinearFilter;
+  map.depthTexture = depth;
+  light.shadow.map = map;
+}
 
 /** A point out from the inside face of the wall the light comes through. */
 function inFrom({ light: { side, at }, x0, x1, z0, z1, y: floor = 0 }: RoomPlan, out: number, high: number): Vector3 {
@@ -55,7 +70,7 @@ export class Daylight {
   /** Which window each room is lit by. */
   readonly #sources: readonly (number | null)[];
 
-  constructor(readonly plan: Plan, room: number, at: { x: number; z: number }, hour = 12) {
+  constructor(readonly plan: Plan, room: number, at: { x: number; z: number }, hour = 12, readonly lean = 0) {
     this.#hour = hour;
     this.#van = parkedAt(plan);
     this.sky = new Sky(hour);
@@ -96,10 +111,11 @@ export class Daylight {
     this.skies = Array.from({ length: LIGHT.skies }, (_, i) => {
       const light = new SpotLight('#cfd9de', 0, 9, 1, 1, 1.6);
       light.castShadow = true;
-      light.shadow.mapSize.setScalar(1024);
+      light.shadow.mapSize.setScalar(lean ? 512 : 1024);
       light.shadow.bias = -0.0006;
       light.shadow.normalBias = 0.008;
       light.shadow.radius = 4;
+      shadowsFor(light);
       const sky = { light, place: first[i] ?? FRONT, level: 1 };
       this.#set(sky);
       this.group.add(light, light.target);
@@ -184,12 +200,15 @@ export class Daylight {
     Object.assign(camera, box, { near: box.near - 1, far: box.far + 1 });
     camera.updateProjectionMatrix();
     const [wide, tall] = [box.right - box.left, box.top - box.bottom];
-    const size = RENDER.shadowMapSize * 1.5;
+    const size = RENDER.shadowMapSize[this.lean]!;
     // The same size wherever it is, or it would have to be made again every time it moved.
-    if (!beam.shadow.map) beam.shadow.mapSize.set(size, Math.min(Math.round((size * tall) / wide / 64) * 64, 4096));
+    if (!beam.shadow.map) {
+      beam.shadow.mapSize.set(size, Math.min(Math.round((size * tall) / wide / 64) * 64, 4096));
+      shadowsFor(beam);
+    }
     beam.shadow.bias = -0.0004;
     beam.shadow.normalBias = 0.014;
-    beam.shadow.radius = 2.4;
+    beam.shadow.radius = 1.6;
     beam.shadow.needsUpdate = true;
   }
 

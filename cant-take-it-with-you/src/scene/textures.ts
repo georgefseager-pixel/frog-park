@@ -1,5 +1,5 @@
-import { CanvasTexture, MathUtils, RepeatWrapping, type Texture } from 'three';
-import { paint, single, soft, speckle, tiled, type Ctx } from '../art/paint';
+import { MathUtils, RepeatWrapping, type Texture } from 'three';
+import { paint, pictureOf, single, soft, speckle, tiled, type Ctx } from '../art/paint';
 import { between, makeRng } from '../rng';
 
 /** Bare floorboards running away from the window. Returns colour and height. */
@@ -151,7 +151,7 @@ export function cornerShade(): Texture {
     }
     ctx.putImageData(image, 0, 0);
   });
-  const texture = new CanvasTexture(canvas);
+  const texture = pictureOf(canvas);
   texture.channel = 1;
   return texture;
 }

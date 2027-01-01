@@ -275,7 +275,8 @@ export const roofTiles = (): Texture =>
   });
 
 /** All the way round: low sun in haze, with trees showing through it. The sun is at the middle. */
-export function sky(): Texture {
+export const sky = (): Texture => once('sky', paintSky);
+function paintSky(): Texture {
   const rng = makeRng(113);
   return single(
     paint(2048, 1024, (ctx: Ctx) => {

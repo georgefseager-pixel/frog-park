@@ -11,7 +11,7 @@ import {
   Vector3,
 } from 'three';
 import { Parts, shiny } from '../art/build';
-import { paint, single, speckle, tiled } from '../art/paint';
+import { once, paint, single, speckle, tiled } from '../art/paint';
 import { makeRng } from '../rng';
 import { DRAWER, GRIDS } from '../tuning';
 
@@ -109,11 +109,11 @@ function loop(halfX: number, halfZ: number, corner: number, y: number): Vector3[
 export function buildBackpack(): Group {
   const group = new Group();
   const { width, length, depth, rim } = BACKPACK;
-  const cloth = new MeshStandardMaterial({ map: canvasCloth(), roughness: 0.96, side: DoubleSide });
+  const cloth = new MeshStandardMaterial({ map: once('backpack-cloth', canvasCloth), roughness: 0.96, side: DoubleSide });
   const inner = new MeshStandardMaterial({ color: '#6f6853', roughness: 1, side: DoubleSide });
 
   // A little past the sides, so nothing shows through the seam.
-  const floor = new Mesh(new PlaneGeometry(width + 0.006, length + 0.006), new MeshStandardMaterial({ map: lining(), roughness: 1 }));
+  const floor = new Mesh(new PlaneGeometry(width + 0.006, length + 0.006), new MeshStandardMaterial({ map: once('backpack-lining', lining), roughness: 1 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   group.add(floor);

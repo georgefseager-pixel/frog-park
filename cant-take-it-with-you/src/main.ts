@@ -1,12 +1,16 @@
 import { ACESFilmicToneMapping, Color, Fog, Group, type Light, type Object3D, PCFShadowMap, PerspectiveCamera, Scene, Vector4, WebGLRenderer } from 'three';
 import { prepareReflections } from './art/build';
+import { preparePictures } from './art/paint';
+import { forgetAjar } from './art/shapes';
+import { sendOff } from './art/slim';
 import { Game } from './game';
 import { Journey } from './journey';
+import { Strain } from './lean';
 import { showNight } from './life/rundown';
 import { forget, homeFromText, Keeper, readHome, type Home, type Shelf } from './save';
 import { Backdrop } from './scene/backdrop';
 import type { Cab } from './scene/cab';
-import { buildHouse } from './scene/house';
+import { buildHouse, forgetStreet } from './scene/house';
 import { paintedLight } from './scene/yard';
 import { fillScreen, screenTrouble } from './screen';
 import { Sound } from './sound';
@@ -80,6 +84,18 @@ async function start() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.info.autoReset = false;
+  const strain = new Strain(shelf, __BUILD_ID__);
+  const onShow = () => strain.mark(document.hidden ? null : __BUILD_ID__);
+  onShow();
+  document.addEventListener('visibilitychange', onShow);
+  window.addEventListener('pageshow', onShow);
+  window.addEventListener('pagehide', () => strain.mark(null));
+
+  const gl = renderer.getContext();
+  preparePictures((texture) => {
+    renderer.initTexture(texture);
+    gl.flush();
+  }, strain.lean);
   prepareReflections(renderer);
 
   const scene = new Scene();
@@ -109,6 +125,7 @@ async function start() {
     const world = journey.arrive(rapier);
     await breathe();
     const house = buildHouse(world.plan);
+    sendOff(house.root);
     await breathe();
     painted = paintedLight(house.root);
     const here = new Game(
@@ -138,6 +155,7 @@ async function start() {
         },
         gone: () => void lastLook(),
         calm: query.has('calm'),
+        lean: strain.lean,
       },
       sound,
     );
@@ -260,6 +278,11 @@ async function start() {
       };
       await breathe();
       game.free();
+      if (home) {
+        forgetStreet();
+        forgetAjar();
+        await breathe();
+      }
       game = await arrive(breathe);
       while (performance.now() - since < TRAVEL.least * 1000) {
         await wait(0.08);
@@ -425,14 +448,15 @@ async function start() {
   const resize = () => {
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height || between) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, RENDER.maxPixelRatio) * scale);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, RENDER.maxPixelRatio[strain.lean]!) * scale);
     renderer.setSize(width, height, false);
     game.resize();
   };
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  canvas.addEventListener('webglcontextrestored', freshShadows);
+  // Everything that was painted for it has been thrown away since, so it has to start again. It's all been written down.
+  canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   const stats = makeStats(
     () =>
@@ -495,6 +519,7 @@ async function start() {
   });
 
   if (note) tell(note, 5);
+  else if (strain.fell) tell('The game ran out of room and was shut down. It’ll be drawn a little more plainly from now on.', 8);
   if (import.meta.env.PROD) {
     watchForUpdates(() => {
       if (away) return;

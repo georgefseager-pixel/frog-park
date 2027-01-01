@@ -420,9 +420,9 @@ export const WAYS = {
 
 /** Drawing. */
 export const RENDER = {
-  /** Phones report up to 4; past 2 costs a lot and shows very little. */
-  maxPixelRatio: 2,
-  shadowMapSize: 2048,
+  /** Phones report up to 4; past 2 costs a lot and shows very little. The others are for a phone that has run out of room, see `lean.ts`. */
+  maxPixelRatio: [2, 1.6, 1.3],
+  shadowMapSize: [2048, 1536, 1024],
   /** Vertical field of view in degrees, eased between the two by screen shape. */
   fovLandscape: 56,
   fovPortrait: 76,

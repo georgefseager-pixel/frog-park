@@ -620,20 +620,37 @@ button:active {
   inset: 0;
 }
 
-/* Each is one canvas, so that there are no joins in it, and with nothing else drawn in the same layer. */
+/* A row of small pieces, each a layer of its own, carried along by something with nothing in it. `travel.ts` says why. */
 #travel .strip {
+  --s: calc(var(--m) / var(--shrink));
   position: absolute;
   bottom: calc(100% - var(--ground) - var(--below) * var(--m));
   left: 0;
-  width: calc(var(--count) * var(--wide) * var(--m));
-  height: calc(var(--tall) * var(--m));
+  width: 1px;
+  height: calc(var(--tall) * var(--s));
+  transform: scale(var(--shrink));
+  transform-origin: 0 100%;
+}
+
+#travel .run {
+  position: absolute;
+  inset: 0;
   animation: pass linear infinite;
+  will-change: transform;
+}
+
+#travel .run canvas {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--from) * var(--s));
+  width: calc(var(--long) * var(--s));
+  height: 100%;
   will-change: transform;
 }
 
 @keyframes pass {
   to {
-    transform: translateX(calc(var(--wide) * var(--m) * -1));
+    transform: translateX(calc(var(--goes) * var(--s) * -1));
   }
 }
 
@@ -708,7 +725,7 @@ button:active {
 }
 
 /* Coming back, you see the other side of it, on the nearer side of the road. */
-#travel.homeward .strip {
+#travel.homeward .run {
   animation-direction: reverse;
 }
 

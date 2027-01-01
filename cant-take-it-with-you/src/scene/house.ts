@@ -584,8 +584,14 @@ export function buildHouse(plan: Plan): House {
   const known = [home, away].find((house) => house?.plan === plan);
   if (known) return known;
   if (plan.name === 'home') return (home = build(plan));
-  away?.root.traverse((object) => object instanceof Mesh && object.geometry.dispose());
+  forgetStreet();
   return (away = build(plan));
+}
+
+/** Once you've left. The next one will be a different street. */
+export function forgetStreet(): void {
+  away?.root.traverse((object) => object instanceof Mesh && object.geometry.dispose());
+  away = null;
 }
 
 function build(plan: Plan): House {

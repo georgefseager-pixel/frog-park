@@ -1,5 +1,5 @@
 /** Helpers for painting textures on a canvas. */
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import { CanvasTexture, type DataTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
 import { between, type Rng } from '../rng';
 
 export type Ctx = CanvasRenderingContext2D;
@@ -14,9 +14,60 @@ export function paint(width: number, height: number, draw: (ctx: Ctx) => void): 
   return canvas;
 }
 
+/** Pictures that have been painted and not handed to the graphics chip yet, oldest first. */
+const unsent = new Set<Texture>();
+const MOST_UNSENT = 3;
+let send: ((texture: Texture) => void) | null = null;
+/** The widest or tallest a picture can be. */
+let most = Infinity;
+/** Says how to hand one over. `lean` is for a phone with no room to spare, where the big ones are made smaller. */
+export function preparePictures(to: (texture: Texture) => void, lean: number): void {
+  send = to;
+  most = lean ? 1024 / 2 ** lean : Infinity;
+}
+
+/**
+ * A picture of a canvas, which is thrown away as soon as the graphics chip has its own copy. A phone holds on to every canvas
+ * there is, and a street's worth of them is enough to get the game shut down. So a canvas can only be used once, and there are
+ * never more than a few at a time: painting another sends off the oldest.
+ */
+export function pictureOf(canvas: HTMLCanvasElement): CanvasTexture {
+  const texture = new CanvasTexture(canvas.width > most || canvas.height > most ? shrunk(canvas) : canvas);
+  const { image } = texture;
+  texture.onUpdate = () => {
+    texture.onUpdate = null;
+    unsent.delete(texture);
+    image.width = image.height = 0;
+  };
+  // By now whoever painted the others has finished setting them up.
+  if (send) for (const other of unsent) if (unsent.size >= MOST_UNSENT) send(other);
+  unsent.add(texture);
+  return texture;
+}
+
+function shrunk(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  const { width, height } = canvas;
+  const share = most / Math.max(width, height);
+  const small = paint(Math.ceil(width * share), Math.ceil(height * share), (ctx) => {
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(canvas, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  });
+  canvas.width = canvas.height = 0;
+  return small;
+}
+
+/** The same, for one made of numbers. */
+export function dropOnceSent(texture: DataTexture): DataTexture {
+  texture.onUpdate = () => {
+    texture.onUpdate = null;
+    texture.image.data = new Uint8Array(0);
+  };
+  return texture;
+}
+
 /** `metres` is how much of the room one copy covers; geometry UVs are in metres. */
 export function tiled(canvas: HTMLCanvasElement, metres: [number, number], colour = true): Texture {
-  const texture = new CanvasTexture(canvas);
+  const texture = pictureOf(canvas);
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.repeat.set(1 / metres[0], 1 / metres[1]);
   texture.anisotropy = 8;
@@ -25,7 +76,7 @@ export function tiled(canvas: HTMLCanvasElement, metres: [number, number], colou
 }
 
 export function single(canvas: HTMLCanvasElement): Texture {
-  const texture = new CanvasTexture(canvas);
+  const texture = pictureOf(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
   return texture;

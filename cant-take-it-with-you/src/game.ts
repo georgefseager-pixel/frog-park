@@ -140,6 +140,8 @@ export type Outside = {
   readonly gone: () => void;
   /** With nobody else about, for trying things out. */
   readonly calm?: boolean;
+  /** How much to leave out of the drawing, for a phone that can't take it all. */
+  readonly lean?: number;
 };
 
 export class Game {
@@ -260,7 +262,7 @@ export class Game {
     this.#height = this.#at.y;
     this.#room = this.#roomNow();
     this.#ways = waysOf(world.plan);
-    this.light = new Daylight(world.plan, this.#room, this.#at, journey.life.hour);
+    this.light = new Daylight(world.plan, this.#room, this.#at, journey.life.hour, outside.lean);
     this.view = new WorldView(world);
     world.onMoved = (id) => {
       this.view.moved(id);
@@ -1287,7 +1289,10 @@ export class Game {
     const says = press === 'main' ? main : press === 'other' ? other : null;
     const { driver } = this.ride;
     if (says === 'Get out') this.#getOut();
-    else if (says === 'Go back') this.ride.goBack();
+    else if (says === 'Go back') {
+      this.ride.goBack();
+      if (!driver.running) this.sound.keyOut();
+    }
     else if (says === 'Set off') this.#setOut();
     else if (says === 'Switch off') {
       driver.stop();
@@ -1306,7 +1311,7 @@ export class Game {
       this.#buttons.tell(`${name} in the way of the van`);
       return;
     }
-    this.sound.ignition(DRIVING.startSeconds);
+    if (this.ride.driver.starting) this.sound.ignition(DRIVING.startSeconds);
   }
 
   /** Not yet. */

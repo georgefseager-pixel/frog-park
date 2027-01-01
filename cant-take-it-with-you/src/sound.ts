@@ -547,8 +547,11 @@ export class Sound {
 
   /** The van, turning over. It catches after about `seconds`, and the engine takes it from there. */
   ignition(seconds: number, at: Spot | null = null): void {
-    const to = this.#place(at, 30);
-    if (!to) return;
+    this.keyOut();
+    const out = this.#place(at, 30);
+    if (!out) return;
+    const to = (this.#turning = this.#context!.createGain());
+    to.connect(out);
     for (let i = 0; i < Math.round(seconds / 0.13); i++) {
       this.#tone(to, { at: i * 0.13, from: 148, to: 112, long: 0.11, loud: 0.26, attack: 0.02 }, 'sawtooth');
       this.#burst(to, { at: i * 0.13, from: 480, to: 300, long: 0.1, loud: 0.18 });
@@ -556,6 +559,18 @@ export class Sound {
     this.#tone(to, { at: seconds - 0.05, from: 190, to: 70, long: 0.4, loud: 0.4, attack: 0.02 }, 'sawtooth');
     this.#burst(to, { at: seconds - 0.05, from: 900, to: 300, long: 0.35, loud: 0.3, q: 0.6, attack: 0.02 });
   }
+
+  /** And if it's switched off again before that, it stops there. */
+  keyOut(): void {
+    const turning = this.#turning;
+    this.#turning = null;
+    if (!turning) return;
+    const now = this.#context!.currentTime;
+    turning.gain.setValueAtTime(1, now);
+    turning.gain.linearRampToValueAtTime(0, now + 0.06);
+    setTimeout(() => turning.disconnect(), 200);
+  }
+  #turning: GainNode | null = null;
 
   /** A van door, or the two at the back. */
   cabDoor(heavy = false): void {

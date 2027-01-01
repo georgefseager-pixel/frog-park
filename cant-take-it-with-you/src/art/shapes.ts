@@ -8,6 +8,7 @@ import { profileOf, type Profile } from '../rummage/profile';
 import { atQuality } from './build';
 import { FABRICS } from './fabrics';
 import { MODELS } from './models';
+import { slim } from './slim';
 
 export type Drawn = { readonly geometry: BufferGeometry; readonly material: MeshStandardMaterial };
 
@@ -19,6 +20,8 @@ export type Solid = {
   /** All of that as one piece, with nothing but its shape, for casting a shadow. What can be seen from both sides casts from both. */
   readonly shade: () => readonly { readonly geometry: BufferGeometry; readonly both: boolean }[];
   readonly profile: () => Profile;
+  /** Lets the graphics chip forget it. */
+  readonly free: () => void;
   /** Corner points of each solid piece, as x, y, z. */
   readonly hulls: readonly Float32Array[];
   /** What was done to the model to centre it, for matching a moving copy to it. */
@@ -141,6 +144,7 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
       })
     : [outline(all.flatMap((points) => [...points]))];
 
+  for (const child of group.children as Mesh[]) slim(child.geometry, true);
   let rough: BufferGeometry[] | null = null;
   let shade: { geometry: BufferGeometry; both: boolean }[] | null = null;
   let profile: Profile | null = null;
@@ -150,16 +154,28 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
     hulls,
     meshes: (group.children as Mesh<BufferGeometry, MeshStandardMaterial>[]).map(({ geometry, material }) => ({ geometry, material })),
     rough: () =>
-      (rough ??= (atQuality(0.34, () => build(look, ajar)).children as Mesh[]).map((child) => child.geometry.applyMatrix4(fit))),
+      (rough ??= (atQuality(0.34, () => build(look, ajar)).children as Mesh[]).map((child) => slim(child.geometry.applyMatrix4(fit)))),
     shade: () =>
       (shade ??= [false, true].flatMap((both) => {
         const geometry = shapeOnly(made.rough().filter((_, i) => (made.meshes[i]!.material.side === DoubleSide) === both));
         return geometry ? [{ geometry, both }] : [];
       })),
     profile: () => (profile ??= profileOf(all.flatMap((points) => [...points]), null)),
+    free: () => {
+      for (const geometry of [...made.meshes.map((mesh) => mesh.geometry), ...(rough ?? []), ...(shade ?? []).map((each) => each.geometry)]) geometry.dispose();
+    },
   };
   solids.set(key, made);
   return made;
+}
+
+/** Forgets how things were left open in a place, once you've gone from it. Nobody will leave them quite like that again. */
+export function forgetAjar(): void {
+  for (const [key, { free }] of solids) {
+    if (!key.includes('~')) continue;
+    free();
+    solids.delete(key);
+  }
 }
 
 /**

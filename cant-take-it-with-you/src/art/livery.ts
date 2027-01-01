@@ -2,7 +2,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, type Texture } from 'three';
 import { FRONT_DOOR, over, PAINT, reachAt, ROUND, SCREEN, SHEET, SIDE_WINDOW, SPLIT, WHEEL, type Flat } from '../scene/bodywork';
 import { between, makeRng, type Rng } from '../rng';
-import { once, paint, single, speckle, type Ctx } from './paint';
+import { dropOnceSent, once, paint, single, speckle, type Ctx } from './paint';
 
 export const CREAM = '#d6cdb6';
 const GREEN = '#5d7c74';
@@ -328,7 +328,7 @@ export function bodyRelief(): Texture {
     texture.generateMipmaps = true;
     texture.anisotropy = 4;
     texture.needsUpdate = true;
-    return texture;
+    return dropOnceSent(texture);
   });
 }
 const NONE = [0, 0] as const;
