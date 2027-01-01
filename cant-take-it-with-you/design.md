@@ -60,6 +60,7 @@ The game is first person throughout, because decorating a home is only satisfyin
 - Buttons name the action: Search, Take, Carry, Open. Show two or three at most.
 - Small items need generous aim assist. If a mug and the shelf behind it are both under the thumb, pick the mug.
 - Support portrait and landscape. Portrait suits searching and packing, because the drawer sits above the backpack.
+- There’s a pause button, always in the same place, and it works whatever is going on.
 - Pause automatically when the app loses focus. A phone call must never kill the player.
 
 ## Rummaging, packing and hauling
@@ -191,7 +192,7 @@ Practical items keep you alive and let you do things. Fun items are there becaus
 | Supplies | Tins, fresh food that’s probably gone off, water, bandages, fuel, batteries, coffee beans | Used up, by you or by your things |
 | Comforts | Toilet rolls, toothbrush, toothpaste, soap, pillows, blankets | Make life at home comfortable; some get used up |
 | Tools | Crowbar, cricket bat, tin opener, toolbox, hiking rucksack | Quieter entry, defence, repairs, more space |
-| Equipment | Generator, camping stove, water butt, wood burner, planters | Opens up something new to do at home |
+| Equipment | Generator, camping stove, water butt, wood burner, planters, seeds | Opens up something new to do at home |
 | Appliances | Fridge, toaster, espresso machine, lamps | Work when powered: keep food fresh, cook, brew, light a room |
 | Furniture | Sofa, bookcase, grandfather clock | Adds surfaces and storage |
 | Fun | Teddy bears, gnomes, taxidermy, road signs, arcade machines, record players, other people’s wedding photos | Ease boredom; many can be read, played or switched on |
@@ -230,6 +231,7 @@ The project owner would be disappointed not to see these. There should be lots m
 | Clothes | With good designs and graphics |
 | Lampshades | Varied, and separate from the lamp: take one and put it up at home |
 | Pet things | Collars, mouse cages, fish tanks, beds and bowls. See Animals |
+| Houseplants and seeds | Dead plants in all sorts of pots, and packets of seeds. See Growing houseplants |
 | Sporting equipment | All kinds |
 
 - **Make them look as if different companies made them.** Soft toys especially: some plain and old-fashioned, some cutesy, some dressed and standing like people, some just like the animal. The same goes for toys, mugs and clothes. A few made-up brands, each with its own style, will do more than lots of recolours.
@@ -268,6 +270,22 @@ If you’d expect to be able to use something, you can, and it needs whatever th
 - **Supplies run out.** Batteries go flat, toothpaste gets used up, and then the thing that needs them stops.
 - **New things should fit in with old ones.** When adding an item, ask what it could need and what might need it.
 
+### Growing houseplants
+
+This is the model for the kind of extra the game should be full of: two things you’d walk straight past turn out to belong together, and looking after the result becomes part of the day.
+
+1. **Dead plants are everywhere.** Nobody has watered them for weeks. On its own, one is a brown stalk in a pot.
+2. **Seeds change what it’s for.** Bring home a dead plant and a packet of seeds, and you can clear out the pot and plant them.
+3. **It needs looking after.** When you end the day, the game asks whether you want to use a bit of your water on your plants. It’s the same water you drink, so some nights the answer is no.
+4. **It grows,** a little each day it’s watered, until you have a houseplant of your own to put wherever you like.
+5. **Neglect kills it.** Go without watering for too long and you’re back to a dead plant in a pot, ready for more seeds.
+
+- **The pot matters.** You keep the one you found, so a good pot is worth taking for its own sake.
+- **Different seeds grow different plants,** and the packet says which.
+- **Nothing explains it up front.** Look at a dead plant with seeds in the house, and the button says what you can do.
+
+**Keep adding things like this.** They’re small, they use what’s already in the houses, and each one gives you something new to look for.
+
 ### Animals
 
 - You have to get close without startling them, then pick them up.
@@ -305,12 +323,15 @@ Home starts as an empty house with a mattress on the floor. There are no display
 
 ### The compound
 
-Home is somewhere zombies can’t get to, and it should look like it. The house stands in its own ground, with a chain-link fence all the way round and a gate across the drive.
+**The compound is safe, and it should feel safe.** Nothing that happens there can hurt you, and nothing tries to. What sends you back out into danger is need, or wanting more.
+
+The house stands in its own ground, with a chain-link fence all the way round and a gate across the drive.
 
 - **It’s been made safe, by someone in a hurry:** fence panels, scaffold poles, pallets and sheets of corrugated iron, a padlock and chain. More makeshift yard than castle.
 - **The van has its own spot** at the end of the drive, inside the gate. You drive out through the gate and back in.
-- **You can see out.** The street goes on beyond the fence, and now and then something wanders past it.
-- **Noise still matters.** It can’t bring them in, but it brings them to the fence, and they’re in the way when you next drive out.
+- **No zombies, ever.** None at the fence, none wandering past, none in the distance, and none to be heard.
+- **Noise doesn’t matter here.** Run the generator, play records all night, take a wardrobe to pieces. Being as loud as you like is part of what makes it home.
+- **It should be a relief to get back.** The gate shuts behind the van, and the sound changes: birds, wind, your own front door.
 
 ## Days at home
 
@@ -332,6 +353,7 @@ Once you’re back from a trip and have put everything where you want it, you ca
 - **Your character can only use what works.** A console with no power or controller doesn’t count.
 - **Say when something runs out,** such as the last toilet roll, so it’s never a surprise later.
 - **Plain and short.** A few lines in the game’s usual voice, with the things that changed most first.
+- **It asks before spending water on plants.** If you have any growing, you choose whether they get some. See Growing houseplants.
 
 ### What affects comfort and boredom
 
@@ -345,6 +367,7 @@ Once you’re back from a trip and have put everything where you want it, you ca
 | A console, records or an arcade machine that works | Eases boredom, less so if it’s the same thing every night |
 | A collection that’s growing | Eases boredom |
 | Somewhere to sit, light in the evening, hot food | More comfortable |
+| Houseplants you’re keeping alive | A little of both: more comfortable, and less bored |
 
 - **Lots of small things that add up.** Most effects are minor, and no single item makes or breaks a home. The more kinds of thing that count, the better.
 - **More of the same helps less.** A second sofa does much less than a first.
@@ -365,7 +388,7 @@ The game tells you what your character is going without, such as a toothbrush an
 
 ## Reasons to go back out
 
-The rhythm is: come home, unpack, enjoy it for a while, notice you’re short of something, and head out again. Three forces drive it.
+The rhythm is: come home, unpack, enjoy it for a while, notice you’re short of something, and head out again. Nothing ever drives you out of the compound. You leave because you need something, or because you want more, and three forces see to that.
 
 - **Need pushes.** Food and water run down whatever you do.
 - **Home nags.** Your character gets bored and uncomfortable, and says what they’re missing.
@@ -384,6 +407,7 @@ Only food and water are compulsory. Comfort and boredom make the rest worth havi
 | A bookcase | Books you haven’t read | Checking every shelf you pass |
 | A record player | Power, records | A search through every shelf of records you pass |
 | A camping stove | Gas canisters | Hot meals from tins and dried food |
+| A dead houseplant | Seeds, and a little water each day | A plant of your own, and then a windowsill of them |
 | Planters | Seeds, compost, water | A slow supply of fresh food |
 | Hens or a cat | Feed | Eggs, or simply a cat |
 | Too many gnomes | Another bookcase | A bigger space problem |
@@ -392,7 +416,7 @@ Only food and water are compulsory. Comfort and boredom make the rest worth havi
 
 - **The generator and the van use the same fuel.** An evening of arcade games might cost you the trip to the countryside.
 - **Each generator runs a limited number of things.** You choose what’s plugged in tonight.
-- **Generators are loud.** Running one brings zombies to the fence, so you’ll meet them when you next go out.
+- **Fuel is the only price.** A generator is loud, but at home nobody minds.
 
 ### Broken and incomplete finds
 
@@ -439,7 +463,7 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 | A zombie banging on a door | 12 m, so one brings others |
 | Starting the van | 30 m |
 | Driving | 15 m at a crawl, 35 m or more at speed |
-| Running a generator | 20 m, for as long as it’s on |
+| Running a generator | 20 m, for as long as it’s on. Only out on a trip: at home, noise does nothing |
 
 **Any noise is dangerous.** Nearly everything you do can be heard by something, and some things carry much further than others. Heavier is always louder. Whenever a new action is added, decide how far away it can be heard.
 
@@ -486,7 +510,7 @@ Play it straight. The game treats a stuffed bear and a bottle of water with the 
 - **Look:** simple, realistic shapes with muted colours, low sun and fog. Avoid cartoon proportions. Fun items can be the brightest things in the scene.
 - **Interiors:** daylight comes through windows, and rooms feel lived in. Each owner’s taste shows in the wallpaper and furniture.
 - **Gore:** little to none.
-- **Sound:** wind, distant groans, and very good drawer, zip and floorboard sounds. Use music only at home and when the title appears after death.
+- **Sound:** wind, distant groans, and very good drawer, zip and floorboard sounds. No groans at home. Use music only at home and when the title appears after death.
 - **Writing:** short and dry. No winks at the player, no pop-culture references and no punchlines.
 
 ## Technical notes for Claude Code
@@ -584,19 +608,19 @@ Build one phase at a time, and play it on a real phone before starting the next.
 
 - **Build:** driving the van by hand, in and out of every area, streets laid out for it, parking anywhere and loading there, engine noise, and the compound at home with its fence and gate. Two-storey houses, with stairs that zombies use too.
 - **Leave out:** fuel until Phase 7, and other vehicles until Phase 9.
-- **Done when:** the van can be parked anywhere it fits and loaded there, it can’t get stuck for good, no zombie can get into the compound, and a trip starts and ends at home’s gate.
-- **Play test:** did you think about where to park?
+- **Done when:** the van can be parked anywhere it fits and loaded there, it can’t get stuck for good, there are no zombies anywhere at home, and a trip starts and ends at home’s gate.
+- **Play test:** did you think about where to park? Was it a relief to get home?
 
 ### Phase 7: Power and things that need things
 
 - **Build:** generators, shared fuel, power limits, a playable arcade machine, an espresso machine, a fridge, a camping stove, finds that need a part, and things that depend on each other: a handheld console and its batteries, and a home console with its controller and television.
 - **Leave out:** animals and planters.
-- **Done when:** fuel can be spent on either the van or the generator, and running a generator draws zombies to the fence.
+- **Done when:** fuel can be spent on either the van or the generator, and a generator can’t run everything at once.
 - **Play test:** do you go out again because you want to, before you have to?
 
 ### Phase 8: Days at home
 
-- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help.
+- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Growing houseplants, from a dead one and some seeds. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help.
 - **Leave out:** anything that makes comfort or boredom a way to die.
 - **Done when:** the rundown matches what’s really in the home, at least 30 kinds of item affect it, and a well-filled home is clearly happier than a bare one.
 - **Play test:** does the rundown make you want to go and find something?
@@ -645,7 +669,6 @@ None of these block Phases 0 to 3.
 | Question | Options | Suggested default |
 | --- | --- | --- |
 | What happens if you drive into a zombie? | Nothing, it’s knocked down, or it damages the van | Knocked down and not killed. It’s loud, it stops you dead at low speed, and there’s no gore |
-| Does noise at home do anything, now there’s a fence? | Nothing, or they gather outside it | They gather, and you have to get past them to leave |
 | Can you move house? | One home for life, or move and leave behind what won’t fit | One home for life |
 | How many floors do houses have? | Bungalows only, or two storeys | Bungalows first; add upstairs in Phase 6 |
 | Do bites infect you? | Yes, as in Project Zomboid, or injuries only | Injuries only, so death stays fair |
