@@ -46,6 +46,8 @@ export class Powered {
   ) {
     this.handling = new Handling(journey);
     this.live = new Live(world, journey.works, this.handling, (on) => (bleep, pitch) => sound.bleep(this.spotOf(on), bleep, pitch));
+    // Anything that only runs while you're at it isn't running now, whatever was going on when the game was closed.
+    for (const id of [...journey.store.going]) if (journey.store.get(id).on && !typeOf(journey.store.get(id).type).works?.verbs) journey.works.turnOff(id);
     for (const id of journey.store.going) this.#shown.set(id, this.#look(id));
   }
 

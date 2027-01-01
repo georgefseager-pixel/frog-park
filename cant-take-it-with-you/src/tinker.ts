@@ -87,8 +87,13 @@ export class Tinker {
 
   #play(id: string): void {
     const lacks = this.#works.lacks(id);
-    if (lacks) this.hands.tell(lacks);
-    else this.hands.play(id);
+    if (lacks) return this.hands.tell(lacks);
+    const screen = this.powered.handling.screenFor(id);
+    if (screen && !this.#works.working(screen)) {
+      this.#switchOn(screen);
+      if (!this.#works.working(screen)) return;
+    }
+    this.hands.play(id);
   }
 
   // On and off --------------------------------------------------------------------------

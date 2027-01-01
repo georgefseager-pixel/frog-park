@@ -543,6 +543,8 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 | Running into something | 8 m for a scrape, 24 m for a zombie, 30 m for a crash |
 | Getting in or out of the van | 5 to 6 m |
 | Running a generator | 20 m, for as long as it’s on. Only out on a trip: at home, noise does nothing |
+| Playing a radio or a record | 11 m, for as long as it’s on. Only out on a trip, too |
+| Pouring fuel, or cooking on a stove | 4 m |
 
 They don’t hear you too easily. Walk, keep your distance and take care, and it’s being seen that gives you away: they need a second or two to be sure of you, and the one that is calls the others.
 
