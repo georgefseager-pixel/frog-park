@@ -201,8 +201,8 @@ describe('chasing', () => {
   });
 
   it('can’t be run from for ever', () => {
-    expect(1 / FIGHT.run).toBeLessThan(16);
-    expect(1 / FIGHT.run).toBeGreaterThan(9);
+    expect(1 / FIGHT.run).toBeLessThan(24);
+    expect(1 / FIGHT.run).toBeGreaterThan(17);
   });
 
   it('cannot be outrun carrying a sofa', () => {

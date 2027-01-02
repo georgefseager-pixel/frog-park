@@ -486,6 +486,7 @@ You’re always wearing something, and you can change it for anything you find. 
 | --- | --- | --- |
 | A leather jacket | Takes some of the harm out of an attack | Tougher |
 | Slippers | Make your steps quieter | Quieter |
+| Running shoes | Let you run for longer before you’re out of breath | Runs further |
 | A diving helmet | Takes a lot of the harm out of an attack, but can be heard a long way off | Much tougher. Much louder |
 | A tool belt | Keeps one weapon on you, out of your bag | Holds a weapon |
 | A coat with big pockets | Keeps a few small things out of your bag | Holds 4 small things |

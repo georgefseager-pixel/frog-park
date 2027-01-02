@@ -248,14 +248,14 @@ export const FIGHT = {
   /** How early you can press for the next one. */
   eager: 0.28,
   /** What each costs you. Running is by the second. */
-  swing: 0.175,
-  shove: 0.13,
-  stomp: 0.18,
+  swing: 0.165,
+  shove: 0.122,
+  stomp: 0.17,
   struggle: 0.028,
-  run: 0.075,
+  run: 0.05,
   /** What comes back every second, standing still and walking, and how long you have to stop first. */
-  back: 0.17,
-  backWalking: 0.075,
+  back: 0.185,
+  backWalking: 0.1,
   pause: 0.8,
   /** Out of breath below this, until it's back to this. */
   spent: 0.04,

@@ -48,6 +48,7 @@ The project owner has asked for these. They win over `design.md`.
 - **No text can be selected,** anywhere. The pause button hides whenever the other buttons do.
 - **Streets are driven by hand,** in and out, and the van’s parked wherever it fits. **Home’s drive is on rails:** “Set off” and it takes itself out of the gate, and it brings itself back in. Close is quick to load but the engine brings zombies, far is a long carry. Creeping has to beat speeding, so a low engine is a `hum` they can’t follow. On trips 5 and 9 a pretend player should come off best parking far off, then creeping up, then speeding.
 - **Zombies hear you less easily than they did.** Being seen is what usually gives you away, so go easy on adding noise. Numbers are `NOISE_METRES`, `ZOMBIES.muffled`, `noticeNear`, `noticeFar` and `calls`.
+- **You can run for about 20 seconds** before you’re out of breath, up from 13: “your character can barely run at all before running out”. Swinging non-stop still wears you out in about ten.
 - **One on the ground can be stomped on.** It costs breath and time, and its friends don’t wait.
 - **Hands stop at the door.** Nothing a zombie does goes through a door, a window or the van.
 - **Birds should sound like birds,** and not very often. The first ones were “annoying whistling”.
