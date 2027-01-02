@@ -161,6 +161,92 @@ export function refit(grid: GridSize, packed: readonly Packed[]): Map<string, Sp
   return without(all) < without(few) ? all : few;
 }
 
+type Coming = Pick<Packed, 'id' | 'footprint' | 'turned'>;
+const freeSpots = (grid: GridSize, packed: readonly Packed[], footprint: Footprint, turned: boolean): Spot[] =>
+  partsOf(grid).flatMap(({ from, cols, rows }) =>
+    Array.from({ length: cols * rows }, (_, i) => ({ col: from + (i % cols), row: Math.floor(i / cols), turned })).filter((spot) => isFree(grid, packed, footprint, spot)),
+  );
+
+/** How many of the nearest places to hand it might go in. */
+const SLOPPY = 10;
+/**
+ * Where something goes when it's put in without much thought: somewhere near to hand, whichever way round it already is
+ * unless it's too long for that. `hand` is how far away a spot is, and `luck` is from 0 to 1.
+ */
+export function bungIn(grid: GridSize, packed: readonly Packed[], item: Coming, hand: (spot: Spot) => number, luck: number): Spot | null {
+  const turned = freeSpots(grid, [], item.footprint, item.turned).length ? item.turned : !item.turned;
+  const free = freeSpots(grid, packed, item.footprint, turned).sort((a, b) => hand(a) - hand(b));
+  return free[Math.floor(luck * Math.min(free.length, SLOPPY))] ?? null;
+}
+
+/**
+ * Where things go when there's all the time in the world: big ones first, tight up against each other, shifting what's
+ * in there already if that's what it takes. Gives a spot for everything that goes in, and for whatever has to shift.
+ */
+export function fitIn(grid: GridSize, packed: readonly Packed[], coming: readonly Coming[]): Map<string, Spot> {
+  const area = ({ footprint: { cols, rows } }: Coming) => cols * rows;
+  const long = ({ footprint: { cols, rows } }: Coming) => Math.max(cols, rows);
+  const at = (col: number, row: number) => row * 1000 + col;
+  const squares = new Set(partsOf(grid).flatMap((part) => Array.from({ length: part.rows }, (_, row) => row).flatMap((row) => {
+    const [from, to] = rowOf(part, row);
+    return Array.from({ length: to - from }, (_, i) => at(part.from + from + i, row));
+  })));
+  const places = new Map<string, Spot[]>();
+  const spotsFor = (footprint: Footprint, turned: boolean): Spot[] => {
+    const { cols, rows } = sides(footprint, turned);
+    const key = `${cols},${rows},${turned},${!!footprint.weapon}`;
+    if (!places.has(key)) places.set(key, freeSpots(grid, [], footprint, turned));
+    return places.get(key)!;
+  };
+  const lay = (start: readonly Packed[], waiting: readonly Coming[]) => {
+    const free = new Set(squares);
+    const fill = (footprint: Footprint, spot: Spot) => {
+      const { cols, rows } = sides(footprint, spot.turned);
+      for (let i = 0; i < cols * rows; i++) free.delete(at(spot.col + (i % cols), spot.row + Math.floor(i / cols)));
+    };
+    for (const item of start) fill(item.footprint, item);
+    const spots = new Map<string, Spot>();
+    for (const item of waiting) {
+      const { footprint } = item;
+      let best: { spot: Spot; snug: number } | null = null;
+      for (const turned of footprint.cols === footprint.rows ? [item.turned] : [item.turned, !item.turned]) {
+        const { cols, rows } = sides(footprint, turned);
+        for (const spot of spotsFor(footprint, turned)) {
+          let clear = true;
+          for (let i = 0; clear && i < cols * rows; i++) clear = free.has(at(spot.col + (i % cols), spot.row + Math.floor(i / cols)));
+          if (!clear) continue;
+          // How much of the way round it's up against something, or the edge.
+          let touching = 0;
+          for (let col = spot.col; col < spot.col + cols; col++) touching += Number(!free.has(at(col, spot.row - 1))) + Number(!free.has(at(col, spot.row + rows)));
+          for (let row = spot.row; row < spot.row + rows; row++) touching += Number(!free.has(at(spot.col - 1, row))) + Number(!free.has(at(spot.col + cols, row)));
+          const snug = touching / (2 * (cols + rows)) - spot.col * 1e-4 - spot.row * 1e-5;
+          if (!best || snug > best.snug) best = { spot, snug };
+        }
+      }
+      if (!best) continue;
+      spots.set(item.id, best.spot);
+      fill(footprint, best.spot);
+    }
+    return spots;
+  };
+  const worth = (spots: Map<string, Spot>) => coming.reduce((sum, item) => sum + (spots.has(item.id) ? area(item) : 0), 0);
+  const orders: ((a: Coming, b: Coming) => number)[] = [(a, b) => area(b) - area(a) || long(b) - long(a), (a, b) => long(b) - long(a) || area(b) - area(a)];
+  let best = new Map<string, Spot>();
+  const better = (spots: Map<string, Spot>) => {
+    if (worth(spots) > worth(best)) best = spots;
+  };
+  for (const order of orders) better(lay(packed, [...coming].sort(order)));
+  if (best.size === coming.length) return best;
+  // Not without shifting what's in there, and all of that still has to go back.
+  for (const order of orders) {
+    for (const all of [[...[...packed].sort(order), ...[...coming].sort(order)], [...packed, ...coming].sort(order)]) {
+      const spots = lay([], all);
+      if (packed.every(({ id }) => spots.has(id))) better(spots);
+    }
+  }
+  return best;
+}
+
 /** How far an item may shuffle along, in squares, to make room to turn. */
 const TURN_SHUFFLE = 2.6;
 

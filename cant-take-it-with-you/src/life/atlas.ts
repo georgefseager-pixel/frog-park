@@ -7,6 +7,7 @@ import vanUrl from '../scene/travel/right.webp?url';
 import estateUrl from './places/estate.webp?url';
 import highStreetUrl from './places/highStreet.webp?url';
 import suburbsUrl from './places/suburbs.webp?url';
+import type { Mood } from './unrest';
 import { HOME_AT, paintMap, PLACES, REGIONS, SHEET } from './regions';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -45,6 +46,22 @@ const PHOTOS: Readonly<Record<Region, string>> = { suburbs: suburbsUrl, highStre
 const ZOMBIE =
   '<svg viewBox="0 0 30 52"><path d="M17.6 1.4 C21.4 1 24 4 23.4 7.8 C23 10.8 21 12.6 18.8 12.8 L18.8 14.6 C22.6 15.4 24.4 17.8 24.6 21.6 L26 31 C26.2 33 23.4 33.4 22.9 31.4 L21.4 24.4 L21 31 L22.4 40 L23.6 49 C23.8 51 19.6 51.4 19 49.4 L16.8 36.6 L14.2 41.4 L13.8 49.2 C13.6 51.2 9.4 50.8 9.6 48.8 L10.4 39.6 L12 30.6 L12.2 23.4 L7.4 21.6 L2.2 23 C0.4 23.4 -0.2 20.8 1.6 20.2 L7.4 17.8 L13.4 15.4 L14.8 12 C12.8 10.4 12.2 8 12.8 5.6 C13.4 3 15.2 1.6 17.6 1.4 Z"/></svg>';
 
+/** How dangerous somewhere is, in words, out of five. */
+const DANGER = ['Low', 'Low', 'Lower', 'Medium', 'High', 'Very high'] as const;
+/** What's different about somewhere, for having been there a lot or not at all. */
+const MOODS: Readonly<Record<Mood, { readonly name: string; readonly tag: string; readonly says: string }>> = {
+  [-1]: { name: 'quieter', tag: 'Quieter', says: 'Quieter than usual. You’ve left it alone' },
+  0: { name: '', tag: '', says: '' },
+  1: { name: 'busier', tag: 'Busier', says: 'More of them than usual. You keep going back' },
+  2: { name: 'crawling', tag: 'Crawling', says: 'Crawling with them. You keep going back' },
+};
+/** Where they're drawn on the map, from the middle of a place, for each of those. */
+const MOBS: Readonly<Partial<Record<Mood, readonly (readonly [x: number, y: number, size: number])[]>>> = {
+  1: [[-17, 3, 1], [15, -4, 1.1]],
+  2: [[-43, 2, 1], [-20, -14, 1.05], [1, 5, 1.25], [24, -11, 1.1], [45, 4, 1]],
+};
+const BODY = ZOMBIE.match(/ d="([^"]+)"/)![1]!;
+
 const CLOUD = '<path class="cloud" d="M7.5 17.5 C3.5 17.5 2 14.6 2.6 12.3 C3.2 10 5.4 9 7.2 9.3 C7.6 5.6 10.6 3.4 14 3.6 C17.6 3.8 20 6.4 20.2 9.6 C23.4 9.2 26 11 26 13.7 C26 16.2 24 17.5 21.8 17.5 Z"/>';
 const DROPS = '<path d="M9.4 20.6 L8 24.6 M15 20.6 L13.6 24.6 M20.6 20.6 L19.2 24.6"/>';
 /** What the weather's doing, and a picture of it. */
@@ -80,7 +97,7 @@ function seat(): string {
 }
 
 /** Opens it, and waits for somewhere to be chosen, or for it to be folded up again. */
-export async function showAtlas(fuel: number, last: Region, outlook: keyof typeof OUTLOOK | null = null): Promise<Region | null> {
+export async function showAtlas(fuel: number, last: Region, outlook: keyof typeof OUTLOOK | null = null, moods: Readonly<Partial<Record<Region, Mood>>> = {}): Promise<Region | null> {
   const root = document.querySelector<HTMLElement>('#atlas')!;
   const find = <T extends Element>(part: string) => root.querySelector<T>(part)!;
   root.style.setProperty('--seat', seat());
@@ -93,7 +110,14 @@ export async function showAtlas(fuel: number, last: Region, outlook: keyof typeo
   const chosenRing = stroke('ring', '');
   const name = stroke('biro', HOME);
   name.setAttribute('transform', `translate(${HOME_AT[0] - 27} ${HOME_AT[1] + 41})`);
-  marks.append(route, stroke('biro', ring(HOME_AT, 15)), name, chosenRing);
+  const mobs = PLACES.flatMap((region) => (MOBS[moods[region] ?? 0] ?? []).map(([x, y, size]) => {
+    const one = stroke('mob', BODY);
+    const { at: [cx, cy], label } = REGIONS[region];
+    // Clear of its ticket, whichever side that's on.
+    one.setAttribute('transform', `translate(${cx + x - 15 * size} ${cy + y + (label[1] < cy ? 15 : -5) - 26 * size}) scale(${size})`);
+    return one;
+  }));
+  marks.append(...mobs, route, stroke('biro', ring(HOME_AT, 15)), name, chosenRing);
   const map = paintMap(Math.min(2, Math.max(1, devicePixelRatio)));
   const put = (what: HTMLElement | SVGElement, [x, y]: readonly [number, number]) => {
     what.style.left = `${(x / SHEET.wide) * 100}%`;
@@ -103,7 +127,9 @@ export async function showAtlas(fuel: number, last: Region, outlook: keyof typeo
   put(van, HOME_AT);
   let chosen = enough(fuel, last) === 'none' ? PLACES[0]! : last;
   const tickets = PLACES.map((region) => {
-    const ticket = Object.assign(document.createElement('button'), { type: 'button' as const, className: 'plain', textContent: REGIONS[region].name });
+    const { name: how, tag } = MOODS[moods[region] ?? 0];
+    const ticket = Object.assign(document.createElement('button'), { type: 'button' as const, className: `plain ${how} ${REGIONS[region].tag}`, textContent: REGIONS[region].name });
+    if (tag) ticket.append(Object.assign(document.createElement('i'), { textContent: tag }));
     put(ticket, REGIONS[region].label);
     ticket.onclick = () => choose(region);
     return ticket;
@@ -126,7 +152,9 @@ export async function showAtlas(fuel: number, last: Region, outlook: keyof typeo
   const choose = (region: Region) => {
     if (root.classList.contains('off')) return;
     chosen = region;
-    const { at, ring: size, route: way, name, likely, danger, about } = REGIONS[region];
+    const { at, ring: size, route: way, name, likely, about: usual } = REGIONS[region];
+    const mood = moods[region] ?? 0;
+    const about = Math.min(Math.max(usual + mood, 1), 5);
     tickets.forEach((ticket, i) => ticket.setAttribute('aria-pressed', String(PLACES[i] === region)));
     photos.forEach((photo, i) => photo.classList.toggle('top', PLACES[i] === region));
     route.setAttribute('d', way);
@@ -139,7 +167,10 @@ export async function showAtlas(fuel: number, last: Region, outlook: keyof typeo
     }
     find('h2').textContent = name;
     find('.likely').textContent = likely;
-    find('.danger b').textContent = `${danger} danger`;
+    find('.danger b').textContent = `${DANGER[about]} danger`;
+    const told = find<HTMLElement>('.mood');
+    told.className = `mood ${MOODS[mood].name}`;
+    told.textContent = MOODS[mood].says;
     find('.crowd').innerHTML = Array.from({ length: 5 }, (_, i) => (i < about ? ZOMBIE.replace('<svg', '<svg class="in"') : ZOMBIE)).join('');
     // How much is in the tank, and what part of it there and back would use.
     const needs = FUEL.drive[region] * 2;

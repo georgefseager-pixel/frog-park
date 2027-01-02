@@ -143,17 +143,22 @@ export const LIFE = {
   /** What counts as having eaten, or else how much would be left by morning to do without. */
   supper: 0.2,
   noSupper: 0.5,
-  /** What a night with neither food nor water takes. */
+  /** What a night with neither food nor water takes, and the least you ever wake up with because of it. */
   badNight: 0.12,
-  /** With either at nothing, health goes from full to none in this many hours: long enough for one more trip. */
+  wakesWith: 0.15,
+  /** With either at nothing, health goes from full to none in this many hours, and slower near the end: long enough for one more trip. */
   starveHours: 24,
   /** Health comes back, an hour at a time, if you're fed, watered and not bleeding. */
   healPerHour: 0.03,
   healsAbove: 0.25,
   sleepHeals: 0.35,
-  /** Each open wound, an hour. It weakens you but never kills. */
+  /** How much of that good you get from a night you went into bleeding. */
+  sleepsHurt: 0.4,
+  /** Each open wound, an hour. It weakens you, but never so far that the next bite could kill you. */
   bleedPerHour: 0.06,
-  bleedsDownTo: 0.12,
+  bleedsDownTo: 0.3,
+  /** They stop by themselves, one after another, in this many hours each. A bandage stops one there and then. */
+  clots: 2.5,
   bandageHeals: 0.1,
   /** What a bite takes, and being clawed by another while one has hold of you. Above `lastLegs` nothing can kill you outright. */
   bite: 0.26,
@@ -287,6 +292,26 @@ export const ZOMBIES = {
   loud: 9,
   /** How far along the street the fog hides them, from wherever you are. */
   fog: 21,
+} as const;
+
+/**
+ * How many of them are in each place, next to the usual. Every trip there stirs it up by `visit`, and every day settles it by `settles`
+ * until it’s back to the usual, and then by `drifts`. So the third day running is `busier`, and the fourth is `crawling`. Two
+ * places taken in turn take a couple of weeks to get that way, and three never do.
+ */
+export const UNREST = {
+  visit: 1.7,
+  settles: 0.7,
+  drifts: 0.2,
+  most: 3.6,
+  least: -1.5,
+  busier: 1.5,
+  crawling: 2.5,
+  quieter: -1,
+  /** How many there are, and how often more come, when it’s quieter, as usual, busier and crawling. */
+  times: [0.6, 1, 1.4, 1.8],
+  /** And how many more there’s room for, over `ZOMBIES.most`. */
+  room: [-3, 0, 2, 4],
 } as const;
 
 /** What you can do about them. Breath goes from 1 to nothing. */
@@ -1330,6 +1355,8 @@ export const STOW = {
   grow: 1.5,
   /** Small things ride this many squares above the thumb, so you can see them. */
   aboveThumb: 0.7,
+  /** Seconds between one thing and the next when it's all moved across for you: a bit slower than by hand on a trip, and quick at home. */
+  across: { away: 1.5, home: 0.09 },
   openSeconds: 0.75,
   closeSeconds: 0.5,
   /** How close you have to be to the van to use it. */

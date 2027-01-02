@@ -40,6 +40,8 @@ export function clockWords(day: number, hour: number): string {
   return `Day ${day}, ${h % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
+const FAILING = { thirst: 'Dying of thirst', hunger: 'Starving' } as const;
+
 /** Something to point at: which way it is, in radians clockwise from straight ahead, and how strongly. */
 export type Sensed = { readonly way: number; readonly strength: number; readonly hunting: boolean };
 
@@ -86,7 +88,7 @@ export class Gauges {
       this.#hurt.style.visibility = Number(hurt) ? 'visible' : 'hidden';
     }
     this.#point(where === 'nowhere' ? [] : sensed);
-    const key = [where, food.toFixed(2), water.toFixed(2), health.toFixed(2), wounds, day, Math.floor(hour * 6), self?.comfort, self?.boredom].join();
+    const key = [where, food.toFixed(2), water.toFixed(2), health.toFixed(2), wounds, ...life.failing, day, Math.floor(hour * 6), self?.comfort, self?.boredom].join();
     if (key === this.#now) return;
     this.#now = key;
     this.#root.hidden = where === 'nowhere';
@@ -101,10 +103,10 @@ export class Gauges {
     }
     this.#mood.hidden = where !== 'walking' || !self;
     if (self) this.#mood.textContent = `${comfortWords(self.comfort)}, ${boredomWords(self.boredom)}`;
-    this.#wounds.hidden = !wounds;
-    // A drop for each, and the word for it.
-    const drop = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SHAPES.Water}"/></svg>`;
-    if (wounds) this.#wounds.innerHTML = `${drop.repeat(wounds)}Bleeding`;
+    // Whatever's making you worse, in words. A wound has a drop for each.
+    const says = [...(wounds ? [`${`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SHAPES.Water}"/></svg>`.repeat(wounds)}Bleeding`] : []), ...life.failing.map((why) => FAILING[why])];
+    this.#wounds.hidden = !says.length;
+    this.#wounds.innerHTML = says.map((each) => `<b>${each}</b>`).join('');
   }
 
   /** How much breath you've got left, once you've used any. */

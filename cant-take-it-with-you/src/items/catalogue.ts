@@ -89,6 +89,8 @@ export type Variation = {
   readonly look: string;
   readonly name?: string;
   readonly detail?: string;
+  /** How many times likelier it is to turn up than one that doesn't say. */
+  readonly often?: number;
   /** Gone off. It can be taken, but nobody would eat it. */
   readonly off?: true;
   /** Better for being cooked. */
@@ -1642,8 +1644,16 @@ const FINDS = {
     model: 'cards',
     pastime: 'solitaire',
     variations: [
-      { look: 'red', detail: 'Red backs' },
-      { look: 'blue', detail: 'Blue backs' },
+      { look: 'red', detail: 'Red backs', often: 7 },
+      { look: 'blue', detail: 'Blue backs', often: 7 },
+      { look: 'deep', detail: 'Deep Sea' },
+      { look: 'seaside', detail: 'Cockle Bay' },
+      { look: 'orbit', detail: 'Outer Space' },
+      { look: 'midnight', detail: 'Midnight' },
+      { look: 'veg', detail: 'Prize Vegetables' },
+      { look: 'cats', detail: 'Fancy Cats' },
+      { look: 'heavens', detail: 'Sun and Moon' },
+      { look: 'brewery', detail: 'Hop Pole Brewery' },
     ],
   },
   toyRobot: {

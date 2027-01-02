@@ -268,6 +268,7 @@ const CALLED: Readonly<Partial<Record<TypeKey, readonly [string, string]>>> = {
   pudge: ['soft toy', 'soft toys'],
   figure: ['Fathom Patrol figure', 'Fathom Patrol figures'],
   fenling: ['Fenling', 'Fenlings'],
+  cards: ['pack of cards', 'packs of cards'],
   shipInBottle: ['ship in a bottle', 'ships in bottles'],
 };
 
@@ -378,7 +379,7 @@ export function wants(home: Household, self: Self): string[] {
     !home.left('toothpaste') && 'toothpaste',
     fun.size < 3 && 'something to do',
     !any('bed') && 'a proper bed',
-    !any('pillow', 'blanket') && 'something to put on the bed',
+    !any('pillow', 'blanket') && 'a pillow or blanket',
     !any('sofa', 'armchair', 'chair', 'recliner', 'beanBag', 'officeChair') && 'somewhere to sit',
     !any('tableLamp', 'floorLamp', 'lantern') && 'a lamp',
     !home.left('soap') && 'soap',

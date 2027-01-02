@@ -40,7 +40,7 @@ export async function playCards(id: string, look: string, sound: (what: CardSoun
     one.className = 'card';
     one.dataset['card'] = String(card);
     one.setAttribute('aria-label', cardName(card));
-    side.append(paint(PAINTED[0], PAINTED[1], (ctx) => face(ctx, card, ...PAINTED)));
+    side.append(paint(PAINTED[0], PAINTED[1], (ctx) => face(ctx, card, look, ...PAINTED)));
     one.append(side);
     return { root: one, side, at: { x: 0, y: 0 }, up: false };
   });

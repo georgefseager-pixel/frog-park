@@ -688,6 +688,26 @@ describe('the street', () => {
     expect(noticed).toBe(0);
   }, 60000);
 
+  it.each(['suburbs', 'highStreet', 'estate'] as const)('has fewer of them in the %s when it’s been left alone, and a lot more when you keep going back', (region) => {
+    const counts = [0, 0, 0, 0];
+    for (let seed = 1; seed <= 3; seed++) {
+      const { world } = street(RAPIER, seed, 1, region);
+      for (const mood of [-1, 0, 1, 2] as const) {
+        for (let again = 0; again < 3; again++) {
+          const { horde: h } = horde(world, seed * 10 + again);
+          h.mood = mood;
+          h.settle(5, { x: world.plan.van, z: pavement(world) });
+          expect(h.zombies.length).toBeLessThanOrEqual(28);
+          counts[mood + 1]! += h.zombies.length;
+        }
+      }
+      world.free();
+    }
+    expect(counts[0]).toBeLessThan(counts[1]! * 0.75);
+    expect(counts[2]).toBeGreaterThan(counts[1]! * 1.2);
+    expect(counts[3]).toBeGreaterThan(counts[2]! * 1.15);
+  }, 60000);
+
   it('nobody walks through walls or furniture, or gets stuck in them', () => {
     const { world } = street(RAPIER);
     const { horde: h } = horde(world, 8);

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { PACKS } from '../src/art/packs';
 import { isRed, rankOf, Solitaire, suitOf, type Place } from '../src/games/solitaire';
+import { nameOf, typeOf } from '../src/items/catalogue';
+import { oneLike } from '../src/rummage/fill';
 import { makeRng } from '../src/rng';
 
 const COLUMNS = [0, 1, 2, 3, 4, 5, 6].map((n): Place => `column${n}`);
@@ -109,5 +112,26 @@ describe('solitaire', () => {
       }
       expect(game.next()).toBeNull();
     }
+  });
+});
+
+describe('packs of cards', () => {
+  const { variations } = typeOf('cards');
+  const themed = variations.filter(({ look }) => look in PACKS);
+
+  it('come in two ordinary kinds and a lot of themes, each with a name and a look of its own', () => {
+    expect(themed.length).toBe(Object.keys(PACKS).length);
+    expect(themed.length).toBeGreaterThanOrEqual(8);
+    expect(variations.length - themed.length).toBe(2);
+    expect(new Set(variations.map((_, i) => nameOf('cards', i).detail)).size).toBe(variations.length);
+  });
+
+  it('are mostly ordinary, so a themed one’s worth finding, and turn up in every theme', () => {
+    const rng = makeRng(4);
+    const found = Array.from({ length: 4000 }, () => oneLike(rng, 'cards'));
+    const share = found.filter((v) => variations[v]!.look in PACKS).length / found.length;
+    expect(share).toBeGreaterThan(0.25);
+    expect(share).toBeLessThan(0.5);
+    expect(new Set(found).size).toBe(variations.length);
   });
 });

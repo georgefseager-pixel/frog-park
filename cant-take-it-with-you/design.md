@@ -91,6 +91,12 @@ Everything has a footprint on a grid, like Resident Evil’s inventory. Items ca
 | Van | 11 × 8 | A sofa, a wardrobe and a grandfather clock, with gaps to fill |
 | Horsebox | 10 × 6, one space reserved for a large animal | A horse and its bucket |
 
+**Everything can go across between your backpack and the van at once,** with one button each way.
+
+- **On a trip it’s slower than doing it yourself,** one thing at a time, and it’s bunged in wherever there’s space, so less fits. It can be stopped, or taken over by hand.
+- **At home it’s quick,** and packed as well as it can be.
+- What’s on your belt stays there, the fuel can stays in the van, and so does anything that won’t go in a bag or would spill.
+
 **Boxes and furniture can be packed too, and go in the van with whatever’s in them.** That’s a fair way to bring more home, within limits:
 
 - **They fill up.** Hard things need somewhere to lie and never go into each other. Clothes squash, but only so far. When there’s no room, the thing goes back where it came from.
@@ -147,7 +153,7 @@ Home is permanent. Every trip creates a new place, and anything you leave there 
 
 ### Choosing a region
 
-You pick a region, and the game generates a new street there. The region tells you roughly how dangerous it is and what kinds of building are likely, but nothing about what’s inside them.
+You pick a region, and the game generates a new street there. The region tells you roughly how dangerous it is and what kinds of building are likely, but nothing about what’s inside them. The danger below is how each usually is.
 
 | Region | Danger | Likely buildings | Worth going for |
 | --- | --- | --- | --- |
@@ -158,6 +164,9 @@ You pick a region, and the game generates a new street there. The region tells y
 | City centre | High | Offices, coffee shops, expensive homes, department stores, museums | Espresso machines, art, designer furniture, rare finds |
 
 - **On a map.** Setting off opens an old folding map with the places ringed in biro. Each says how dangerous it is, what’s likely to be there and how much fuel it takes. The nearest can always be chosen, however little is left.
+- **Places fill up if you keep going back.** Go to the same one day after day and more of them gather there each time. Stay away and it settles down again within a few days, and somewhere you’ve left alone for a week or so is quieter than usual. The reason for it is to make mixing up where you go worth your while.
+  - The third day running at one place is busier than usual, and the fourth is crawling with them. Going to two places in turn takes much longer to get that bad, and three in turn never does.
+  - **The map makes it plain before you go,** with a tag on the place, more of them drawn round it, and a few words on why.
 - **The estate is for the van.** Its buildings have yards to drive into and wide shutters to back up to, and much of what’s in them is too big to carry far. Storage units are padlocked, one story to each: a house move that never finished, a band’s things, a gym, a market trader with forty of the same bear. Bolt cutters are quick and fairly quiet, a crowbar is louder, and forcing one by hand is slow and loud.
 - **Likely, never certain.** Any building can appear in any region at low odds, so a village might have a tiny museum.
 - **No permanent landmarks.** If you leave a museum half-searched, it’s gone. Another will turn up eventually, with different things in it.
@@ -607,8 +616,8 @@ Survival exists to push the player out of the door. Playing carefully should wor
 
 ### Needs
 
-- Food and water fall steadily. At zero, health drains slowly enough to allow one more trip.
-- An open wound bleeds, which drains health until you bandage it but never kills you by itself. The screen says “Bleeding”, with a drop for each wound.
+- Food and water fall steadily. At zero, health drains slowly enough to allow one more trip, and the screen says “Starving” or “Dying of thirst” for as long as it does. Nobody should ever drop dead without knowing why.
+- An open wound bleeds, which drains health for a while and then stops by itself. A bandage stops it there and then. Bleeding never kills you, and never leaves you so weak that the next bite would. The screen says “Bleeding”, with a drop for each wound.
 - Fuel limits how far you can go, so distant regions cost more. It also runs your generator.
 - Comfort and boredom depend on your home. See Days at home.
 - You get home in the late afternoon however quick you were, with the evening to put things away, eat and potter about.

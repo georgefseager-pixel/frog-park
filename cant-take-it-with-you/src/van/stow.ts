@@ -6,21 +6,24 @@
 import { Group, MathUtils, Mesh, MeshBasicMaterial, type PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, SRGBColorSpace, type Texture, Vector2, Vector3 } from 'three';
 import { once, paint, pictureOf } from '../art/paint';
 import { footprintOf, packable, typeOf, type Footprint } from '../items/catalogue';
-import { partAt, planDrop, planTurn, sides, type Packed, type Plan, type Spot } from '../items/packing';
+import { bungIn, fitIn, partAt, partsOf, planDrop, planTurn, sides, type Packed, type Plan, type Spot } from '../items/packing';
 import type { ItemStore, Location } from '../items/store';
+import { wouldSpill } from '../items/vessels';
 import { VAN } from '../house/plan';
 import { Kit } from '../rummage/kit';
 import { awayFrom, layOut, middleOf, nearestTo, reachOf, toSquares, type Laid } from '../rummage/pockets';
 import type { Van } from '../scene/van';
-import { DRAWER, GRIDS, STOW, TOUCH } from '../tuning';
+import { DRAWER, GRIDS, STOW, TOUCH, type GridSize } from '../tuning';
 import { cargoFor, type Cargo } from './cargo';
 
 export const STOW_FOV = 38;
+/** Seconds something's in the air on its way across. */
+const LIFTED = 0.55;
 const S = VAN.square;
 const K = STOW.packSquare;
 /** How much bigger your bag is drawn than it is beside a drawer. */
 const GROWN = K / DRAWER.square;
-type Side = 'van' | 'backpack';
+export type Side = 'van' | 'backpack';
 
 type Thing = Cargo & {
   readonly at: Vector3;
@@ -28,6 +31,21 @@ type Thing = Cargo & {
   /** How big it's drawn, in metres to a square. */
   size: number;
   shake: number;
+  /** Seconds left of being lifted across from one to the other. */
+  lifted: number;
+};
+
+/** Everything going across by itself. */
+type Going = {
+  readonly to: Side;
+  readonly every: number;
+  /** What's still to go. */
+  readonly waiting: string[];
+  /** Where it all goes, if there's time to think about it. */
+  readonly plan: Map<string, Spot> | null;
+  wait: number;
+  moved: number;
+  noRoom: number;
 };
 
 type Grip = {
@@ -56,6 +74,9 @@ export type StowHooks = {
   readonly takenOut: () => void;
   /** Something was moved, so the van looks different from outside. */
   readonly moved: () => void;
+  /** Something has gone across by itself, and then that's all of it. */
+  readonly across: () => void;
+  readonly acrossed: (to: Side, moved: number, noRoom: number, spills: number) => void;
   /** It won't go there, and it isn't for want of room. */
   readonly refused: (why: 'weapons') => void;
 };
@@ -152,7 +173,7 @@ export class Stow {
   }
 
   #make(id: string): Thing {
-    const thing: Thing = { ...cargoFor(this.store.get(id), S), at: new Vector3(), angle: 0, size: S, shake: 0 };
+    const thing: Thing = { ...cargoFor(this.store.get(id), S), at: new Vector3(), angle: 0, size: S, shake: 0, lifted: 0 };
     this.#things.set(id, thing);
     this.#stage.add(thing.object);
     return thing;
@@ -182,6 +203,93 @@ export class Stow {
   close(): void {
     this.letGo();
     this.#open = false;
+  }
+
+  // All at once --------------------------------------------------------------------------
+
+  #going: Going | null = null;
+
+  /** Where things are going across to by themselves, if they are. */
+  get going(): Side | null {
+    return this.#going?.to ?? null;
+  }
+
+  /** What there is to go across: not what's on your belt, and nothing that only goes in your arms or would spill. Fuel belongs in the van. */
+  #movable(to: Side): { readonly items: readonly Packed[]; readonly spills: number } {
+    const from = to === 'van' ? 'backpack' : 'van';
+    const belt = this.store.gridOf('backpack').more ? partsOf(this.store.gridOf('backpack')).filter(({ only }) => only) : [];
+    const items = this.store.packedIn(from).filter(({ id, col }) => (to === 'van' ? !belt.some((part) => col >= part.from && col < part.from + part.cols) : packable(this.store.get(id).type) && !typeOf(this.store.get(id).type).holds?.fuel));
+    const dry = to === 'van' ? items : items.filter(({ id }) => !wouldSpill(this.store.get(id)));
+    return { items: dry, spills: items.length - dry.length };
+  }
+
+  /** Whether there's anything to go across, each way. */
+  get offers(): Record<Side, boolean> {
+    const free = this.#open && !this.#held;
+    return { van: free && this.#movable('van').items.length > 0, backpack: free && this.#movable('backpack').items.length > 0 };
+  }
+
+  /** The places that aren't kept for something. */
+  #room(side: Side): { readonly grid: GridSize; readonly packed: Packed[] } {
+    const { more, ...grid } = this.store.gridOf(side);
+    const open = { ...grid, ...(more && { more: more.filter(({ only }) => !only) }) };
+    const parts = partsOf(open);
+    return { grid: open, packed: this.store.packedIn(side).filter(({ col }) => parts.some(({ from, cols }) => col >= from && col < from + cols)) };
+  }
+
+  /** Starts it all going across, one thing after another. In a hurry it's as it comes, and with time to spare it's packed as well as it can be. */
+  send(to: Side, hurried: boolean): void {
+    if (!this.#open || this.#held) return;
+    this.letGo();
+    const { items } = this.#movable(to);
+    const coming = items.map(({ id, turned }) => ({ id, turned, footprint: this.#squaresOf(id, to) }));
+    if (hurried) {
+      // From the top of the bag, or from just inside the doors.
+      const first = new Map(items.map(({ id, col, row }) => [id, to === 'van' ? row * 20 + col : row - col * 20]));
+      coming.sort((a, b) => first.get(a.id)! - first.get(b.id)!);
+      this.#going = { to, every: STOW.across.away, waiting: coming.map(({ id }) => id), plan: null, wait: STOW.across.away * 0.4, moved: 0, noRoom: 0 };
+      return;
+    }
+    const { grid, packed } = this.#room(to);
+    const plan = fitIn(grid, packed, coming);
+    const shift = packed.filter(({ id }) => plan.has(id));
+    if (shift.length) this.store.move(Object.fromEntries(shift.map(({ id }) => [id, { place: 'grid', space: to, ...plan.get(id)! }])));
+    const going = coming.filter(({ id }) => plan.has(id));
+    this.#going = { to, every: STOW.across.home, waiting: going.map(({ id }) => id), plan, wait: 0, moved: 0, noRoom: coming.length - going.length };
+  }
+
+  /** The next thing that'll go, or that's all there is. */
+  #next(going: Going): void {
+    const { to, waiting, plan } = going;
+    const from = to === 'van' ? 'backpack' : 'van';
+    for (let id = waiting.shift(); id !== undefined; id = waiting.shift()) {
+      if (!this.store.has(id)) continue;
+      const { location } = this.store.get(id);
+      if (location.place !== 'grid' || location.space !== from) continue;
+      const spot = plan ? plan.get(id)! : this.#toHand(to, id, location.turned);
+      if (!spot) {
+        going.noRoom++;
+        continue;
+      }
+      this.store.move({ [id]: { place: 'grid', space: to, ...spot } });
+      going.moved++;
+      const thing = this.#things.get(id);
+      if (thing) thing.lifted = LIFTED;
+      this.hooks.touched(id);
+      this.hooks.moved();
+      this.hooks.across();
+      return;
+    }
+    this.#going = null;
+    this.hooks.touched(null);
+    this.hooks.acrossed(to, going.moved, going.noRoom, this.#movable(to).spills);
+  }
+
+  /** Somewhere near the doors of the van, or the top of the bag. */
+  #toHand(to: Side, id: string, turned: boolean): Spot | null {
+    const { grid, packed } = this.#room(to);
+    const hand = ({ col, row }: Spot) => (to === 'van' ? -col + Math.abs(row - GRIDS.van.rows / 2) * 0.35 : row + Math.max(col - 20, 0) + col * 0.1);
+    return bungIn(grid, packed, { id, turned, footprint: this.#squaresOf(id, to) }, hand, Math.random());
   }
 
   /** What's lying beside the van, waiting to go in. */
@@ -307,7 +415,9 @@ export class Stow {
       return;
     }
     const thing = this.#touch(px, py);
-    this.hooks.touched(thing?.id ?? null);
+    // You can always take over.
+    if (thing) this.#going = null;
+    if (!this.#going) this.hooks.touched(thing?.id ?? null);
     if (!thing) return;
     const { location } = this.store.get(thing.id);
     const at = this.#point(px, py);
@@ -351,6 +461,7 @@ export class Stow {
   /** Puts a held thing back where it came from, as when a call comes in. */
   letGo(): void {
     this.#grip = null;
+    this.#going = null;
     this.hooks.dragging(null);
   }
 
@@ -466,6 +577,11 @@ export class Stow {
     this.#squares.visible = near > 0;
     (this.#squares.material as MeshBasicMaterial).opacity = near * 0.62;
     let moving = changed;
+    const going = this.#going;
+    if (going && near >= 1 && (going.wait -= dt) <= 0) {
+      going.wait += going.every;
+      this.#next(going);
+    }
     const grip = this.#grip;
     for (const thing of this.#things.values()) {
       if (grip?.dragging && grip.thing === thing) {
@@ -516,6 +632,12 @@ export class Stow {
     if (thing.shake > 0) {
       thing.shake -= dt;
       goal.x += Math.sin(thing.shake * 62) * Math.max(thing.shake, 0) * 0.16;
+    }
+    if (thing.lifted > 0) {
+      thing.lifted -= dt;
+      goal.y += STOW.lift * Math.max(thing.lifted / LIFTED, 0);
+      this.#ease(thing, goal, this.#angleFor(side, location.turned, thing.angle, this.#round(side, location)), this.#sizeIn(side, thing), dt, 8);
+      return true;
     }
     return this.#ease(thing, goal, this.#angleFor(side, location.turned, thing.angle, this.#round(side, location)), this.#sizeIn(side, thing), dt, 17) || thing.shake > 0;
   }

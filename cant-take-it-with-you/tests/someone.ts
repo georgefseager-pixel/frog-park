@@ -23,9 +23,10 @@ export const silent = new Proxy({}, { get: () => () => {} }) as Sound;
 /** A street, as you'd find it on a given trip. */
 export function street(physics: typeof RAPIER, seed = 7, trip = 1, bound: Region = 'suburbs'): { world: World; journey: Journey } {
   const journey = Journey.begin(seed);
-  journey.bound = bound;
   let world = journey.arrive(physics);
   for (let i = 0; i < trip * 2 - 1; i++) {
+    // The trips before went somewhere else, as it fills up if you keep going back.
+    journey.bound = i < trip * 2 - 2 ? (bound === 'suburbs' ? 'highStreet' : 'suburbs') : bound;
     journey.leave(world);
     world.free();
     world = journey.arrive(physics);
@@ -90,7 +91,7 @@ export class Someone {
     this.rng = makeRng(seed * 97 + 13);
     this.life = new Life({ hours: 10, ...body });
     this.#everywhere = new Set([-1, ...world.plan.rooms.keys()]);
-    const who = alone ? (Object.create(journey, { zombies: { value: [] }, seed: { value: journey.seed + seed }, trips: { value: journey.trips } }) as Journey) : journey;
+    const who = alone ? (Object.create(journey, { zombies: { value: [] }, seed: { value: journey.seed + seed }, trips: { value: journey.trips }, mood: { value: journey.mood } }) as Journey) : journey;
     this.danger = new Danger(world, who, silent, this.#you(false, 0), {
       grabbed: () => this.count.grabs++,
       hurt: (_, how) => {

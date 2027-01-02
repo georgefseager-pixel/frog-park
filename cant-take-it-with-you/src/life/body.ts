@@ -7,6 +7,8 @@ export type Body = {
   readonly water: number;
   readonly health: number;
   readonly wounds: number;
+  /** Hours until the next of them stops bleeding by itself. */
+  readonly clots?: number;
   /** Hours since midnight before the first day. */
   readonly hours: number;
   /** Until when you've a coffee inside you. */
@@ -33,6 +35,7 @@ export class Life {
   water: number;
   health: number;
   wounds: number;
+  #clots: number;
   hours: number;
   #awake: number;
   /** How quickly you get better, for how you're feeling. */
@@ -48,13 +51,14 @@ export class Life {
     // However it was saved, opening the game is never what kills you.
     this.health = within(good(from.health, 1), 0.02);
     this.wounds = Math.round(within(good(from.wounds, 0), 0, LIFE.mostWounds));
+    this.#clots = within(good(from.clots ?? LIFE.clots, LIFE.clots), 0, LIFE.clots);
     this.hours = Math.max(good(from.hours, LIFE.firstHour), 0);
     this.#awake = good(from.awake ?? 0, 0);
   }
 
   save(): Body {
     const round = (v: number) => Math.round(v * 1e4) / 1e4;
-    return { food: round(this.food), water: round(this.water), health: round(this.health), wounds: this.wounds, hours: round(this.hours), ...(this.#awake > this.hours && { awake: round(this.#awake) }) };
+    return { food: round(this.food), water: round(this.water), health: round(this.health), wounds: this.wounds, ...(this.wounds && { clots: round(this.#clots) }), hours: round(this.hours), ...(this.#awake > this.hours && { awake: round(this.#awake) }) };
   }
 
   get dead(): boolean {
@@ -89,11 +93,31 @@ export class Life {
     this.food = within(this.food - (hours * of(asleep?.food)) / LIFE.foodHours);
     this.water = within(this.water - (hours * of(asleep?.water)) / LIFE.waterHours);
     const empty = Number(this.food === 0) + Number(this.water === 0);
-    if (empty) this.health = within(this.health - (empty * hours * pace) / LIFE.starveHours);
-    if (this.wounds && this.health > LIFE.bleedsDownTo) {
-      this.health = Math.max(this.health - this.wounds * hours * LIFE.bleedPerHour * pace, LIFE.bleedsDownTo);
+    if (empty) this.health = within(this.#starved(empty * hours * pace));
+    // One wound closes after another, however long it's been left.
+    for (let left = hours; this.wounds && left > 0; ) {
+      const bled = Math.min(left, this.#clots);
+      if (this.health > LIFE.bleedsDownTo) this.health = Math.max(this.health - this.wounds * bled * LIFE.bleedPerHour * pace, LIFE.bleedsDownTo);
+      left -= bled;
+      if ((this.#clots -= bled) <= 1e-9) this.#closed();
     }
     if (!empty && !this.wounds && Math.min(this.food, this.water) > LIFE.healsAbove) this.health = within(this.health + hours * LIFE.healPerHour * this.spirits);
+  }
+
+  /** What's left after so many hours with nothing. The last of it goes at half the speed, as there has to be time for one more try. */
+  #starved(hours: number): number {
+    const quick = Math.min(Math.max(this.health - LIFE.lastLegs, 0) * LIFE.starveHours, hours);
+    return this.health - (quick + (hours - quick) / 2) / LIFE.starveHours;
+  }
+
+  /** What's wearing you down without anyone touching you, worst first. */
+  get failing(): ('thirst' | 'hunger')[] {
+    return [...(this.water === 0 ? (['thirst'] as const) : []), ...(this.food === 0 ? (['hunger'] as const) : [])];
+  }
+
+  #closed(): void {
+    this.wounds--;
+    this.#clots = LIFE.clots;
   }
 
   /** How many hours there are until you'd get up. */
@@ -106,9 +130,9 @@ export class Life {
     const hours = this.untilMorning;
     // A long sleep does more good than a nap. Going without or a wound spoils it.
     const without = Number(!full.food) + Number(!full.water);
-    const rested = this.wounds ? 0 : Math.min(hours / 8, 1) * [1, 0.35, 0][without]!;
+    const rested = (this.wounds ? LIFE.sleepsHurt : 1) * Math.min(hours / 8, 1) * [1, 0.35, 0][without]!;
     // Nobody dies in their sleep: you wake up with whatever you had left to do something about it.
-    const least = Math.min(this.health, LIFE.leftWith);
+    const least = Math.min(this.health, LIFE.wakesWith);
     this.pass(hours, full);
     this.health = Math.max(within(this.health + LIFE.sleepHeals * rested * comfort - (without === 2 ? LIFE.badNight : 0)), least);
     return hours;
@@ -123,7 +147,7 @@ export class Life {
     this.food = within(this.food + food);
     this.water = within(this.water + water);
     if (verb !== 'Bandage' || !this.wounds) return;
-    this.wounds--;
+    this.#closed();
     this.health = within(this.health + LIFE.bandageHeals);
   }
 

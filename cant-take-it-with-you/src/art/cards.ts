@@ -1,5 +1,6 @@
 /** A pack of cards. Big letters, as they have to be read on a phone, and the court's a fox, an owl and a stag. All our own. */
 import type { Ctx } from './paint';
+import { both, crown, dressed, PACKS, penFor, type Pen } from './packs';
 
 const INK = '#2b211a';
 const RED = '#c2412b';
@@ -60,50 +61,7 @@ export function suit(ctx: Ctx, which: number, x: number, y: number, size: number
   ctx.restore();
 }
 
-/** Everything below is drawn in a square from -1 to 1. */
-type Pen = { readonly shape: (fill: string, points: readonly (readonly [number, number])[], curved?: boolean) => void; readonly spot: (fill: string, x: number, y: number, rx: number, ry?: number, turn?: number) => void; readonly line: (colour: string, wide: number, points: readonly (readonly [number, number])[]) => void };
-const penFor = (ctx: Ctx): Pen => ({
-  shape: (fill, points, curved = false) => {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    const n = points.length;
-    if (curved) {
-      const mid = (i: number) => [(points[i % n]![0] + points[(i + 1) % n]![0]) / 2, (points[i % n]![1] + points[(i + 1) % n]![1]) / 2] as const;
-      ctx.moveTo(...mid(0));
-      for (let i = 1; i <= n; i++) ctx.quadraticCurveTo(...points[i % n]!, ...mid(i));
-    } else points.forEach((point, i) => (i ? ctx.lineTo(...point) : ctx.moveTo(...point)));
-    ctx.fill();
-  },
-  spot: (fill, x, y, rx, ry = rx, turn = 0) => {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, turn, 0, 7);
-    ctx.fill();
-  },
-  line: (colour, wide, points) => {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = wide;
-    ctx.lineCap = ctx.lineJoin = 'round';
-    ctx.beginPath();
-    points.forEach((point, i) => (i ? ctx.lineTo(...point) : ctx.moveTo(...point)));
-    ctx.stroke();
-  },
-});
-const both = (draw: (side: -1 | 1) => void) => (draw(-1), draw(1));
 const GOLD = '#e8a33a';
-
-/** A ruff and a coat, in the suit's own colour. */
-function dressed({ shape, spot }: Pen, colour: string): void {
-  shape(colour, [[-0.98, 1.05], [-0.8, 0.5], [-0.3, 0.3], [0.3, 0.3], [0.8, 0.5], [0.98, 1.05]]);
-  shape(GOLD, [[-0.1, 0.34], [0.1, 0.34], [0.13, 1.05], [-0.13, 1.05]]);
-  for (let i = -3; i <= 3; i++) spot(i % 2 ? '#fff' : '#f0e2c4', i * 0.17, 0.47 - Math.abs(i) * 0.025, 0.125, 0.155, i * 0.14);
-}
-function crown({ shape, spot }: Pen, y: number, wide: number, tall: number): void {
-  shape(GOLD, [[-wide, y], [-wide * 1.12, y - tall * 0.9], [-wide * 0.52, y - tall * 0.45], [0, y - tall], [wide * 0.52, y - tall * 0.45], [wide * 1.12, y - tall * 0.9], [wide, y]]);
-  for (const [x, up] of [[-1.12, 0.94], [0, 1.06], [1.12, 0.94]] as const) spot(RED, x * wide, y - tall * up, 0.07);
-  shape('#b87420', [[-wide, y], [-wide, y - 0.075], [wide, y - 0.075], [wide, y]]);
-}
-
 const PEOPLE: readonly ((pen: Pen, colour: string) => void)[] = [
   // The jack's a fox, in a cap with a feather in it.
   (pen, colour) => {
@@ -157,11 +115,12 @@ const PEOPLE: readonly ((pen: Pen, colour: string) => void)[] = [
 ];
 
 /** The side with something on it. `high` by about seven tenths as wide. */
-export function face(ctx: Ctx, card: number, wide: number, high: number): void {
+export function face(ctx: Ctx, card: number, look: string, wide: number, high: number): void {
+  const pack = PACKS[look];
   const rank = card % 13;
   const which = Math.floor(card / 13);
-  const colour = which % 2 ? RED : INK;
-  ctx.fillStyle = PAPER;
+  const colour = which % 2 ? (pack?.red ?? RED) : (pack?.dark ?? INK);
+  ctx.fillStyle = pack?.paper ?? PAPER;
   ctx.fillRect(0, 0, wide, high);
   const big = high * 0.27;
   ctx.fillStyle = colour;
@@ -184,13 +143,68 @@ export function face(ctx: Ctx, card: number, wide: number, high: number): void {
     ctx.clip();
     ctx.translate(wide / 2, high * 0.67);
     ctx.scale(high * 0.345, high * 0.345);
-    PEOPLE[rank - 10]!(penFor(ctx), which % 2 ? RED : '#2f4668');
+    (pack?.court ?? PEOPLE)[rank - 10]!(penFor(ctx), (pack?.coats ?? ['#2f4668', RED])[which % 2]!);
     ctx.restore();
   } else suit(ctx, which, wide / 2, high * 0.63, high * (rank ? 0.42 : 0.56), colour);
 }
 
+/** The back of one with something on it: a pattern all over, and somebody looking out of the middle. */
+function printed(ctx: Ctx, look: string, boxed: boolean): void {
+  const { paper, tone, pale, pattern, tile, court, motif, coats } = PACKS[look]!;
+  ctx.fillStyle = boxed ? tone : paper;
+  ctx.fillRect(0, 0, 200, 280);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(12, 12, 176, 256);
+  ctx.clip();
+  ctx.fillStyle = tone;
+  ctx.fill();
+  const pen = penFor(ctx);
+  for (let y = 0; y * tile < 280 + tile; y++) for (let x = 0; x * tile < 200 + tile; x++) {
+    ctx.save();
+    ctx.translate(100 + (x - Math.round(100 / tile)) * tile, 140 + (y - Math.round(140 / tile)) * tile);
+    ctx.scale(tile / 2, tile / 2);
+    pattern(pen, pale);
+    ctx.restore();
+  }
+  ctx.restore();
+  const disc = (size: number, fill: string) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(100, 140, size, 0, 7);
+    ctx.fill();
+  };
+  const size = boxed ? 78 : 62;
+  disc(size + 7, tone);
+  disc(size + 3, pale);
+  disc(size, paper);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(100, 140, size, 0, 7);
+  ctx.clip();
+  ctx.translate(100, 142);
+  ctx.scale(size * 0.84, size * 0.84);
+  court[boxed ? 2 : motif]!(pen, coats[1]);
+  ctx.restore();
+}
+
+/** The lid of the box it comes in. */
+export function lid(ctx: Ctx, look: string, wide: number, high: number): void {
+  if (!PACKS[look]) return back(ctx, look, wide, high);
+  ctx.save();
+  ctx.scale(wide / 200, high / 280);
+  printed(ctx, look, true);
+  ctx.restore();
+}
+
 /** And the side without. */
 export function back(ctx: Ctx, look: string, wide: number, high: number): void {
+  if (PACKS[look]) {
+    ctx.save();
+    ctx.scale(wide / 200, high / 280);
+    printed(ctx, look, false);
+    return ctx.restore();
+  }
   const tone = look === 'blue' ? '#2f4668' : '#7c2b28';
   const paper = '#d8d2c2';
   ctx.save();

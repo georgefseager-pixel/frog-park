@@ -31,7 +31,7 @@ export function oneLike(rng: Rng, type: TypeKey, fresh = 1): number {
   const any = variations.map((_, i) => i);
   const good = STILL_GOOD[type as keyof typeof STILL_GOOD] as number | undefined;
   const fine = good !== undefined && rng() < good * fresh;
-  const from = good === undefined ? any : any.filter((i) => !variations[i]!.off === fine);
+  const from = good === undefined ? any.flatMap((i) => new Array<number>(variations[i]!.often ?? 1).fill(i)) : any.filter((i) => !variations[i]!.off === fine);
   return from[Math.floor(rng() * from.length)]!;
 }
 

@@ -10,6 +10,7 @@ import { nowhere, Workings, type Near, type Stop } from './items/workings';
 import { Life } from './life/body';
 import { lessonIn } from './life/evening';
 import { Self } from './life/self';
+import { Unrest, type Mood } from './life/unrest';
 import { Weather } from './life/weather';
 import type { Heap, Home, Person } from './save';
 import { furnish, type Thing } from './street/furnish';
@@ -30,6 +31,9 @@ const clean = (litres: number) => (litres < 1e-3 ? 0 : litres);
 /** What a night's rain came to: what it got into, and which pots it watered. */
 export type Rained = { readonly caught: readonly { readonly id: string; readonly cups: number }[]; readonly watered: readonly string[] };
 
+/** Everywhere there is to go. */
+const EVERYWHERE = Object.keys(FUEL.drive) as readonly Region[];
+
 /** What you start out in. */
 const DRESSED = [['rucksack', 'olive'], ['jumper', 'green'], ['trousers', 'charcoal'], ['shoes', 'brown']] as const;
 
@@ -45,6 +49,7 @@ export class Journey {
   weather: Weather;
   /** The hour up to which the rain has been let into whatever was out in it. */
   #rained: number;
+  readonly #unrest: Unrest;
   /** What makes things work. Where things are depends on the place, so it's told that on arriving. */
   readonly works: Workings;
   /** Litres in the van. */
@@ -99,6 +104,7 @@ export class Journey {
     this.life.spirits = this.self.spirits;
     this.weather = new Weather(this.seed);
     this.#rained = home?.rained ?? this.life.hours;
+    this.#unrest = new Unrest(home?.unrest, this.life.day);
     this.works = new Workings(this.store, { cable: () => null, near: () => [] });
     this.#fuel = Math.min(Math.max(home ? (home.fuel ?? FUEL.before) : FUEL.start, 0), FUEL.tank);
     this.battered = Math.min(Math.max(home?.battered ?? 0, 0), 1);
@@ -159,6 +165,16 @@ export class Journey {
 
   get trips(): number {
     return this.#trips;
+  }
+
+  /** How stirred up it is where you are. */
+  get mood(): Mood {
+    return this.#site === 'street' ? this.#unrest.mood(this.#street?.region ?? 'suburbs', this.life.day) : 0;
+  }
+
+  /** And everywhere you could go. */
+  get moods(): Readonly<Record<Region, Mood>> {
+    return Object.fromEntries(EVERYWHERE.map((region) => [region, this.#unrest.mood(region, this.life.day)])) as Record<Region, Mood>;
   }
 
   /** Whether there's enough of the day left to go out. Once you've been, there isn't. */
@@ -403,6 +419,7 @@ export class Journey {
     for (const id of gone) this.shapes.delete(id);
     for (const container of [...this.heaps.keys()]) if (!this.store.has(container.split('/')[0]!)) this.heaps.delete(container);
     if (from === 'street') {
+      this.#unrest.visited(this.#street?.region ?? 'suburbs', this.life.day, EVERYWHERE);
       for (const each of [this.#doors, this.#locked, this.#hurt, this.#windows]) delete each.street;
       this.#street = null;
       this.#cars = {};
@@ -460,6 +477,7 @@ export class Journey {
       cars: this.#cars,
       ...(Object.keys(this.#basins).length && { basins: this.#basins }),
       rained: this.#rained,
+      unrest: this.#unrest.save(),
       self: this.self.save(),
       running: { since: this.#since, cold: Object.fromEntries(this.#cold), stops: this.#stops },
       doors: { ...this.#doors, [this.#site]: world.doors.angles },

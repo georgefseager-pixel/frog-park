@@ -36,7 +36,7 @@ function howFull({ type, level }: Pick<Item, 'type' | 'level'>): string | null {
   return meals ? `${meals} meal${meals > 1 ? 's' : ''}` : 'Empty';
 }
 
-export type Press = 'worn' | 'belt' | 'main' | 'door' | 'other' | 'tip' | 'bag' | 'close' | 'use' | 'first' | 'second';
+export type Press = 'worn' | 'belt' | 'main' | 'door' | 'other' | 'tip' | 'bag' | 'close' | 'use' | 'load' | 'fill' | 'first' | 'second';
 
 export type Shown = {
   /** Beside the buttons: what they would act on. */
@@ -57,6 +57,9 @@ export type Shown = {
   readonly close?: string | null;
   /** Eating or drinking something while you're searching. */
   readonly use?: string | null;
+  /** Moving everything into the van, and out of it into your bag. */
+  readonly load?: string | null;
+  readonly fill?: string | null;
   /** Along the top, while searching. */
   readonly words?: string | null;
 };
@@ -162,6 +165,8 @@ export class Buttons {
   readonly #belt = find('#belt');
   readonly #close = find('#close');
   readonly #use = find('#use');
+  readonly #load = find('#load');
+  readonly #fill = find('#fill');
   readonly #first = find('#first');
   readonly #second = find('#second');
   readonly #words = find('#words');
@@ -177,6 +182,8 @@ export class Buttons {
     wire(this.#bag, 'bag');
     wire(this.#close, 'close');
     wire(this.#use, 'use');
+    wire(this.#load, 'load');
+    wire(this.#fill, 'fill');
     wire(this.#worn, 'worn');
     // These go off as a thumb comes down, not as it leaves.
     for (const [button, press] of [[this.#first, 'first'], [this.#second, 'second'], [this.#belt, 'belt']] as const) {
@@ -225,6 +232,8 @@ export class Buttons {
     set(this.#bag, shown.bag);
     set(this.#close, shown.close);
     set(this.#use, shown.use);
+    set(this.#load, shown.load);
+    set(this.#fill, shown.fill);
     set(this.#words, shown.words);
     set(this.#second, shown.second);
     this.#first.hidden = !shown.first;

@@ -2,6 +2,7 @@ import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { linesOf, lowWalls, plotAt, type Region } from '../src/house/plan';
+import type { Mood as Crowding } from '../src/life/unrest';
 import { makeRng } from '../src/rng';
 import { BODY, SIEGE, VAULT } from '../src/tuning';
 import { besideVan } from '../src/van/driver';
@@ -14,13 +15,14 @@ beforeAll(async () => {
 });
 
 describe('getting there', () => {
-  it.each([[2, 31], [4, 32], [6, 33], [9, 34], [9, 35], [1, 41, 'highStreet'], [3, 42, 'highStreet'], [6, 43, 'highStreet'], [9, 44, 'highStreet'], [1, 51, 'estate'], [3, 52, 'estate'], [6, 53, 'estate'], [9, 54, 'estate']] as [number, number, Region?][])('there’s somewhere you can walk to without anyone after you, on trip %i', (trip, seed, bound) => {
+  it.each([[2, 31], [4, 32], [6, 33], [9, 34], [9, 35], [1, 41, 'highStreet'], [3, 42, 'highStreet'], [6, 43, 'highStreet'], [9, 44, 'highStreet'], [1, 51, 'estate'], [3, 52, 'estate'], [6, 53, 'estate'], [9, 54, 'estate'], [5, 36, 'suburbs', 2], [9, 37, 'suburbs', 2], [5, 45, 'highStreet', 2], [9, 55, 'estate', 2]] as [number, number, Region?, Crowding?][])('there’s somewhere you can walk to without anyone after you, on trip %i', (trip, seed, bound, crowding = 0) => {
     const { world, journey } = street(RAPIER, seed, trip, bound);
     const { plan } = world;
     const from = besideVan(world)!;
     const me = new Someone(world, journey, from, seed, {}, false);
+    if (crowding) Object.assign(me.horde, { mood: crowding }).zombies.length = 0;
     if (!me.horde.zombies.length) me.horde.settle(trip, from);
-    expect(me.horde.zombies.length).toBeGreaterThan(5);
+    expect(me.horde.zombies.length).toBeGreaterThan(crowding ? 12 : 5);
     const { plot } = plan.houses[plotAt(plan, from.x)]!;
     const door = plan.doors.find(({ kind, x }) => kind === 'front' && x > plot.x0 && x < plot.x1)!;
     let after = 0;

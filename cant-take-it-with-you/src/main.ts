@@ -206,7 +206,7 @@ async function start() {
         choose: (then) => {
           reading = true;
           game.interrupt();
-          void showAtlas(journey.fuel, journey.bound, journey.weather.ahead(journey.life.hours)).then((where) => {
+          void showAtlas(journey.fuel, journey.bound, journey.weather.ahead(journey.life.hours), journey.moods).then((where) => {
             reading = false;
             if (!where) return;
             journey.bound = where;
@@ -553,7 +553,7 @@ async function start() {
       // Writing everything down can cost a frame, so it waits until you've let go.
       if (!away && !game.rummage.busy) keeper?.step(dt);
     }
-    const { house, view } = game;
+    const { house } = game;
     const { sky, share } = game.light;
     house.update(now / 1000, sky.dust * share);
     painted(sky.tint);
@@ -584,14 +584,15 @@ async function start() {
       }
     }
     game.drawOnTop(() => {
-      // The room again without the room: just the drawer and the backpack, over everything.
+      // Just the drawer and the backpack, by the same light, over everything. Anything else would go over the room as well, fog in the sky included.
       scene.background = null;
-      house.root.visible = view.root.visible = false;
+      const rest = scene.children.filter((child) => child.visible && child !== front && child !== game.light.group);
+      for (const each of rest) each.visible = false;
       renderer.autoClear = false;
       renderer.clearDepth();
       renderer.render(scene, camera);
       renderer.autoClear = true;
-      house.root.visible = view.root.visible = true;
+      for (const each of rest) each.visible = true;
       scene.background = background;
     });
     if (!canvas.classList.contains('ready')) {

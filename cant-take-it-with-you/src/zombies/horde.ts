@@ -5,7 +5,8 @@ import type { Site } from '../items/store';
 import { floorAt, outOf, walkTo, type Block, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
 import { typeOf } from '../items/catalogue';
-import { DRIVING, NOISE_METRES, RAMMING, WAYS, WEATHER, ZOMBIES } from '../tuning';
+import type { Mood } from '../life/unrest';
+import { DRIVING, NOISE_METRES, RAMMING, UNREST, WAYS, WEATHER, ZOMBIES } from '../tuning';
 import { besideVan, seatIn } from '../van/driver';
 import type { World } from '../world/world';
 import { awayFrom, Zombie, type Around, type Beating, type Blow, type Cry, type Over, type SavedZombie } from './mind';
@@ -97,13 +98,21 @@ export class Horde {
     return zombie;
   }
 
+  /** How many there are next to the usual, for how often you've been here. */
+  mood: Mood = 0;
+
   /** The street as you find it: some in the houses, some round the back, some in the road, and none of them near you. */
   settle(trip: number, you: Spot): void {
     const { rng, plan } = this;
     this.#grace = ZOMBIES.grace[trip <= 1 ? 0 : 1]!;
     // The first trip has as few as there can be.
     const about = ZOMBIES.about[plan.region ?? 'suburbs'];
-    const count = ([least, most]: readonly [number, number]) => (trip <= 1 ? least : Math.min(least + Math.floor((trip - 1) / 3) + Math.floor(rng() * 1.8), most));
+    const times = UNREST.times[this.mood + 1]!;
+    const count = ([least, most]: readonly [number, number]) => {
+      if (trip <= 1) return least;
+      const usual = Math.min(least + Math.floor((trip - 1) / 3) + Math.floor(rng() * 1.8), most);
+      return times === 1 ? usual : Math.floor(usual * times + rng());
+    };
     const away = ZOMBIES.startsAway[trip <= 1 ? 0 : 1]!;
     const nav = this.#map();
     const first = plan.houses[plotAt(plan, you.x)]!;
@@ -167,7 +176,7 @@ export class Horde {
     const ends = [Math.min(left - 3, you.x - ZOMBIES.fog), Math.max(right + 3, you.x + ZOMBIES.fog)] as const;
     const end = ends[this.rng() < 0.5 ? 0 : 1];
     let came = 0;
-    for (; came < many && this.zombies.filter(({ alive }) => alive).length < ZOMBIES.most[you.dark ? 1 : 0]; came++) {
+    for (; came < many && this.zombies.filter(({ alive }) => alive).length < ZOMBIES.most[you.dark ? 1 : 0] + UNREST.room[this.mood + 1]!; came++) {
       const back = end < you.x ? -1 : 1;
       const at = { x: end + back * came * (0.9 + this.rng()), z: road - 1 + this.rng() * (pavement - road + 0.4) };
       const zombie = this.#add(at, back < 0 ? Math.PI / 2 : -Math.PI / 2);
@@ -678,7 +687,7 @@ export class Horde {
 
   /** Now and then a few more wander by. */
   #wait(dt: number, dark: boolean): void {
-    if (this.#grace > 0 || this.#wayIn || this.rng() >= dt / ZOMBIES.strayEvery[this.plan.region ?? 'suburbs'][dark ? 1 : 0]!) return;
+    if (this.#grace > 0 || this.#wayIn || this.rng() >= (dt * UNREST.times[this.mood + 1]!) / ZOMBIES.strayEvery[this.plan.region ?? 'suburbs'][dark ? 1 : 0]!) return;
     const [least, most] = ZOMBIES.together;
     this.stray(null, least + Math.floor(this.rng() * (most - least + 1)));
   }

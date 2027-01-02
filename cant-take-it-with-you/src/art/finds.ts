@@ -3,7 +3,8 @@ import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, type Group
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { between, makeRng } from '../rng';
 import { dull, Parts, pieces, plate, shiny, type State, tube, type XYZ } from './build';
-import { back } from './cards';
+import { lid } from './cards';
+import { PACKS } from './packs';
 import { lying, settled, picture } from './ornaments';
 import { speckle } from './paint';
 import { inMetres, plank, wood } from './surfaces';
@@ -510,9 +511,9 @@ function topHat(): Group {
 }
 
 function cards(look: string): Group {
-  const top = picture(`cards-${look}`, 200, 280, (ctx) => back(ctx, look, 200, 280));
+  const top = picture(`cards-${look}`, 200, 280, (ctx) => lid(ctx, look, 200, 280));
   const parts = new Parts();
-  parts.box([0.0635, 0.0165, 0.0885], dull('#cfc9b8', 0.8), [0, 0.00825, 0]);
+  parts.box([0.0635, 0.0165, 0.0885], dull(PACKS[look]?.tone ?? '#cfc9b8', 0.8), [0, 0.00825, 0]);
   parts.add(new PlaneGeometry(0.063, 0.088), new Standard({ map: top, roughness: 0.6 }), [0, 0.0167, 0], [-Math.PI / 2, 0, 0]);
   return parts.build();
 }

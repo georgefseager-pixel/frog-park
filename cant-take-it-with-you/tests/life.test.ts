@@ -61,23 +61,76 @@ describe('food, water and sleep', () => {
     const fine = new Life({ health: 0.4, hours: 21 });
     fine.sleep();
     expect(fine.health).toBeGreaterThan(0.7);
+    // Going to bed bleeding does you less good, but it's stopped by the morning.
     const hurt = new Life({ health: 0.4, wounds: 2, hours: 21 });
     hurt.sleep();
-    expect(hurt.health).toBeLessThan(0.4);
+    expect(hurt.wounds).toBe(0);
+    expect(hurt.health).toBeLessThan(fine.health - 0.2);
+    expect(hurt.health).toBeGreaterThan(0.4);
   });
 
-  it('wounds weaken you but never kill, and bandages close them one at a time', () => {
+  it('wounds weaken you, but stop by themselves and never leave you where the next bite could kill you', () => {
     const life = new Life({ wounds: 3, food: 1, water: 1 });
-    live(life, 20);
-    expect(life.dead).toBe(false);
+    live(life, LIFE.clots * 3 - 0.2);
+    expect(life.wounds).toBe(1);
+    expect(life.health).toBeGreaterThan(LIFE.lastLegs);
     expect(life.health).toBeCloseTo(LIFE.bleedsDownTo, 1);
+    live(life, 0.4);
+    expect(life.wounds).toBe(0);
+    // And from there you get better.
+    const was = life.health;
+    live(life, 2);
+    expect(life.health).toBeGreaterThan(was);
+    // One isn't much to worry about.
+    const once = new Life({ wounds: 1 });
+    live(once, LIFE.clots + 0.1);
+    expect(once.wounds).toBe(0);
+    expect(once.health).toBeGreaterThan(0.8);
+    // If you were already worse than that, it takes nothing more.
+    const bad = new Life({ wounds: 3, health: 0.12 });
+    live(bad, 3);
+    expect(bad.health).toBeGreaterThanOrEqual(0.12);
+    // All at once or a bit at a time, it comes to the same.
+    const [all, bits] = [new Life({ wounds: 2 }), new Life({ wounds: 2 })];
+    all.pass(4);
+    for (let i = 0; i < 40; i++) bits.pass(0.1);
+    expect(bits.wounds).toBe(all.wounds);
+    expect(bits.health).toBeCloseTo(all.health, 2);
+  });
+
+  it('bitten on the first day and never bandaged, you’re well again in a few days if you eat and drink', () => {
+    const life = new Life({ wounds: 3, health: 0.5, hours: 14 });
+    for (let day = 0; day < 3; day++) {
+      live(life, 21 - life.hour);
+      for (const verb of ['Eat', 'Drink'] as const) life.use({ verb, food: verb === 'Eat' ? 0.6 : 0, water: verb === 'Drink' ? 0.6 : 0 });
+      life.sleep();
+      expect(life.wounds).toBe(0);
+    }
+    expect(life.health).toBeGreaterThan(0.9);
+  });
+
+  it('gives you time for one more try, however bad the night was, and says what’s wrong', () => {
+    const life = new Life({ health: 0.1, food: 0, water: 0, hours: 21 });
+    life.sleep({ food: false, water: false });
+    expect(life.dead).toBe(false);
+    expect(life.failing).toEqual(['thirst', 'hunger']);
+    const dry = new Life({ health: LIFE.wakesWith, water: 0, hours: 31 });
+    expect(dry.failing).toEqual(['thirst']);
+    const from = dry.hours;
+    while (!dry.dead) dry.pass(0.05);
+    expect(dry.hours - from).toBeGreaterThan(6.5);
+    expect(new Life().failing).toEqual([]);
+  });
+
+  it('bandages close wounds one at a time, there and then', () => {
+    const life = new Life({ wounds: 3 });
     life.use({ verb: 'Bandage' });
     expect(life.wounds).toBe(2);
     expect(new Life().wants({ verb: 'Bandage' })).toBe(false);
   });
 
   it('saves and loads exactly, and a damaged save still opens alive', () => {
-    const life = new Life({ food: 0.41, water: 0.3, health: 0.2, wounds: 1, hours: 50.25 });
+    const life = new Life({ food: 0.41, water: 0.3, health: 0.2, wounds: 1, clots: 1.25, hours: 50.25 });
     expect(new Life(life.save()).save()).toEqual(life.save());
     expect(new Life({ health: 0 }).dead).toBe(false);
     expect(new Life({ food: NaN, hours: Infinity }).save()).toMatchObject({ food: 1, hours: LIFE.firstHour });

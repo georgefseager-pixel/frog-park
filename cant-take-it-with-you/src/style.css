@@ -182,11 +182,18 @@ body {
 /* A drop for each open wound, and what that means. */
 #wounds {
   display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  width: max-content;
+  max-width: 70vw;
+  margin: 6px 0 0;
+}
+
+#wounds b {
+  display: flex;
   align-items: center;
   gap: 1px;
-  width: max-content;
-  margin: 6px 0 0;
-  padding: 3px 10px 3px 7px;
+  padding: 3px 10px;
   border: 2px solid var(--ink);
   border-radius: 8px;
   background: var(--red);
@@ -198,6 +205,10 @@ body {
 
 #wounds[hidden] {
   display: none;
+}
+
+#wounds b:has(svg) {
+  padding-left: 7px;
 }
 
 #wounds svg {
@@ -327,12 +338,12 @@ body {
 }
 
 /* Until there's a game to play, and whenever you're between places or asleep, there's nothing to press and nothing to read. */
-.waiting :is(#you, #sense, #hurt, #visor, #stick, #zone, #words, #note, #update, #deck, #fight, #bag, #belt, #use, #close, #stop, #worn) {
+.waiting :is(#you, #sense, #hurt, #visor, #stick, #zone, #words, #note, #update, #deck, #fight, #bag, #belt, #use, #across, #close, #stop, #worn) {
   visibility: hidden !important;
 }
 
 /* The end. Only what's in front of you, and then the title. */
-.over :is(#you, #sense, #note, #update, #hurt, #visor, #deck, #fight, #bag, #belt, #use, #close, #stop, #worn) {
+.over :is(#you, #sense, #note, #update, #hurt, #visor, #deck, #fight, #bag, #belt, #use, #across, #close, #stop, #worn) {
   display: none;
 }
 
@@ -515,6 +526,22 @@ button:is(:active, .down) {
   position: fixed;
   left: calc(env(safe-area-inset-left) + 16px);
   bottom: calc(env(safe-area-inset-bottom) + 14px);
+}
+
+/* Everything into the van, or into your bag. */
+#across {
+  position: fixed;
+  left: calc(env(safe-area-inset-left) + 16px);
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#across button {
+  min-width: 0;
+  padding: 0 15px;
+  pointer-events: auto;
 }
 
 /* Dragged sideways to turn things, so the page mustn't take the touch. */
@@ -1077,6 +1104,16 @@ button:is(:active, .down) {
     width: 84px;
     height: 84px;
     font-size: 17px;
+  }
+
+  #across {
+    flex-direction: column;
+    left: calc(env(safe-area-inset-left) + 14px);
+  }
+
+  #across button {
+    height: 46px;
+    padding: 0 13px;
   }
 
   #close {

@@ -132,6 +132,7 @@ export class Danger {
       },
       calm ? [] : (journey.zombies ?? []),
     );
+    this.horde.mood = journey.mood;
     if (!calm) this.horde.warm();
     if (calm || journey.zombies) return;
     if (journey.site === 'street') this.horde.settle(journey.trips, you);

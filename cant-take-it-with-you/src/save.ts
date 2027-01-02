@@ -9,6 +9,7 @@ import { drawerOf, gridFor, type Item, ItemStore, type Location, type SavedStore
 import type { Stop } from './items/workings';
 import type { Body } from './life/body';
 import type { SavedSelf } from './life/self';
+import type { SavedUnrest } from './life/unrest';
 import { GRIDS } from './tuning';
 import { SAVE_VERSION } from './version';
 import type { SavedZombie } from './zombies/mind';
@@ -62,6 +63,8 @@ export type Home = {
   readonly cars?: Readonly<Record<number, number>>;
   /** The hour up to which it's rained into whatever's outside. */
   readonly rained?: number;
+  /** Which places you've been to a lot lately. */
+  readonly unrest?: SavedUnrest;
   /** Cups of water in each sink, bath and lavatory there that has any. */
   readonly basins?: Readonly<Record<number, number>>;
   /** How battered the van is, from 0 to 1. Left out while it isn't. */

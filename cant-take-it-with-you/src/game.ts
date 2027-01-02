@@ -228,7 +228,7 @@ export class Game {
   /** Seconds since you died, or null. */
   #dying: number | null = null;
   /** How hungry and thirsty you've been told you are. */
-  #told = { food: 0, water: 0, dark: false };
+  #told = { food: 0, water: 0, dark: false, going: false };
   #dt = 0;
   /** The rooms you can see into from here, with -1 for outside. */
   #seen: Seen = new Map();
@@ -361,7 +361,7 @@ export class Game {
     this.#pads = new PlayPads(this.#gone.signal);
     scene.add(this.powered.live.root, house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root, this.danger.leg.root, this.#chips.root, this.#steam.root);
     const { food, water, dark } = this.life;
-    this.#told = { food: this.#lack(food), water: this.#lack(water), dark };
+    this.#told = { food: this.#lack(food), water: this.#lack(water), dark, going: false };
     this.#buttons = new Buttons(
       (press) => this.press(press),
       (radians) => this.hands.turnBy(radians),
@@ -383,6 +383,18 @@ export class Game {
       inZone: (px, py) => this.#buttons.inZone(px, py),
       takenOut: () => this.#go('walk'),
       moved: () => (this.view.shadowsStale = true),
+      across: () => {
+        // At home they go too quickly for each to be heard.
+        const now = performance.now();
+        if (now - this.#rustled < 220) return;
+        this.#rustled = now;
+        this.sound.cloth();
+      },
+      acrossed: (to, moved, noRoom, spills) => {
+        const where = to === 'van' ? 'van' : 'bag';
+        if (noRoom) this.#buttons.tell(moved ? `No room in the ${where} for the rest` : `No room in the ${where}`);
+        else if (spills) this.#buttons.tell('Left what would spill');
+      },
       refused: (why) => this.#buttons.tell(REFUSED[why]),
     });
     world.store.onChange = () => outside.changed();
@@ -1039,6 +1051,7 @@ export class Game {
       return;
     }
     if (this.ride.off) return;
+    const { wounds } = life;
     life.step(dt);
     this.#weather(dt);
     this.outside.walked();
@@ -1048,9 +1061,16 @@ export class Game {
     const [food, water] = [this.#lack(life.food), this.#lack(life.water)];
     if (water > this.#told.water) this.#buttons.tell(water === 2 ? 'You need something to drink now' : 'You’re thirsty');
     else if (food > this.#told.food) this.#buttons.tell(food === 2 ? 'You’re starving' : 'You’re hungry');
+    else if (life.wounds < wounds) this.#buttons.tell(life.wounds ? 'One of them’s stopped bleeding' : 'It’s stopped bleeding');
     else if (life.dark && !this.#told.dark) this.#buttons.tell('It’s getting dark');
-    this.#told = { food, water, dark: life.dark };
-    if (life.dead) this.#die();
+    // You can always see it coming, and what it was.
+    const { failing } = life;
+    const going = failing.length > 0 && life.health < LIFE.lastLegs;
+    if (going && !this.#told.going) this.#buttons.tell(failing.length > 1 ? 'You won’t last long without food and water' : failing[0] === 'thirst' ? 'You won’t last long without water' : 'You won’t last long without food', 6);
+    this.#told = { food, water, dark: life.dark, going };
+    if (!life.dead) return;
+    this.#die();
+    if (failing.length) this.#buttons.tell(failing[0] === 'thirst' ? 'You’ve died of thirst' : 'You’ve starved to death', LAST.fall);
   }
 
   #bolt: { since: number; readonly after: number; clapped: boolean } | null = null;
@@ -1059,6 +1079,7 @@ export class Game {
   #over = 0;
   #toldThunder = false;
   #toldFog = false;
+  #rustled = 0;
   #indoors = 0;
   /** How far you can see, and how thick the fog is. */
   murk: { readonly near: number; readonly far: number; readonly thick: number } = { ...HAZE, thick: 0 };
@@ -1173,7 +1194,7 @@ export class Game {
       const bleeding = life.wounds > wounds;
       if (how === 'fall') this.#buttons.tell('You landed badly');
       else if (rips) this.#buttons.tell(`It’s ripped your ${called(rips)}${bleeding ? ', and you’re bleeding' : ''}`, 5);
-      else if (bleeding) this.#buttons.tell(how === 'glass' ? 'You’ve cut yourself. You need a bandage' : 'You’re bleeding. You need a bandage');
+      else if (bleeding) this.#buttons.tell(how === 'glass' ? 'You’ve cut yourself. A bandage would stop the bleeding' : 'You’re bleeding. A bandage would stop it');
       this.outside.saveNow();
     }
   }
@@ -1493,6 +1514,12 @@ export class Game {
       if (!this.#searching || !id) return;
       if (this.#wearable(this.store.get(id))) this.#putOn(id);
       else this.#use(id);
+      return;
+    }
+    if (press === 'load' || press === 'fill') {
+      if (this.#mode !== 'van') return;
+      if (this.stow.going) this.stow.letGo();
+      else this.stow.send(press === 'load' ? 'van' : 'backpack', this.world.site === 'street');
       return;
     }
     if (this.#mode !== 'walk' || this.#climb) return;
@@ -2982,7 +3009,9 @@ export class Game {
     }
     if (this.#mode === 'van') {
       const named = this.#touched && this.store.has(this.#touched) ? this.store.get(this.#touched) : this.store.inHands();
-      this.#buttons.show({ close: zone ? null : 'Close', words: named ? wordsFor(named) : 'Van' });
+      const { going, offers } = this.stow;
+      const [load, fill] = zone ? [] : going ? [going === 'van' && 'Stop', going === 'backpack' && 'Stop'] : [offers.van && 'Load van', offers.backpack && 'Fill bag'];
+      this.#buttons.show({ close: zone ? null : 'Close', words: named ? wordsFor(named) : 'Van', load: load || null, fill: fill || null });
       return;
     }
     this.#pads.show(this.#mode === 'play' && this.ready);

@@ -200,6 +200,7 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
   const home = new Household(store, works, (heated.length && stove?.light) || null);
   const hot = heated.length > 0;
   const evening = self ? spendEvening(home, self, { day, cloudy, wet, bed: bed === 'floor' ? null : (bed as TypeKey), hot }) : null;
+  const hurt = life.wounds > 0;
   life.sleep(full, self?.rest);
   if (self) life.spirits = self.spirits;
   // Worth a mention now and then, and not every night.
@@ -260,8 +261,8 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
   const grown = grow(store, rain?.watered ?? []);
   lines.push(...grown.lines);
 
-  if (life.wounds) lines.push({ text: 'Still bleeding.', bad: true });
-  const well = full.food && full.water && !life.wounds;
+  if (hurt) lines.push(life.wounds ? { text: 'Still bleeding.', bad: true } : { text: 'Stopped bleeding in the night.' });
+  const well = full.food && full.water && !hurt;
   if (!full.food && !full.water) lines.push({ text: 'Too hungry and thirsty to sleep.', bad: true });
   else if (self && well) lines.push(slept(home, bed));
   else if (!well) lines.push({ text: `Slept badly on the ${bed}.`, bad: true });
