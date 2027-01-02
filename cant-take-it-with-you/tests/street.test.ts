@@ -155,6 +155,13 @@ describe('a thousand streets', () => {
     const inFridges = food.filter(({ type }) => type === 'meat' || type === 'bread' || type === 'milk');
     expect(inFridges.length).toBeGreaterThan(owners.length);
   });
+
+  it('has flat batteries only where they were left in something', () => {
+    const packs = streets.flatMap(({ left }) => left.things.filter(({ type }) => type === 'batteries'));
+    const flat = packs.filter(({ level }) => level?.charge === 0);
+    expect(packs.length).toBeGreaterThan(200);
+    expect(flat.filter(({ at }) => at.how !== 'in' || !typeOf(at.unit.type).slots)).toEqual([]);
+  });
 });
 
 describe('a street that has really been built', () => {

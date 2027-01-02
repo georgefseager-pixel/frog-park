@@ -58,6 +58,13 @@ export function contentsOf(item: Pick<Item, 'type' | 'level' | 'growing'>): read
   return state ? [state] : [];
 }
 
+/** How batteries are doing, once they've had some use. You'd want to know before you carried them home. */
+export function charged({ type, level }: Having): string | null {
+  const { most, new: made } = typeOf(type).holds!.charge!;
+  const share = (level?.charge ?? made ?? 0) / most;
+  return share <= 1e-6 ? 'Flat' : share < 0.2 ? 'Nearly flat' : share < 0.7 ? 'Half used' : null;
+}
+
 /** What something's called for what's in it, where that isn't just its name. */
 export function namedFor(item: Pick<Item, 'type' | 'variation' | 'level' | 'growing'>): { readonly name: string; readonly detail: string } | null {
   const { type, variation, growing } = item;
@@ -67,8 +74,9 @@ export function namedFor(item: Pick<Item, 'type' | 'variation' | 'level' | 'grow
     const how = growing.dry >= 2 ? 'Dying. Needs water' : growing.dry && !growing.watered ? 'Needs water' : stage === 1 ? 'Just planted' : stage === 2 ? 'Coming up' : stage === 3 ? 'Half grown' : isReady(item) ? 'Ready to pick' : '';
     return { name, detail: how };
   }
-  if (!isVessel(type)) return null;
   const { name, detail } = nameOf(type, variation);
+  if (typeOf(type).holds?.charge) return { name, detail: charged(item) ?? detail };
+  if (!isVessel(type)) return null;
   const { dry, open } = typeOf(type);
   const full = fullness(item);
   // A bottle of water's called water, until there's none left.

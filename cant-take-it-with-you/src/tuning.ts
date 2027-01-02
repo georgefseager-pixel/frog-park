@@ -967,8 +967,10 @@ export const FINDS = {
   },
   /** Parts and supplies at the bottom of drawers, in each house. */
   bits: [0, 2],
-  /** Batteries that are flat already, cars with nothing in them, and another can. */
+  /** Batteries that had been left in something until they went flat, cars with nothing in them, and another can. */
   flat: 0.3,
+  /** And what's in a loose pack instead, out of 12. */
+  loose: 5,
   dryCar: 0.35,
   secondCan: 0.25,
 } as const;

@@ -121,7 +121,7 @@ class Hiding {
   /** A part is fitted, or near by, or nowhere. `has` and `near` are the chances of the first two. */
   part(into: Thing, type: PartKey, has: number, near: number): void {
     const roll = this.rng();
-    if (roll < has) this.wear(this.fit(into, type));
+    if (roll < has) this.wear(this.fit(into, type), true);
     else if (roll < has + near) {
       const house = this.homeOf(into);
       const found = house.about(into.room, type) ?? (FLOOR.includes(type) ? house.loose(type, into.room) : null) ?? this.tuck(house, type);
@@ -129,9 +129,9 @@ class Hiding {
     }
   }
 
-  /** Somebody's had some use out of it. */
-  wear(thing: Thing): void {
-    if (thing.type === 'batteries') thing.level = { charge: this.chance(FINDS.flat) ? 0 : Math.round(this.between([2, 12])) };
+  /** Somebody's had some use out of it. Batteries are only ever flat where they were left in something: nobody puts those back in a drawer. */
+  wear(thing: Thing, left = false): void {
+    if (thing.type === 'batteries') thing.level = { charge: this.chance(FINDS.flat) ? (left ? 0 : FINDS.loose) : Math.round(this.between([4, 12])) };
     if (thing.type === 'canister') thing.level = { gas: Math.ceil(this.between([1, 8])) };
   }
 }

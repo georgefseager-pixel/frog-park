@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { typeOf, type TypeKey } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
+import { namedFor } from '../src/items/vessels';
 import { nowhere, Workings, type Where } from '../src/items/workings';
 import { FUEL, POWER } from '../src/tuning';
 
@@ -235,6 +236,17 @@ describe('running out', () => {
     expect(works.pass(100).stops).toEqual([{ id: lantern, stuff: 'charge' }]);
     expect(store.levelOf(cells, 'charge')).toBe(0);
     expect(works.working(lantern)).toBe(false);
+  });
+
+  it('says how batteries are before you carry them home', () => {
+    const { store, add } = kit();
+    const cells = add('batteries');
+    const called = (charge: number | null) => {
+      if (charge !== null) store.mark(cells, { level: { charge } });
+      return namedFor(store.get(cells))!.detail;
+    };
+    expect(called(null)).toBe('Four AA');
+    expect([11, 6, 1.5, 0].map(called)).toEqual(['Four AA', 'Half used', 'Nearly flat', 'Flat']);
   });
 
   it('a clock runs for eight days on one winding, and never without its key', () => {

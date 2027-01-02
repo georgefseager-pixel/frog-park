@@ -5,7 +5,7 @@
 import { basinsOf } from './house/plan';
 import { typeOf, useOf } from './items/catalogue';
 import type { Item } from './items/store';
-import { hasSoil, hasWater, isReady, isVessel, sownIn } from './items/vessels';
+import { charged, hasSoil, hasWater, isReady, isVessel, sownIn } from './items/vessels';
 import type { Journey } from './journey';
 import { STANDING_WATER } from './tuning';
 
@@ -172,6 +172,8 @@ export class Handling {
       return [fuel > 0 ? litres(fuel) : 'No fuel', used > 0 && `${used} of ${works.gives.power} used`].filter(Boolean).join(', ');
     }
     if (type === 'planter' && !growing) return hasSoil(this.#store.get(id)) ? 'Nothing planted' : 'Needs compost';
+    // So that nobody has to get it home and press the button to find out.
+    if (this.#store.partsOf(id).some((part) => part && typeOf(part.type).holds?.charge && charged(part) === 'Flat')) return 'Flat batteries';
     if (works?.does !== 'cook') return null;
     const gas = this.#works.holder(id, 'gas');
     const meals = gas ? Math.ceil(this.#store.levelOf(gas, 'gas')) : 0;

@@ -267,6 +267,7 @@ The project owner would be disappointed not to see these. There should be lots m
 | Comics | With covers worth looking at, and titles and genres like books |
 | Books | Lots of interesting titles and covers |
 | Video games | Home consoles, handhelds, and games in their cases |
+| Packs of cards | Themed ones, each with its own backs and its own jack, queen and king. They’re what you play solitaire with. See Packs of cards |
 | DVDs | Films and box sets |
 | Pictures | Posters, paintings and photos, to hang |
 | Taxidermy | Stuffed animals, skulls and the like |
@@ -396,6 +397,14 @@ Another example of the same kind: a guitar, or any other instrument.
 ### Official sets
 
 A fictional toy line, called Fathom Patrol for now, has 12 deep-sea explorer figures. You don’t know how many exist until you find a battered catalogue, which then becomes your checklist. Figures turn up in odd containers on any street and are more common in toy shops and collectors’ homes. More sets can follow the same pattern.
+
+### Packs of cards
+
+An ordinary pack is easy to come by. Now and then you find a themed one: deep-sea creatures, a seaside town’s souvenir pack, a brewery’s, one that came free with a comic.
+
+- **Each has its own look,** on the box, on the backs, and on the jack, queen and king.
+- **You play with the one you picked up,** so a new pack makes solitaire look different that evening.
+- **They’re for collecting,** like gnomes or bears. Nothing says how many there are.
 
 ### Your own collections
 

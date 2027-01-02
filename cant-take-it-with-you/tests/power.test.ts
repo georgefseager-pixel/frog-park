@@ -118,6 +118,9 @@ describe('what the buttons offer', () => {
     expect(store.inHands()).toBeFalsy();
     press(use(game, 'play'));
     expect(played).toEqual([game]);
+    expect(handling.about(game)).toBeNull();
+    store.mark(cells, { level: { charge: 0 } });
+    expect(handling.about(game)).toBe('Flat batteries');
     press(use(game, 'out'));
     expect(store.inHands()!.id).toBe(cells);
   });
