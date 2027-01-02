@@ -45,6 +45,9 @@ function standsOn(type: TypeKey): number {
   return cloth || size[1] < DRAWER.height / 2 ? 0 : (size[0] * size[2]) / (DRAWER.width * DRAWER.depth);
 }
 
+/** So many things out of a list, from the bottom of the heap up, leaving out whatever there's no room for. */
+export const heap = (rng: Rng, count: number, of: Readonly<Partial<Record<TypeKey, number>>>, fresh = 1): Content[] => settled(rng, Array.from({ length: count }, () => oneOf(rng, of)), fresh);
+
 /** What's in one drawer, shelf or box, from the bottom of the heap up. */
 export function fillContainer(rng: Rng, kind: ContentKind, fresh = 1): Content[] {
   const { count, of } = CONTENTS[kind];
@@ -55,6 +58,10 @@ export function fillContainer(rng: Rng, kind: ContentKind, fresh = 1): Content[]
     const odd = others.filter((type) => !(type in of));
     types.splice(Math.floor(rng() * (types.length + 1)), 0, odd[Math.floor(rng() * odd.length)]!);
   }
+  return settled(rng, types, fresh);
+}
+
+function settled(rng: Rng, types: readonly TypeKey[], fresh: number): Content[] {
   let floor = DRAWER.sideBySide;
   const fits = types.filter((type) => {
     const takes = standsOn(type);

@@ -1,14 +1,19 @@
 /** What's in each place when you first see it. */
 import { Quaternion, Vector3 } from 'three';
-import { houseOf, offWall } from '../house/plan';
+import { solidOf } from '../art/shapes';
+import { BOOT, carOf, footOf, houseOf, offWall } from '../house/plan';
 import { typeOf, type TypeKey } from '../items/catalogue';
 import { drawerOf, type Item } from '../items/store';
 import type { Rng } from '../rng';
+import { bootFor } from '../street/boots';
 import type { Thing } from '../street/furnish';
 import { isSpread, type World } from './world';
 
 const UP = new Vector3(0, 1, 0);
 const DOWN = new Vector3(0, -1, 0);
+
+/** Nobody needs to know where it is to the nearest atom. */
+const tidy = (v: number) => Math.round(v * 1e5) / 1e5 + 0;
 
 /** Something new, on its way to a place of its own. Not in the hands: you might be carrying something already. */
 function fresh(world: World, type: TypeKey, variation: number, rest: number): Item {
@@ -45,11 +50,32 @@ export function fit(world: World): Item[] {
     const at = new Vector3(0, 0, -low.z).applyQuaternion(turn).add(new Vector3(x, y + 0.0004, z));
     const there = world.items().find((item) => item.type === key && Math.hypot(item.location.at[0] - at.x, item.location.at[1] - at.y, item.location.at[2] - at.z) < 0.05);
     if (there) return there;
-    const round = (v: number) => Math.round(v * 1e5) / 1e5;
-    const unit = world.store.add(key, variation, { place: 'world', at: [round(at.x), round(at.y), round(at.z)], turn: [turn.x, turn.y, turn.z, turn.w], rest: 0, wall: false, ...site });
+    const unit = world.store.add(key, variation, { place: 'world', at: [tidy(at.x), tidy(at.y), tidy(at.z)], turn: [turn.x, turn.y, turn.z, turn.w], rest: 0, wall: false, ...site });
     world.appear(unit);
     return unit;
   });
+}
+
+/** The boot of each car that hasn't got one yet, by the car's place in the plan. They're locked, and there's nothing in them. */
+export function fitBoots(world: World): Map<number, Item> {
+  const { lumps, name } = world.plan;
+  const site = name === 'home' ? {} : { site: name };
+  const there = world.items().filter(({ type }) => type === 'carBoot');
+  return new Map(lumps.flatMap((lump, index): [number, Item][] => {
+    if (lump.kind !== 'car') return [];
+    const variation = bootFor(lump);
+    const { x, z, yaw } = carOf(lump);
+    const turn = new Quaternion().setFromAxisAngle(UP, yaw);
+    // So that what's drawn lines up with the car exactly, wherever the middle of it turns out to be.
+    const moved = new Vector3().setFromMatrixPosition(solidOf('carBoot', variation).fit).add(world.posedFor({ id: '', type: 'carBoot', variation }, 0).offset);
+    const at = new Vector3(0, 0, -BOOT.deep).sub(moved).applyQuaternion(turn).add(new Vector3(x, footOf(lump), z));
+    const own = there.find(({ location }) => Math.hypot(location.at[0] - at.x, location.at[2] - at.z) < 0.05);
+    if (own) return [[index, own]];
+    const item = world.store.add('carBoot', variation, { place: 'world', at: [tidy(at.x), tidy(at.y), tidy(at.z)], turn: [0, tidy(turn.y), 0, tidy(turn.w)], rest: 0, wall: false, ...site });
+    world.store.mark(item.id, { locked: true });
+    world.appear(item);
+    return [[index, item]];
+  }));
 }
 
 /** Home on the first day: an empty house, with a mattress on the floor. */
@@ -70,6 +96,7 @@ const SQUEEZE = 0.008;
 export function furnishStreet(world: World, things: readonly Thing[]): void {
   const { store } = world;
   const units = fit(world);
+  const backs = fitBoots(world);
   const made = new Map<Thing, Item>();
   /** How far along each shelf has been filled. */
   const along = new Map<string, number>();
@@ -105,6 +132,10 @@ export function furnishStreet(world: World, things: readonly Thing[]): void {
     const floor = world.plan.rooms[thing.room]?.y ?? 0;
     let item: Item | null = null;
     if (spot.how === 'fitted') item = units[spot.index] ?? null;
+    else if (spot.how === 'boot') {
+      item = backs.get(spot.index) ?? null;
+      if (item && !thing.locked) store.mark(item.id, { locked: null }, true);
+    }
     else if (spot.how === 'stand') {
       const cloth = !!typeOf(type).cloth;
       item = set(thing, spot.x, spot.z, spot.face, floor + (cloth ? 0.12 : 0.05), spot.rest ?? 0);

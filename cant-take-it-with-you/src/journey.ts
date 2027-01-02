@@ -13,7 +13,7 @@ import { furnish, type Thing } from './street/furnish';
 import { opened, streetFrom } from './street/street';
 import { FUEL, GRIDS, LIFE, POWER } from './tuning';
 import { Cables } from './world/cables';
-import { fit, furnishHome, furnishStreet } from './world/furnish';
+import { fit, fitBoots, furnishHome, furnishStreet } from './world/furnish';
 import type { Rapier } from './world/solids';
 import { World } from './world/world';
 import type { SavedZombie } from './zombies/mind';
@@ -158,6 +158,7 @@ export class Journey {
     } else {
       const items = store.all().length;
       fit(world);
+      fitBoots(world);
       // The kitchen has been moved about since this home was saved, so some things might be standing on nothing.
       if (store.all().length !== items) world.unsettle();
       world.squareUp();

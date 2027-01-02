@@ -141,7 +141,7 @@ describe('a street', () => {
     }
     expect(plan.doors.every((_, i) => world.doors.isOpen(i))).toBe(true);
     const step = 0.1;
-    const { left, right, road } = linesOf(plan);
+    const { left, right, far } = linesOf(plan);
     const back = Math.max(...plan.houses.map(({ plot }) => plot.z1));
     const { x, z } = arriveAt(plan);
     const walks = (x: number, z: number, storey: 0 | 1) => {
@@ -154,7 +154,7 @@ describe('a street', () => {
         for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
           const name = `${i + di},${k + dk}`;
           const [bx, bz] = [ax + di * step, az + dk * step];
-          if (been.has(name) || bx < left || bx > right || bz < road || bz > back) continue;
+          if (been.has(name) || bx < left || bx > right || bz < far || bz > back) continue;
           // A little wider than you are, so that nowhere's a squeeze.
           const to = walkTo(world.grounds[storey], ax, az, bx, bz, BODY.radius + 0.03);
           if (Math.hypot(to.x - bx, to.z - bz) > 0.02) continue;

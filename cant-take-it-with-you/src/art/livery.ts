@@ -10,7 +10,7 @@ const MUD = '104,86,60';
 const RUST = ['#6e3a1e', '#8a4b24', '#54301d', '#9a6234'] as const;
 
 /** Across and up, in metres, for drawing on one part of it. */
-function within(ctx: Ctx, [x, y, wide, tall]: readonly number[], scale: readonly [number, number, number, number], draw: () => void): void {
+export function within(ctx: Ctx, [x, y, wide, tall]: readonly number[], scale: readonly [number, number, number, number], draw: () => void): void {
   ctx.save();
   ctx.beginPath();
   ctx.rect(x!, y!, wide!, tall!);
@@ -20,14 +20,14 @@ function within(ctx: Ctx, [x, y, wide, tall]: readonly number[], scale: readonly
   ctx.restore();
 }
 
-const trace = (ctx: Ctx, outline: readonly Flat[]) => {
+export const trace = (ctx: Ctx, outline: readonly Flat[]) => {
   ctx.beginPath();
   for (const [x, y] of outline) ctx.lineTo(x, y);
   ctx.closePath();
 };
 
 /** A soft patch of something. */
-function blot(ctx: Ctx, x: number, y: number, wide: number, tall: number, colour: string, strength: number): void {
+export function blot(ctx: Ctx, x: number, y: number, wide: number, tall: number, colour: string, strength: number): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(wide, tall);
@@ -41,7 +41,7 @@ function blot(ctx: Ctx, x: number, y: number, wide: number, tall: number, colour
 }
 
 /** Paint that has lifted, with bare rust in the middle and a stain round it. */
-function rust(ctx: Ctx, rng: Rng, x: number, y: number, size: number): void {
+export function rust(ctx: Ctx, rng: Rng, x: number, y: number, size: number): void {
   blot(ctx, x, y, size * 2.4, size * 2, '134,82,42', 0.34);
   for (let i = 0; i < 16; i++) {
     const [way, far] = [rng() * Math.PI * 2, size * Math.sqrt(rng())];
@@ -55,7 +55,7 @@ function rust(ctx: Ctx, rng: Rng, x: number, y: number, size: number): void {
 }
 
 /** A dribble down from somewhere that water sits. `up` is which way up is. */
-function dribble(ctx: Ctx, x: number, y: number, long: number, wide: number, up: number, colour: string, strength: number): void {
+export function dribble(ctx: Ctx, x: number, y: number, long: number, wide: number, up: number, colour: string, strength: number): void {
   const fade = ctx.createLinearGradient(0, y, 0, y - long * up);
   fade.addColorStop(0, `rgba(${colour},${strength})`);
   fade.addColorStop(0.25, `rgba(${colour},${strength * 0.6})`);
@@ -65,7 +65,7 @@ function dribble(ctx: Ctx, x: number, y: number, long: number, wide: number, up:
 }
 
 /** Road muck, thrown up from below: thick at the bottom, and ragged at the top. */
-function muck(ctx: Ctx, rng: Rng, from: number, to: number, low: number, high: number, strength: number): void {
+export function muck(ctx: Ctx, rng: Rng, from: number, to: number, low: number, high: number, strength: number): void {
   const fade = ctx.createLinearGradient(0, low, 0, high);
   fade.addColorStop(0, `rgba(${MUD},${strength})`);
   fade.addColorStop(0.4, `rgba(${MUD},${strength * 0.42})`);
@@ -425,20 +425,9 @@ export function plates(): Texture {
       paint(512, 256, (ctx) => {
         const rng = makeRng(3);
         for (const [y, ground] of [[0, '#d9d5c6'], [128, '#cfa53a']] as const) {
-          ctx.fillStyle = ground;
-          ctx.fillRect(0, y, 512, 128);
-          ctx.strokeStyle = 'rgba(30,26,20,0.75)';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(7, y + 7, 498, 114);
-          ctx.fillStyle = '#1f1c18';
-          ctx.font = '700 96px "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
           ctx.save();
-          ctx.translate(256, y + 69);
-          const wide = ctx.measureText('K183 HWP').width;
-          ctx.scale(438 / (wide || 1), 1);
-          ctx.fillText('K183 HWP', 0, 0);
+          ctx.translate(0, y);
+          numberPlate(ctx, 'K183 HWP', ground, 512, 128);
           ctx.restore();
           for (let i = 0; i < 26; i++) blot(ctx, rng() * 512, y + 128 - rng() ** 2 * 90, between(rng, 10, 60), between(rng, 6, 22), MUD, between(rng, 0.1, 0.34));
         }
@@ -447,35 +436,48 @@ export function plates(): Texture {
   );
 }
 
-/** A lamp with a bulb somewhere behind ribbed glass. */
-export function lampGlass(kind: 'head' | 'amber' | 'red' | 'white'): Texture {
-  return once(`van-lamp-${kind}`, () =>
-    single(
-      paint(128, 128, (ctx) => {
-        const [dark, mid, bright] = { head: ['#6f736e', '#aeb2a9', '#eceadb'], amber: ['#7a3c10', '#b8641c', '#e29a45'], red: ['#4a100c', '#8c231a', '#c2493a'], white: ['#7d7f78', '#b9bbb2', '#e8e6da'] }[kind];
-        const glow = ctx.createRadialGradient(64, 60, 4, 64, 64, 88);
-        glow.addColorStop(0, bright!);
-        glow.addColorStop(0.28, mid!);
-        glow.addColorStop(1, dark!);
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, 128, 128);
-        for (let i = 0; i < 16; i++) {
-          ctx.fillStyle = 'rgba(255,255,255,0.16)';
-          ctx.fillRect(i * 8, 0, 2, 128);
-          ctx.fillStyle = 'rgba(0,0,0,0.2)';
-          ctx.fillRect(i * 8 + 5, 0, 2.5, 128);
-        }
-        if (kind !== 'head') return;
-        ctx.strokeStyle = 'rgba(40,42,38,0.35)';
-        ctx.lineWidth = 3;
-        for (const y of [34, 96]) {
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(128, y);
-          ctx.stroke();
-        }
-      }),
-    ),
-  );
+/** A lamp with a bulb somewhere behind ribbed glass, 128 pixels each way. */
+export type LampKind = 'head' | 'amber' | 'red' | 'white';
+export function lamp(ctx: Ctx, kind: LampKind): void {
+  const [dark, mid, bright] = { head: ['#6f736e', '#aeb2a9', '#eceadb'], amber: ['#7a3c10', '#b8641c', '#e29a45'], red: ['#4a100c', '#8c231a', '#c2493a'], white: ['#7d7f78', '#b9bbb2', '#e8e6da'] }[kind];
+  const glow = ctx.createRadialGradient(64, 60, 4, 64, 64, 88);
+  glow.addColorStop(0, bright!);
+  glow.addColorStop(0.28, mid!);
+  glow.addColorStop(1, dark!);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillRect(i * 8, 0, 2, 128);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(i * 8 + 5, 0, 2.5, 128);
+  }
+  if (kind !== 'head') return;
+  ctx.strokeStyle = 'rgba(40,42,38,0.35)';
+  ctx.lineWidth = 3;
+  for (const y of [34, 96]) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(128, y);
+    ctx.stroke();
+  }
 }
+export const lampGlass = (kind: LampKind): Texture => once(`van-lamp-${kind}`, () => single(paint(128, 128, (ctx) => lamp(ctx, kind))));
 
+/** A number plate, `wide` by `tall`, and the number on it. */
+export function numberPlate(ctx: Ctx, number: string, ground: string, wide: number, tall: number): void {
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 0, wide, tall);
+  ctx.strokeStyle = 'rgba(30,26,20,0.75)';
+  ctx.lineWidth = tall * 0.023;
+  ctx.strokeRect(tall * 0.055, tall * 0.055, wide - tall * 0.11, tall * 0.89);
+  ctx.fillStyle = '#1f1c18';
+  ctx.font = `700 ${tall * 0.75}px "Arial Narrow", "Helvetica Neue", Arial, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.save();
+  ctx.translate(wide / 2, tall * 0.54);
+  ctx.scale((wide * 0.855) / (ctx.measureText(number).width || 1), 1);
+  ctx.fillText(number, 0, 0);
+  ctx.restore();
+}

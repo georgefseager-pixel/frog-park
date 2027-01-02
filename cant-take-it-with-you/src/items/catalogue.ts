@@ -3,6 +3,7 @@
  * in src/art; no game code should need to know about it.
  */
 
+import { CAR_PAINTS, CAR_STYLES } from '../house/plan';
 import type { Use } from '../life/body';
 import { DRAWER, VAN_SQUARE } from '../tuning';
 
@@ -1143,6 +1144,18 @@ const FURNITURE = {
       { look: 'sage', detail: 'Green' },
       { look: 'cream', detail: 'Cream' },
     ],
+  },
+  /** The back of a car, and not the car. */
+  carBoot: {
+    name: 'Boot',
+    kind: 'furniture',
+    footprint: { cols: 6, rows: 4 },
+    size: [1.74, 1.2, 0.75],
+    weight: 60,
+    model: 'carBoot',
+    drawers: 1,
+    fixed: true,
+    variations: CAR_STYLES.flatMap((style) => CAR_PAINTS.map((paint) => ({ look: `${style}-${paint}` }))),
   },
 } as const satisfies Record<string, ItemType>;
 

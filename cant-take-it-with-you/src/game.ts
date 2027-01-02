@@ -617,7 +617,7 @@ export class Game {
   #labelFor(id: string): string {
     const words = wordsFor(this.store.get(id));
     const about = this.powered.handling.about(id);
-    return about ? `${words.replace(/ \(.*\)$/, '')} (${about})` : words;
+    return about ? `${words.replace(/ \(.*\)$/, '')} (${about})` : this.store.get(id).locked ? `${words} (Locked)` : words;
   }
 
   #tankWords(tank: Tank): string {
@@ -1446,6 +1446,28 @@ export class Game {
     }, heave, WORK.heave);
   }
 
+  /** Getting into the boot of a car with nobody's keys. Nothing but a crowbar will do it. */
+  #prise(id: string): void {
+    const { low, high } = this.world.boxOf(id);
+    const at = { x: (low.x + high.x) / 2, z: (low.z + high.z) / 2 };
+    if (!this.#hasTool('crowbar')) {
+      this.sound.latch(at);
+      this.danger.noise(at, NOISE_METRES.openDrawer);
+      return;
+    }
+    const heave = () => {
+      this.sound.force(true);
+      this.danger.noise(at, NOISE_METRES.leverBoot, 0.35);
+    };
+    this.#begin('Levering it open', WORK.leverBoot, [id], () => {
+      this.sound.burstOpen();
+      this.danger.noise(at, NOISE_METRES.leverBoot, 0.5);
+      this.store.mark(id, { locked: null });
+      this.#levered();
+      this.openFront(id);
+    }, heave, WORK.heave);
+  }
+
   /** Whether there's one in the backpack, or in your hands. */
   #carries(type: string): boolean {
     return this.store.all().some(({ type: each, location }) => each === type && (location.place === 'hands' || (location.place === 'grid' && location.space === 'backpack')));
@@ -1458,7 +1480,7 @@ export class Game {
   }
 
   /** Whether you have a tool with you. Says so if you haven't. */
-  #hasTool(tool: ToolKey): boolean {
+  #hasTool(tool: ToolKey | 'crowbar'): boolean {
     const all = this.store.all().filter(({ type }) => type === tool);
     const where = (space: string) => all.some(({ location }) => location.place === 'grid' && location.space === space);
     if (where('backpack') || this.store.inHands()?.type === tool) return true;
@@ -1686,6 +1708,10 @@ export class Game {
   /** Crouches in front of something, to choose which drawer or shelf. If there's only one, that opens straight away. */
   openFront(id: string): void {
     if (this.#mode !== 'walk' || this.#climb || (this.hands.item && !this.#weapon)) return;
+    if (this.store.get(id).locked) {
+      this.#prise(id);
+      return;
+    }
     this.#stopLive();
     const item = this.store.get(id);
     const { model, variations } = typeOf(item.type);
@@ -2382,7 +2408,7 @@ export class Game {
       return;
     }
     const offers = target ? this.#offersFor(target.id) : {};
-    const take = target && (bed ? 'Sleep' : opens ? 'Open' : fixed ? null : wired ? 'Disconnect' : furniture ? lift : 'Take');
+    const take = target && (bed ? 'Sleep' : opens ? (target.locked && this.#carries('crowbar') ? 'Lever open' : 'Open') : fixed ? null : wired ? 'Disconnect' : furniture ? lift : 'Take');
     this.#buttons.show({
       label: target && this.#labelFor(target.id),
       main: offers.main?.says ?? take,

@@ -174,6 +174,8 @@ export type Solid = {
   readonly kind: 'floor' | 'wall' | 'fixture' | 'skirting' | 'van' | 'limit' | 'glass' | 'stair' | 'rail';
   /** Skirting only: which way is out into the room, as x and z. Its top falls away to that side. */
   readonly out?: readonly [number, number];
+  /** Stands on something wider, which is already in the way of anybody walking. */
+  readonly above?: true;
 };
 
 /** Heights and depths out at the front, the same everywhere. */
@@ -213,6 +215,33 @@ export function climbAt({ from, to }: Pick<StairPlan, 'from' | 'to'>, z: number)
 }
 /** The floor a flight takes up, or the hole in the one above. */
 export const wellOf = ({ x0, x1, from, to }: StairPlan): Extent => ({ x0, x1, z0: Math.min(from, to), z1: Math.max(from, to) });
+/**
+ * The cars people left behind: how long each kind is, and how far along its wheels are. Its boot goes in this far from the back, and that's
+ * where anyone stands to look in it.
+ */
+export const CARS = {
+  hatch: { long: 3.88, wheels: [0.68, 3.12], solid: [[0, 3.88, 0.75], [0, 3.35, 0.83], [0, 2.9, 0.9], [0.62, 2.4, 1.4]] },
+  saloon: { long: 4.085, wheels: [0.8, 3.3], solid: [[0, 4.085, 0.75], [0, 3.55, 0.83], [0, 3.1, 0.9], [1, 2.7, 1.38]] },
+  estate: { long: 4.085, wheels: [0.8, 3.3], solid: [[0, 4.085, 0.75], [0, 3.55, 0.83], [0, 3.1, 0.9], [0.3, 2.7, 1.4]] },
+} as const;
+/** How far in from the back edge of a car its boot is hung, as an item of its own. */
+export const BOOT = { deep: 0.6 } as const;
+export type CarStyle = keyof typeof CARS;
+export const CAR_STYLES = Object.keys(CARS) as CarStyle[];
+
+/** What colours they come in. */
+export const CAR_PAINTS = ['red', 'blue', 'white', 'green', 'sand', 'brown', 'grey'] as const;
+export type CarPaint = (typeof CAR_PAINTS)[number];
+
+/** Which kind one is, what colour, and which way round. `x` and `z` are the middle of its back edge, and it goes along minus z from there when it isn't turned. */
+export function carOf({ x, z, turn, seed }: Pick<Lump, 'x' | 'z' | 'turn' | 'seed'>): { readonly style: CarStyle; readonly paint: CarPaint; readonly x: number; readonly z: number; readonly yaw: number } {
+  const style = CAR_STYLES[Math.floor(seed / 7) % CAR_STYLES.length]!;
+  // One that's slewed across the road has its nose in the far hedge, so that you can get at the back of it.
+  const yaw = turn ? 0 : seed % 2 ? Math.PI / 2 : -Math.PI / 2;
+  const half = CARS[style].long / 2;
+  return { style, paint: CAR_PAINTS[seed % CAR_PAINTS.length]!, x: x + Math.sin(yaw) * half, z: z + Math.cos(yaw) * half, yaw };
+}
+
 /** How big each thing standing about outside is: width, height and depth. */
 export const LUMPS: Readonly<Record<Lump['kind'], readonly [number, number, number]>> = {
   shed: [2.2, 2.3, 1.75],
@@ -979,6 +1008,19 @@ function lumpSolids(plan: Plan): Solid[] {
     const [w, d] = turn ? [deep, wide] : [wide, deep];
     const base = footOf(lump);
     const door = plan.doors[doorOf(plan, lump)];
+    if (kind === 'car') {
+      // Low at the front and high in the middle, so that what's put down on the bonnet is on the bonnet.
+      const car = carOf(lump);
+      const [along, across] = [-Math.sin(car.yaw), -Math.cos(car.yaw)].map(Math.round) as [number, number];
+      const { long, solid } = CARS[car.style];
+      for (const [from, to, top] of solid) {
+        const [a, b] = [from || -(wide - long) / 2, to === long ? to + (wide - long) / 2 : to];
+        const ends = (at: number, way: number, middle: number, half: number) => (way ? [at + way * a, at + way * b].sort((p, q) => p - q) : [middle - half, middle + half]) as [number, number];
+        box('fixture', ...ends(car.x, along, x, deep / 2), base, base + top, ...ends(car.z, across, z, deep / 2));
+        if (to !== long) out.push({ ...out.pop()!, above: true });
+      }
+      continue;
+    }
     if (!isOuthouse(kind) || !door) {
       box('fixture', x - w / 2, x + w / 2, base, base + high, z - d / 2, z + d / 2);
       continue;
@@ -1051,7 +1093,7 @@ export function houseBlocks(plan: Plan, limits = true, storey: 0 | 1 = 0): Block
   // The treads themselves are for walking on.
   const treads = (at: readonly number[]) => (plan.stairs ?? []).some((stair) => at[0]! > stair.x0 && at[0]! < stair.x1);
   const blocks = solids(plan)
-    .filter(({ kind, size, at }) => kind !== 'floor' && !(kind === 'stair' && treads(at)) && (limits || kind !== 'limit') && at[1] - size[1] / 2 < base + 1.5 && at[1] + size[1] / 2 > base + 0.2)
+    .filter(({ kind, size, at, above }) => !above && kind !== 'floor' && !(kind === 'stair' && treads(at)) && (limits || kind !== 'limit') && at[1] - size[1] / 2 < base + 1.5 && at[1] + size[1] / 2 > base + 0.2)
     .map(seenFromAbove);
   // You only get on to a flight at the end you're at.
   if (!storey) for (const stair of plan.stairs ?? []) blocks.push(backOf(stair));

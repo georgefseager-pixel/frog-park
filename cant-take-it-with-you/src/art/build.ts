@@ -172,6 +172,12 @@ export class Parts {
     return this;
   }
 
+  /** The same, for any shape with no hollows, by its corners. */
+  hull(corners: readonly XYZ[]): this {
+    this.#solids.push(new Float32Array(corners.flat()));
+    return this;
+  }
+
   add(geometry: BufferGeometry, material: MeshStandardMaterial, at: XYZ = [0, 0, 0], turn: XYZ = [0, 0, 0]): this {
     const plain = geometry.index ? geometry.toNonIndexed() : geometry.clone();
     for (const name of Object.keys(plain.attributes)) {

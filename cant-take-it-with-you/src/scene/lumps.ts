@@ -4,6 +4,7 @@ import { shiny } from '../art/build';
 import { wood } from '../art/surfaces';
 import { around, footOf, LUMPS, OUTHOUSES, outhouseWalls, YARD, type DoorPlan, type Lump } from '../house/plan';
 import { between, makeRng } from '../rng';
+import { drawCar } from './cars';
 import { box, gloss, joined, matt, type Hole, type Spot } from './kit';
 import { iron } from './outdoors';
 import { shrub } from './plants';
@@ -327,59 +328,6 @@ function greenhouse(lump: Lump, shut: boolean): Group {
   return put(group, lump);
 }
 
-/** A hatchback, parked, and never coming unparked. Two of its tyres have gone down. */
-function car(lump: Lump): Group {
-  const { seed } = lump;
-  const group = new Group();
-  const [long, high, wide] = LUMPS.car;
-  const paint = shiny(['#5d2b27', '#4d5d68', '#8b8a82', '#3c4a3f', '#a08a5c'][seed % 5]!, 0.42, 0.25, 0.5);
-  const black = matt('#1f1e1c');
-  const glass = shiny('#22282a', 0.12, 0.2, 0.9);
-  const half = long / 2;
-  const solid = (points: readonly (readonly [number, number])[], across: number, material: Material, round: number) => {
-    const outline = new Shape();
-    points.forEach(([px, py], i) => (i ? outline.lineTo(px, py) : outline.moveTo(px, py)));
-    const geometry = new ExtrudeGeometry(outline, { depth: across - round * 2, bevelEnabled: true, bevelSize: round, bevelThickness: round, bevelSegments: 3 });
-    geometry.translate(0, 0, -(across - round * 2) / 2);
-    const mesh = new Mesh(geometry, material);
-    mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
-  };
-  const r = 0.05;
-  const arch = (middle: number): [number, number][] => Array.from({ length: 9 }, (_, i) => [middle + 0.34 * Math.cos((i / 8) * Math.PI), 0.26 + 0.34 * Math.sin((i / 8) * Math.PI)]);
-  solid([[half - r, 0.24], [half - r, 0.5], [half - 0.2, 0.7], [half - 1.05, 0.8], [-half + 0.2, 0.84], [-half + r, 0.62], [-half + r, 0.26], ...arch(-half + 0.78).reverse(), ...arch(half - 0.82).reverse()], wide, paint, r);
-  // The top half: pillars and roof in paint, with the glass standing just proud between them.
-  const top = high - 0.05;
-  solid([[half - 1.1, 0.8], [half - 1.75, top - 0.04], [half - 1.95, top], [-half + 0.75, top - 0.02], [-half + 0.3, 0.85]], wide - 0.22, paint, r);
-  solid([[half - 1.3, 0.86], [half - 1.84, top - 0.12], [-half + 0.95, top - 0.12], [-half + 0.55, 0.88]], wide - 0.11, glass, 0.01);
-  const screen = (a: readonly [number, number], b: readonly [number, number]) => {
-    const one = box([Math.hypot(b[0] - a[0], b[1] - a[1]) - 0.14, 0.012, wide - 0.42], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], glass);
-    one.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    group.add(one);
-  };
-  screen([half - 1.05, 0.82], [half - 1.7, top]);
-  screen([-half + 0.24, 0.87], [-half + 0.7, top]);
-  for (const side of [-1, 1]) group.add(box([0.06, 0.52, 0.012], [-0.1, 1.06, side * ((wide - 0.11) / 2 + 0.002)], paint));
-  for (const [cx, down] of [[-half + 0.78, 0], [half - 0.82, 0.05]] as const) {
-    for (const side of [-1, 1]) {
-      const wheel = new Mesh(new CylinderGeometry(0.29, 0.29, 0.19, 20), black);
-      wheel.rotation.x = Math.PI / 2;
-      wheel.position.set(cx, 0.29 - down * (side < 0 ? 1 : 0), side * (wide / 2 - 0.12));
-      const cap = new Mesh(new CylinderGeometry(0.17, 0.17, 0.2, 14), gloss('#8d8b84'));
-      cap.rotation.x = Math.PI / 2;
-      cap.position.copy(wheel.position);
-      wheel.castShadow = true;
-      group.add(wheel, cap);
-    }
-  }
-  for (const end of [-1, 1]) {
-    group.add(box([0.1, 0.15, wide - 0.06], [end * (half - 0.02), 0.34, 0], black), box([0.02, 0.1, 0.5], [end * (half + 0.032), 0.36, 0], gloss(end > 0 ? '#d4cfc2' : '#b89a3a')));
-    for (const side of [-1, 1]) group.add(box([0.05, 0.13, 0.3], [end * (half - 0.055), 0.58, side * (wide / 2 - 0.24)], gloss(end > 0 ? '#d9d6cb' : '#8f2a1e')));
-  }
-  if (seed % 2) group.rotation.y = Math.PI;
-  return put(group, lump);
-}
-
 /** Two bins side by side, as they were the last time anyone thought they'd be emptied. */
 function bins({ x, z, seed }: Lump): Group {
   const group = new Group();
@@ -610,7 +558,7 @@ export function drawLump(lump: Lump, green: Material, shut = false): Group {
     case 'bins':
       return bins(lump);
     case 'car':
-      return car(lump);
+      return drawCar(lump, footOf(lump));
     case 'greenhouse':
       return greenhouse(lump, shut);
     case 'lamp':

@@ -155,7 +155,8 @@ function mixedPaint(roughness: number): MeshStandardMaterial {
   mixed.set(roughness, known);
   return known;
 }
-function coloured(geometry: BufferGeometry, { r, g, b }: Color): void {
+/** Puts a colour on a shape, for a paint that takes it from there. */
+export function coloured(geometry: BufferGeometry, { r, g, b }: Color): void {
   const { count } = geometry.getAttribute('position');
   const made = new Uint16Array(count * 4);
   for (let i = 0; i < count; i++) made.set([r * 65535, g * 65535, b * 65535, 65535], i * 4);

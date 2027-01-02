@@ -38,6 +38,8 @@ export const NOISE_METRES = {
   thump: 12,
   doorFalls: 17,
   forceDoorWithCrowbar: 7,
+  /** Out in the street, with nothing round it to keep the sound in. */
+  leverBoot: 12,
   disconnect: 8,
   run: 8,
   /** Taking furniture apart and putting it back together. */
@@ -364,6 +366,23 @@ export const SHEDS = {
   camping: 0.35,
 } as const;
 
+/** The boots of parked cars. Hardly anybody leaves one open, and those that were have been gone through. Of the rest, plenty have nothing in them. */
+export const BOOTS = {
+  locked: 0.8,
+  bare: 0.25,
+  /** How often it's the shopping, and nobody ever got as far as unpacking it. */
+  unpacked: 0.06,
+  shopping: { count: [3, 5], of: { tin: 2, packet: 1, jar: 1, bottle: 2, longLife: 1, toiletRoll: 2, bread: 2, beans: 0.3 } },
+  shut: {
+    count: [3, 6],
+    of: {
+      spanner: 1.6, screwdriver: 1.2, umbrella: 1.8, shoes: 1.8, towel: 1.3, newspaper: 1, bandage: 1.5, batteries: 1, bottle: 1.4, toiletRoll: 0.6, glasses: 0.5, jerrycan: 1.1,
+      canister: 0.7, lantern: 0.45, campingStove: 0.4, extensionLead: 0.4, binoculars: 0.3, flippers: 0.3, toyCar: 0.4, bear: 0.3, cards: 0.3, radio: 0.3, crowbar: 0.25, jumper: 0.8, handheld: 0.06,
+    },
+  },
+  open: { count: [0, 3], of: { newspaper: 2, umbrella: 1.5, shoes: 1.5, towel: 1, glasses: 0.6, sock: 0.6, toyCar: 0.4, bottle: 0.3, spanner: 0.4, letter: 0.5 } },
+} as const;
+
 /** When the light changes, in hours. */
 export const SKY_HOURS = { dawn: 5.2, day: 7.2, evening: 17, dusk: 19.6, night: 21 } as const;
 
@@ -617,6 +636,7 @@ export const WORK = {
   /** Getting through a locked door, with your shoulder or with a crowbar. */
   forceByHand: 7,
   forceWithCrowbar: 3.2,
+  leverBoot: 4.5,
   /** How often each can be heard while you're at it. */
   heave: 1.35,
   turn: 0.9,

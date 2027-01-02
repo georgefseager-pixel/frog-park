@@ -242,9 +242,11 @@ describe('walls', () => {
       const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), face);
       const { id } = world.store.add(type, 0, { place: 'world', at: [0.3, 0.0004, 0.4], turn: [turn.x, turn.y, turn.z, turn.w], rest: 0, wall: false });
       world.appear(world.store.get(id));
-      const copy = UNITS[typeOf(type).model]!(typeOf(type).variations[0]!.look).group;
+      const { group: copy, hulls } = UNITS[typeOf(type).model]!(typeOf(type).variations[0]!.look);
       standIn(copy, world, id);
-      const { min: low, max: high } = new Box3().setFromObject(copy, true);
+      copy.updateMatrixWorld(true);
+      // The boot of a car goes further in than you'd bump into, and says what's solid itself.
+      const { min: low, max: high } = hulls ? new Box3().setFromPoints(hulls.flat().map((p) => new Vector3(...p).applyMatrix4(copy.matrixWorld))) : new Box3().setFromObject(copy, true);
       const box = world.boxOf(id);
       // Knobs and mouldings aren't solid, so it's a little bigger than what you bump into, but in the same place.
       expect(low.clone().add(high).multiplyScalar(0.5).distanceTo(box.low.clone().add(box.high).multiplyScalar(0.5)), type).toBeLessThan(0.04);

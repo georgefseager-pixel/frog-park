@@ -7,6 +7,7 @@ import { restsOf, typeOf, type Stuff, type TypeKey } from '../items/catalogue';
 import { makeRng, type Rng } from '../rng';
 import { fillContainer, freshOn, oneLike, oneOf, whole, type ContentKind } from '../rummage/fill';
 import { LEFT, SHEDS } from '../tuning';
+import { boots } from './boots';
 import { Floor, GAP, FACES, outlineOf, type Rect, type Stood } from './floor';
 import type { RoomKind } from './layouts';
 import { INTERESTS, someone, type Odds, type Owner } from './owners';
@@ -26,7 +27,9 @@ export type Spot =
   | { readonly how: 'hang'; readonly room: number; readonly side: Side; readonly along: number; readonly y: number }
   /** Next along on a shelf of a bookcase. */
   | { readonly how: 'shelf'; readonly unit: Thing; readonly level: number; readonly rest: number; readonly gap: number }
-  | { readonly how: 'in'; readonly unit: Thing; readonly drawer: number };
+  | { readonly how: 'in'; readonly unit: Thing; readonly drawer: number }
+  /** The back of a parked car, by its place in the plan. */
+  | { readonly how: 'boot'; readonly index: number };
 
 export type Thing = {
   readonly type: TypeKey;
@@ -38,6 +41,7 @@ export type Thing = {
   ajar?: readonly number[];
   /** How full it is, if it isn't new. */
   level?: Readonly<Partial<Record<Stuff, number>>>;
+  readonly locked?: true;
 };
 
 export type Furnishing = {
@@ -920,7 +924,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     if ((since === 'looted' || since === 'rummaged') && roll < SHEDS.open) angles[i] = 1.44;
     else if (kind === 'shed' && roll > 1 - SHEDS.locked) locked.push(i);
   });
-  const things = houses.flatMap((house) => house.things);
+  const things = [...houses.flatMap((house) => house.things), ...boots(plan, seed, freshOn(trip))];
 
   // Rugs under everything, and then things in the order they were thought of.
   const ordered = [...things.filter(({ type }) => typeOf(type).under), ...things.filter(({ type }) => !typeOf(type).under)];

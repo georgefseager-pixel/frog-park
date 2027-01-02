@@ -4,13 +4,17 @@
  * size inside, so they're all searched the same way. A piece stands with its back at z = 0
  * and faces +z, towards whoever is searching it.
  */
-import { BoxGeometry, BufferAttribute, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, type BufferGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { BOOT, CARS, type CarPaint, type CarStyle, LUMPS } from '../house/plan';
 import { dull, Parts, shiny, type XYZ } from '../art/build';
 import { once, paint, single, speckle } from '../art/paint';
 import { plank, wood } from '../art/surfaces';
 import type { Pile } from '../rummage/pile';
 import { between, makeRng } from '../rng';
 import { DRAWER } from '../tuning';
+import { carShape } from './carbody';
+import { paintFor, skinOf, tinted } from './cars';
+import { along, type Flat, laid, line } from './coachwork';
 
 /** Somewhere things are kept. */
 export type Bay = {
@@ -45,6 +49,8 @@ export type Unit = {
   readonly depth: number;
   /** What to say while choosing. */
   readonly words: string;
+  /** The corners of each solid part of it, if it isn't just a box. */
+  readonly hulls?: readonly (readonly XYZ[])[];
 };
 
 const SIDE = 0.022;
@@ -664,6 +670,66 @@ export function blanketBox(look = 'pine'): Unit {
   return { group, bays, leaves, width, height, depth, words: '' };
 }
 
+
+/**
+ * The boot of a car: its lid, and what's under it. The rest is part of the car, in `cars.ts`. `look` is which kind and what colour. It goes
+ * on so that the front of it is level with the back edge of the car.
+ */
+export function carBoot(look: string): Unit {
+  const [style, colour] = look.split('-') as [CarStyle, CarPaint];
+  const shape = carShape(style);
+  const { over, lid: cut, backAt, rear, boot: room } = shape;
+  const skin = skinOf(style);
+  const { deep } = BOOT;
+  const paint = paintFor(style, colour);
+  const black = dull('#1f1e1b', 0.7);
+  const steel = shiny('#a9a79b', 0.3, 0.85, 0.9);
+  const group = new Group();
+  const bays = [bay({ floor: room.floor, shut: deep - 0.295, travel: 0, lining: dull('#37332c', 1), hidden: true, bare: true, rim: { side: 0.5, front: 0.15, up: cut.up + 0.02 - room.floor } })];
+  group.add(bays[0]!.group);
+
+  const hinge = over(cut.to, 0);
+  const leaves = [
+    lid(group, hinge.y, hinge.z + deep, (parts) => {
+      const add = (geometry: BufferGeometry, material: MeshStandardMaterial) => parts.add(geometry, material, [0, 0, deep]);
+      add(skin.lid, paint);
+      add(skin.lining, paint);
+      add(skin.rim, paint);
+      const [from, to] = [Math.min(...rear.map(([s]) => s)), Math.max(...rear.map(([s]) => s))];
+      if (cut.glazed) {
+        add(laid(over, rear, { rise: -0.008, rings: 5 }), tinted());
+        add(along(over, rear, 0.03, 0.008, { closed: true }), black);
+        for (let i = 1; i < 6; i++) add(along(over, line([from + ((to - from) * i) / 6, -0.47], [from + ((to - from) * i) / 6, 0.47], 6), 0.0018, 0, { lift: -0.005 }), black);
+        // A wiper for it, parked.
+        add(along(over, line([from - 0.025, 0], [from + 0.05, 0.2], 4), 0.014, 0.014), black);
+        add(along(over, line([from + 0.03, 0.02], [from + 0.045, 0.34], 5), 0.01, 0.013), black);
+      }
+      // The lock, which is what you'd get a crowbar in beside.
+      const at = cut.glazed ? backAt(0.7) : backAt(0.825);
+      const oval = (s: number, a: number, tall: number, wide: number): Flat[] => Array.from({ length: 18 }, (_, i) => [s + Math.sin((i / 18) * Math.PI * 2) * tall, a + Math.cos((i / 18) * Math.PI * 2) * wide]);
+      if (cut.glazed) {
+        add(laid(over, oval(at, 0, 0.021, 0.085), { rise: 0.004, rings: 1 }), black);
+        add(laid(over, oval(at, 0, 0.011, 0.011), { rise: 0.009, base: 0.003, soft: 0.3, rings: 1 }), steel);
+        add(laid(over, oval(at, 0.42, 0.012, 0.07), { rise: 0.004, soft: 0.2, rings: 1 }), steel);
+      } else {
+        add(laid(over, oval(at, 0, 0.013, 0.013), { rise: 0.006, soft: 0.3, rings: 1 }), steel);
+        add(laid(over, oval(at, 0.42, 0.01, 0.075), { rise: 0.004, soft: 0.2, rings: 1 }), steel);
+      }
+      // Where it catches, on the inside.
+      parts.box([0.07, 0.035, 0.03], black, [0, cut.up + 0.035, deep - 0.035]);
+    }, { hatch: -1.42, saloon: -1.22, estate: -1.68 }[style]),
+  ];
+  // Just proud of the car itself all round, so that it's what you're pointing at from behind.
+  const back = deep + (LUMPS.car[0] - CARS[style].long) / 2 + 0.014;
+  const wide = LUMPS.car[2] / 2 + 0.012;
+  const top = cut.glazed ? 0.89 : 0.935;
+  const front = hinge.z + deep - 0.01;
+  const block = (x: number, [y0, y1]: Flat, [z0, z1]: Flat): XYZ[] => [-x, x].flatMap((a) => [y0, y1].flatMap((b) => [z0, z1].map((c): XYZ => [a, b, c])));
+  const hulls: XYZ[][] = [block(wide, [0.2, top], [cut.glazed ? deep - 0.34 : 0, back])];
+  if (cut.glazed) hulls.push([-1, 1].flatMap((side): XYZ[] => [[side * 0.8, top - 0.02, front], [side * 0.8, top - 0.02, back], [side * 0.72, hinge.y + 0.03, front], [side * 0.72, hinge.y + 0.03, front + 0.06], [side * 0.8, top + 0.06, back - 0.02]]));
+  return { group, bays, leaves, width: 1.2, height: top, depth: deep, words: '', hulls };
+}
+
 /** Everything that opens, by the name of its model. */
 export const UNITS: Readonly<Record<string, (look: string) => Unit>> = {
   chest: (look) => chest(3, look),
@@ -678,4 +744,5 @@ export const UNITS: Readonly<Record<string, (look: string) => Unit>> = {
   suitcase,
   cardboardBox,
   blanketBox,
+  carBoot,
 };

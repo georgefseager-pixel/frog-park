@@ -2,12 +2,13 @@
  * The van: load space you can see into from behind, and a cab. Built with its back doors at z = 0, facing +z, on a road at y = 0.
  * `bodywork.ts` is the shape of it, and `art/livery.ts` the paint.
  */
-import { type BufferGeometry, CircleGeometry, CylinderGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, LinearFilter, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
+import { type BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, type Material, Mesh, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { weathered } from '../art/build';
 import { bodyPaint, bodyRelief, DOOR_WINDOW, dustyScreen, lampGlass, plates, signwriting } from '../art/livery';
 import { wood } from '../art/surfaces';
 import { VAN } from '../house/plan';
+import { line, oblong, shadeUnder } from './coachwork';
 import { along, beside, buildBody, edgeOf, type Flat, FRONT_DOOR, frontAt, laid, over, PAINT, reachAt, ROUND, rounded, SCREEN, SCREEN_FROM, SCREEN_TO, SIDE_WINDOW, type Skin, swept, wellOver, WHEEL } from './bodywork';
 import { buildCab, type Cab } from './cab';
 import { box, gloss, joined, matt } from './kit';
@@ -54,8 +55,6 @@ function finishes() {
 type Finish = ReturnType<typeof finishes>;
 
 const NOSE = VAN.long;
-const line = (from: Flat, to: Flat, count: number): Flat[] => Array.from({ length: count + 1 }, (_, i) => [from[0] + ((to[0] - from[0]) * i) / count, from[1] + ((to[1] - from[1]) * i) / count]);
-const oblong = (u0: number, u1: number, v0: number, v1: number, r: number): Flat[] => rounded([[u0, v0], [u1, v0], [u1, v1], [u0, v1]], r);
 
 /** Adds things to a group, casting a shadow or not. */
 const onto = (group: Group) => (geometry: BufferGeometry, material: Material, casts = false) => {
@@ -466,24 +465,4 @@ export function buildVan(): Van {
       inside.root.visible = sitting;
     },
   };
-}
-
-/** The dark there always is underneath, sun or no sun. Without it, it looks as if it's floating. */
-function shadeUnder(wide: number, long: number): Mesh {
-  const [cols, rows, spill] = [48, 96, 0.5];
-  const data = new Uint8Array(cols * rows * 4);
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const out = (at: number, count: number, size: number) => Math.max((Math.abs((at + 0.5) / count - 0.5) * (size + spill * 2) - size / 2 + 0.22) / (spill + 0.22), 0);
-      const away = Math.min(Math.hypot(out(i, cols, wide), out(j, rows, long)), 1);
-      data[(j * cols + i) * 4 + 3] = 150 * (1 - away) ** 1.6;
-    }
-  }
-  const map = new DataTexture(data, cols, rows);
-  map.magFilter = map.minFilter = LinearFilter;
-  map.needsUpdate = true;
-  const made = new Mesh(new PlaneGeometry(wide + spill * 2, long + spill * 2), new MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  made.rotation.x = -Math.PI / 2;
-  made.position.y = 0.012;
-  return made;
 }

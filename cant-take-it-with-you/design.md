@@ -210,7 +210,7 @@ You should never walk into a room already knowing what’s there. The owner make
   - **It matters once you’re inside.** You can walk straight in, and so can anything else: there’s no shutting yourself in behind a door that isn’t there.
   - **Most homes haven’t been touched,** and the nearest one on a first trip never has. They should look lived in.
 - **Sheds and greenhouses can be searched too.** They’re at the bottom of some gardens, with a bench and whatever was left on it. Some have next to nothing in them. Others have tools, camping things, a can of fuel or even a generator. Some sheds are padlocked, and forcing one open is loud. A shut shed is somewhere to hide and a greenhouse isn’t, and there’s only ever one way out.
-- **Car boots can be searched as well.** Most are locked, and need levering open with a crowbar. It takes a while, it’s noisy, and you’re out in the street with your back to everyone. Now and then somebody left one open. Inside is what people keep in the car: tools, a blanket, a can of fuel, shopping that never got unpacked, a suitcase for a holiday they didn’t get to. Plenty are empty, and you can’t tell until it’s up.
+- **Car boots can be searched as well.** Most are locked, and need levering open with a crowbar. It takes a while, it’s noisy, and you’re out in the street with your back to everyone. Now and then somebody left one open. Inside is what people keep in the car: tools, a blanket, a can of fuel, shopping that never got unpacked. Plenty are empty, and you can’t tell until it’s up.
 
 **Let things fall as they may.** Don’t stage big moments or guarantee a special find on each street. Some trips will be extraordinary and some won’t, and the odds alone decide.
 
@@ -780,8 +780,8 @@ Phases 0 to 6 are built. Build one phase at a time, and play it on a real phone 
 
 ### Phase 9: More to want
 
-- **Build:** the other regions and their buildings, animals and the things they use, planters, the toy catalogue, more vehicles, and well over 60 item types, with everything under Must-have finds. Split this into one published update for clothes, bags and car boots, which comes first, then one per region.
-- **Build, clothes, bags and car boots:** wearing what you find, and swapping it with what you’ve got on. Jumpers that get ripped, the few clothes that make a difference, belts and pockets that hold things, and better bags to find. Parked cars with boots to break into.
+- **Build:** the other regions and their buildings, animals and the things they use, planters, the toy catalogue, more vehicles, and well over 60 item types, with everything under Must-have finds. Split this into one published update for clothes and bags, which comes first, then one per region.
+- **Build, clothes and bags:** wearing what you find, and swapping it with what you’ve got on. Jumpers that get ripped, the few clothes that make a difference, belts and pockets that hold things, and better bags to find.
 - **Leave out:** new systems that aren’t in this doc.
 - **Done when:** each region has its own buildings and at least five items you rarely find elsewhere, and nothing under Must-have finds is missing.
 - **Play test:** do two players end up with completely different homes?
