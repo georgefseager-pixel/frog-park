@@ -29,6 +29,8 @@ type State = {
   over: number;
   /** Still shaking from the last blow. */
   shake: number;
+  /** Which way the last blow pushed it. */
+  way: number;
 };
 
 /** How every door was left, for saving. */
@@ -71,7 +73,7 @@ export class Doors {
       const pain = hurt[i] ?? 0;
       const fell = Math.abs(pain) >= 1 ? (pain < 0 ? -1 : 1) : 0;
       const angle = fell ? 0 : (angles[i] ?? 0);
-      return { plan, name: `door-${i}`, angle, goal: angle, locked: !fell && locked.includes(i) && !angle, hurt: Math.min(Math.abs(pain), 1), fell, over: fell ? 1 : 0, shake: 0 };
+      return { plan, name: `door-${i}`, angle, goal: angle, locked: !fell && locked.includes(i) && !angle, hurt: Math.min(Math.abs(pain), 1), fell, over: fell ? 1 : 0, shake: 0, way: 1 };
     });
     for (const state of this.#states) this.#stand(state);
   }
@@ -116,7 +118,7 @@ export class Doors {
     if (!this.isShut(index)) return 'holds';
     state.shake = 1;
     const off = (plan.along === 'x' ? at.z - plan.z : at.x - plan.x) * plan.into;
-    const way = off > 0 ? -1 : 1;
+    const way = (state.way = off > 0 ? -1 : 1);
     const most = SIEGE.doors[plan.kind] * (state.locked ? SIEGE.locked : 1);
     state.hurt = Math.min(1, state.hurt + 1 / (most * Math.sqrt(many)));
     if (state.hurt < 1) return 'hurts';
@@ -256,7 +258,7 @@ export class Doors {
     for (const state of this.#states) {
       const { angle, goal } = state;
       if (state.shake) {
-        state.shake = state.shake < 0.03 ? 0 : state.shake * Math.exp(-11 * dt);
+        state.shake = state.shake < 0.03 ? 0 : state.shake * Math.exp(-8 * dt);
         shaken = true;
       }
       if (state.fell) {
@@ -398,11 +400,18 @@ export class Doors {
     );
   }
 
+  /** Which way the last blow pushed one, along the ground. */
+  pushed(index: number): { x: number; z: number } {
+    const { plan, way } = this.#states[index]!;
+    return plan.along === 'x' ? { x: 0, z: way * plan.into } : { x: way * plan.into, z: 0 };
+  }
+
   hung(index: number): Hung {
-    const { plan, angle, fell, over, shake } = this.#states[index]!;
-    const hung = hang(plan, angle);
-    const jump = shake * Math.sin(shake * 34) * 0.02;
-    if (!fell) return { ...hung, turn: hung.turn + jump, tilt: 0 };
+    const { plan, angle, fell, over, shake, hurt, way } = this.#states[index]!;
+    // It gives a bit more with every blow, rattles back, and once it's really going it doesn't sit straight any more.
+    const gives = (0.03 + hurt * 0.085) * shake ** 0.7 * Math.max(Math.cos((1 - shake) * 9), -0.25);
+    const hung = hang(plan, angle === 0 && !fell ? way * (gives + Math.max(hurt - 0.45, 0) * 0.06) : angle);
+    if (!fell) return { ...hung, tilt: 0 };
     // Flat on its face on the side it fell to, and not quite straight.
     const away = fell * plan.into;
     const [dx, dz] = plan.along === 'x' ? [0, away] : [away, 0];

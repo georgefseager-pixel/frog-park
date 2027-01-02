@@ -293,6 +293,8 @@ export const WINDOWS = {
   openSeconds: 0.55,
   /** Getting yourself over the sill. */
   climbSeconds: 1.5,
+  /** Straight through the glass, with something after you. It cuts you, and everyone hears. */
+  throughSeconds: 0.95,
   /** Out of one upstairs: over the sill, hanging on, and down. */
   dropSeconds: 2.1,
   /** With a crowbar, from outside. */

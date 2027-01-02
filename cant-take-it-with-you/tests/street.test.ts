@@ -322,7 +322,7 @@ describe('a street that has really been built', () => {
       plan.doors.forEach((door, i) => {
         if (door.kind === 'gate') return;
         const { y = 0 } = door;
-        const storey = y ? 1 : 0;
+        const storey = y > 1 ? 1 : 0;
         // From the van, or from the top of its own stairs.
         const stair = storey ? plan.stairs!.find(({ hall }) => houseOf(plan, hall) === plan.houses.findIndex(({ outer }) => door.x > outer.x0 && door.x < outer.x1))! : null;
         const landing = stair?.landing ?? 0;

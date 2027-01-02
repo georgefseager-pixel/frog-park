@@ -225,6 +225,7 @@ export function glassFor(plan: WindowPlan, room: RoomPlan, seed: number): Glass 
 
   const fixed = new Group();
   const sheet = (x0: number, x1: number, y0: number, y1: number) => {
+    if (x1 - x0 < 0.01) return;
     const mesh = new Mesh(new PlaneGeometry(x1 - x0, y1 - y0), glass);
     mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, LINE);
     fixed.add(mesh);

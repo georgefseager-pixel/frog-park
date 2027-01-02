@@ -194,7 +194,7 @@ The generator builds each home in this order:
 5. **Fill surfaces and containers** mostly with everyday items, plus a share of pure chance.
 6. **Decide the danger:** locked doors, zombies inside, which curtains are drawn, and which windows were left open.
 
-**Every house has more than one way out.** There’s a front door, usually a back door, and windows big enough to climb through. Gardens join up round the sides and through gaps in fences, so the way you came in needn’t be the way you leave.
+**Every house has more than one way out.** There’s a front door, usually a back door, and windows. Every window is big enough to climb through, upstairs and down, and there’s always somewhere to land. Gardens join up round the sides and through gaps in fences, so the way you came in needn’t be the way you leave.
 
 ### Keeping it surprising
 
@@ -487,7 +487,11 @@ You’re always wearing something, and you can change it for anything you find. 
 | A leather jacket | Takes some of the harm out of an attack | Tougher |
 | Slippers | Make your steps quieter | Quieter |
 | A diving helmet | Takes a lot of the harm out of an attack, but can be heard a long way off | Much tougher. Much louder |
+| A tool belt | Keeps one weapon on you, out of your bag | Holds a weapon |
+| A coat with big pockets | Keeps a few small things out of your bag | Holds 4 small things |
 
+- **Some give you extra slots.** They’re separate from your bag, so they’re room you didn’t have before. What’s on your belt is quicker to get out than what’s in your bag, which could make all the difference. You see the slots beside your bag when you pack.
+- **Take it off and you have to empty it first,** or carry what was in it some other way.
 - **Small, apart from the odd daft one.** Nobody should have to dress for battle. The diving helmet is meant to be a rare and ridiculous find, with a real price to wearing it.
 - **Anything you aren’t wearing is still a thing.** It can be folded, hung up, put in a drawer or left on the floor.
 
@@ -618,6 +622,7 @@ The heart of a trip is being in someone’s house with something outside that wa
 - **Open curtains don’t.** Anything that can see you through a window knows you’re there. Drawn curtains make a room darker, so it’s harder to search.
 - **Doors buy time, and then they go.** A zombie that knows you’re in there bangs until the door splinters and comes down. A front door lasts longer than a bedroom door, and a locked one longer still. More of them are quicker, but not by much, because there’s only so much room in a doorway. On its own, one takes about a minute to get through a front door and half a minute for a bedroom door. A broken door stays broken.
 - **You can see how long you’ve got.** The wood splits a little more with every blow, and a dark shape stands behind the frosted glass.
+- **You can see a door going.** It lurches with every blow, and more each time. Splits open round the lock and then across the panels, bits of wood fly off and lie on the floor, and by the end there are holes in it.
 - **Windows too.** They bang on the glass, break it and drag themselves in over the sill. Glass goes sooner than a door does, but climbing through takes them a few seconds, and it’s loud. They drop in head first, lie flat on the floor, and have to pick themselves up.
 - **Low garden walls trip them up.** You can hop over one. They fall over it, and have to get up again on the other side.
 - **You can shut a door on one.** If it’s in the doorway and the door’s on your side, leaning on it sends the zombie back out. You can’t pull a door shut through one.
@@ -631,6 +636,7 @@ The heart of a trip is being in someone’s house with something outside that wa
 - **Your hands hold one thing.** To use a crowbar you have to have got it out, and while it’s in your hands you can’t carry a clock. Put it down somewhere handy, or keep it in the backpack and lose the seconds it takes to get it out.
 - **Every swing costs breath.** So do shoving and running. Out of breath, your swings are slow and do almost nothing. Nobody wins by tapping quickly.
 - **Blows have weight:** a wind-up, a jolt when they land, and a moment to recover. Miss, and you’re open.
+- **Weapons wear out.** Each has so many blows in it, and levering doors open counts too. You can see it coming: a cricket bat cracks, and a crowbar bends, well before it goes. Then one day it breaks in your hands, usually with one of them in front of you. A spare is worth the room.
 - **One or two, if you’re ready.** A rested player with a crowbar can deal with one, and two at a push. A crowd always wins.
 - **A shove buys a second or two,** which is usually better spent leaving.
 - **One that’s gone down can be stomped on** before it gets up. It takes a few, each costs breath, and you can’t do it with furniture in your arms. Its friends won’t wait while you’re at it.
@@ -774,7 +780,7 @@ Phases 0 to 6 are built. Build one phase at a time, and play it on a real phone 
 ### Phase 9: More to want
 
 - **Build:** the other regions and their buildings, animals and the things they use, planters, the toy catalogue, more vehicles, and well over 60 item types, with everything under Must-have finds. Split this into one published update for clothes, bags and car boots, which comes first, then one per region.
-- **Build, clothes, bags and car boots:** wearing what you find, and swapping it with what you’ve got on. Jumpers that get ripped, the few clothes that make a difference, and better bags to find. Parked cars with boots to break into.
+- **Build, clothes, bags and car boots:** wearing what you find, and swapping it with what you’ve got on. Jumpers that get ripped, the few clothes that make a difference, belts and pockets that hold things, and better bags to find. Parked cars with boots to break into.
 - **Leave out:** new systems that aren’t in this doc.
 - **Done when:** each region has its own buildings and at least five items you rarely find elsewhere, and nothing under Must-have finds is missing.
 - **Play test:** do two players end up with completely different homes?

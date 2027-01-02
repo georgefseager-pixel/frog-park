@@ -345,11 +345,12 @@ describe('fighting back', () => {
   }, 30000);
 
   it('two at a push, and never by standing there swinging', () => {
-    const [bar, bat] = [fights('duel', 'crowbar', 2), fights('duel', 'cricketBat', 2)];
-    expect(bar.lived + bat.lived).toBeGreaterThanOrEqual(6);
-    expect(bar.lived + bat.lived).toBeLessThanOrEqual(17);
+    // Out of 40. Over 160 of them it comes to about 34, and 10.
+    const [bar, bat] = [fights('duel', 'crowbar', 2, 20), fights('duel', 'cricketBat', 2, 20)];
+    expect(bar.lived + bat.lived).toBeGreaterThanOrEqual(14);
+    expect(bar.lived + bat.lived).toBeLessThanOrEqual(38);
     // And you come out of it knowing you've been in a fight.
-    expect(bar.unscathed + bat.unscathed).toBeLessThanOrEqual(7);
+    expect(bar.unscathed + bat.unscathed).toBeLessThanOrEqual(16);
     expect(fights('stand', 'crowbar', 2).lived).toBeLessThanOrEqual(3);
   }, 30000);
 

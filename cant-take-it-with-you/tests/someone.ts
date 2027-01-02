@@ -99,6 +99,7 @@ export class Someone {
       caught: () => this.count.caught++,
       jarred: () => {},
       broken: (gate) => void this.count.broken.push(gate),
+      splintered: () => {},
       beaten: () => this.count.beaten++,
     });
   }

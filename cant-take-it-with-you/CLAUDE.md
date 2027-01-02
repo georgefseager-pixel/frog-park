@@ -62,6 +62,9 @@ The project owner has asked for these. They win over `design.md`.
 - **Shoving has a button of its own,** and nothing else ever makes way for it: “You can’t tactically open windows, open/close doors on them, because all your buttons are just replaced with shove”. Only being held takes the rest away. It’s `#fight` in `index.html`, above `#deck`.
 - **Doors wait to be opened, except at home.** Out on a trip one opens only when you press Open, as opening by itself “can screw you over with zombies around”. With your hands full it has a button of its own (`#door`), beside the main one. At the compound they still open as you walk at them, “since that’s safe” (`Doors.obliging`).
 - **Getting in the van is a lucky escape, but not a safe place.** Nothing loose stops it, and nor does a crowd: “It shouldn’t result in you being stuck with nowhere to go”, though “the van shouldn’t be entirely safe, mind”. Pushing through them it’s slow enough for the ones alongside to keep up and go for the windows (`RAMMING.pushes`, `RAMMING.beats`).
+- **Every window’s a way out,** however small, with somewhere to land (`tests/windows.test.ts`): “Some windows I can’t break through to escape for some reason??” With one after you, the button is Break through, which is quicker than opening it, loud, and cuts you.
+- **It should be obvious when a door’s being broken down.** It lurches (`Doors.hung`), splits (`Battered`) and sheds bits of wood (`Chips`), more with every blow.
+- **Weapons break in the end,** with a warning well before.
 - **The van runs them over,** and they stay down. Knocking the same ones down over and over is “really goofy”.
 - **Bleeding says so,** in words, under the clock (`#wounds`). Red dots alone weren’t clear.
 - **Doors last.** They broke “too quickly”. Numbers are `SIEGE.doors`, and a crowd counts for less than its number (`Doors.strike`).
@@ -78,7 +81,7 @@ The project owner’s ideas, not to be built until their phase:
 - **Phase 8, instruments:** a guitar does next to nothing for boredom until your character can play it, which takes a beginner’s book, then harder ones.
 - **Phase 8, little touches:** cups to drink from, plates and cutlery to eat with, and the like each give a very minor boost to comfort, and add up. Only ever a boost: going without costs nothing. See “Little touches” in `design.md`, and look for more of them.
 - **Phase 8, smoking:** you can choose for your character to be a smoker, and then cigarettes matter. See “Smoking” in `design.md`.
-- **Phase 9, changing clothes:** a button at the top left, and swapping with what you’ve got on. Most are the same, a few change your stats a little and say so first, and a zombie can rip your jumper. See “Changing clothes” in `design.md`.
+- **Phase 9, changing clothes:** a button at the top left, and swapping with what you’ve got on. Most are the same, a few change your stats a little and say so first, and a zombie can rip your jumper. Some give you extra slots, like a belt that keeps a weapon out of your bag. See “Changing clothes” in `design.md`.
 - **Phase 9, bags:** different kinds hold different amounts, they’re fairly rare, and you swap the old one for the new. What you have now is a small rucksack. See “Bags” in `design.md`.
 - **Phase 9, car boots:** they can be looted, and usually have to be broken open with a crowbar.
 - **Phase 8, rain:** it’s rare, and anything that could hold water fills up if it’s been left outdoors in the compound. See “Catching rain” in `design.md`.

@@ -11,11 +11,11 @@ const [SHADE, FROM] = [1.1, 1.06];
 /** How far off something can be and still show on the glass, and how close it has to be to be all there. */
 const [FAINT, PLAIN] = [1.7, 0.45];
 /** How hurt a door is when each lot of splits opens. */
-const STAGES = [0.2, 0.48, 0.76] as const;
+const STAGES = [0.08, 0.28, 0.5, 0.74] as const;
 
 /** Pixels to the metre. */
 const FINE = 420;
-const [RAW, DARK] = ['#a98a60', '#15100c'];
+const [RAW, DARK] = ['#cba878', '#15100c'];
 
 /** Wood splits along the grain, and it's pale inside. `worst` is how many lots there are, and `top` how high they can go: glass does as it likes. */
 function splits(width: number, height: number, top: number, worst: number): Texture {
@@ -29,17 +29,20 @@ function splits(width: number, height: number, top: number, worst: number): Text
         ctx.clip();
         // By the lock first, where it takes the strain, and then in the panels. Metres from the hinge and the floor, how long and how wide.
         const lots = [
-          [[width - 0.1, 1.02, 0.34, 0.0022], [width - 0.14, 0.93, 0.2, 0.0016], [0.27, 0.5, 0.42, 0.002]],
-          [[width - 0.07, 0.9, 0.5, 0.0035], [width - 0.28, 0.46, 0.5, 0.003], [0.21, 0.62, 0.36, 0.0025], [0.3, 1.1, 0.3, 0.002]],
-          [[width - 0.12, 1.06, 0.62, 0.005], [width - 0.24, 1.12, 0.36, 0.003], [0.17, 0.42, 0.44, 0.003], [width - 0.33, 0.5, 0.3, 0.0035]],
+          [[width - 0.1, 1.02, 0.5, 0.0055], [width - 0.16, 0.9, 0.3, 0.0035]],
+          [[width - 0.065, 0.9, 0.74, 0.009], [width - 0.28, 0.46, 0.5, 0.007], [0.27, 0.5, 0.44, 0.006]],
+          [[width - 0.13, 1.1, 0.84, 0.012], [0.2, 0.62, 0.52, 0.009], [width - 0.24, 1.12, 0.5, 0.008], [0.33, 1.2, 0.5, 0.007]],
+          [[0.17, 0.42, 0.6, 0.01], [width - 0.33, 0.5, 0.54, 0.012], [0.36, 1.05, 0.66, 0.01]],
         ] as const;
         lots.slice(0, worst).forEach((lot) => {
           for (const [x, y, long, wide] of lot) split(ctx, rng, x, height - y, long, wide);
         });
-        if (worst < 3) return;
-        // Whole slips of it have gone.
-        slip(ctx, rng, 0.255, height - 0.52, 0.42, 0.026);
-        slip(ctx, rng, width - 0.255, height - 0.44, 0.3, 0.018);
+        // Whole slips of it have gone, round the lock and then out of the panels.
+        if (worst > 2) slip(ctx, rng, width - 0.1, height - 1.04, 0.3, 0.045);
+        if (worst < 4) return;
+        slip(ctx, rng, 0.25, height - 0.52, 0.52, 0.085);
+        slip(ctx, rng, width - 0.255, height - 0.44, 0.44, 0.06);
+        slip(ctx, rng, width - 0.09, height - 1.02, 0.56, 0.07);
       }),
     ),
   );

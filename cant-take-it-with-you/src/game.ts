@@ -28,6 +28,7 @@ import { Rummage, type Thrown } from './rummage/rummage';
 import type { Journey } from './journey';
 import { Powered } from './powered';
 import type { Person } from './save';
+import { Chips } from './scene/chips';
 import { Daylight } from './scene/daylight';
 import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
@@ -59,6 +60,8 @@ const uneased = (share: number) => {
   else high = (low + high) / 2;
   return share && high;
 };
+/** What's under the paint, and a bit of the paint. */
+const CHIPPED = ['#b58f60', '#c9a877', '#9d7a4d', '#c0a070', '#ddd6c6'] as const;
 const DOWN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
 const IDLE_PADS = { left: false, right: false, fire: false };
@@ -158,6 +161,7 @@ export class Game {
   readonly #pads: PlayPads;
   readonly #gauges = new Gauges();
   readonly #impacts = new Impacts();
+  readonly #chips = new Chips();
   readonly #thumbs = new Thumbs((x, y) => this.#tap(x, y));
   readonly #units = new Map<string, Unit>();
   #frame!: Frame;
@@ -287,6 +291,7 @@ export class Game {
         this.#kickSide = side;
       },
       broken: () => outside.changed(),
+      splintered: (door, through) => this.#splinter(door, through),
       beaten: (by) => this.#beaten(by),
     }, outside.calm);
     if (!outside.calm) this.ride.driver.horde = this.danger.horde;
@@ -300,7 +305,7 @@ export class Game {
       saveNow: () => outside.saveNow(),
     });
     this.#pads = new PlayPads(this.#gone.signal);
-    scene.add(this.powered.live.root, house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root, this.danger.leg.root);
+    scene.add(this.powered.live.root, house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root, this.danger.leg.root, this.#chips.root);
     const { food, water, dark } = this.life;
     this.#told = { food: this.#lack(food), water: this.#lack(water), dark };
     this.#buttons = new Buttons(
@@ -388,6 +393,7 @@ export class Game {
     this.light.free();
     this.powered.free();
     this.scene.remove(this.powered.live.root, this.house.root, this.light.group, this.view.root, this.hands.root);
+    this.#chips.dispose();
   }
 
   get person(): Person {
@@ -471,6 +477,7 @@ export class Game {
     this.world.step(dt);
     this.danger.step(dt, this.#you, this.life.dark);
     this.#aimCamera();
+    this.#chips.step(dt);
     this.danger.draw(dt, this.camera, this.#inside ? this.house.van.cab.back : null);
     this.#shadeDoors();
     if (this.rummage.stage.visible) {
@@ -1200,6 +1207,8 @@ export class Game {
     const up = windows.plans[index]!.y > 0;
     if (windows.passable(index)) return { label, main: up ? 'Drop out' : 'Climb out', other: curtains, tip: broken ? null : 'Shut' };
     const open = climbs ? 'Open window' : null;
+    // No time for the catch, or the curtains.
+    if (climbs && this.danger.chased) return { label, main: 'Break through', other: open };
     return curtains ? { label, main: curtains, other: open } : { label, main: open };
   }
 
@@ -1258,17 +1267,24 @@ export class Game {
     } else if (says === 'Climb in' || says === 'Climb out' || says === 'Drop out') {
       this.#startClimb(index);
       return;
+    } else if (says === 'Break through') {
+      if (!this.#startClimb(index, true)) return;
+      windows.smash(index);
+      this.sound.glass(at, true);
+      this.#kick = 1;
+      this.danger.noise(at, NOISE_METRES.smash);
     } else return;
     this.outside.changed();
   }
 
-  #startClimb(window: number): void {
+  /** `through` is without opening it first. Returns whether you've gone. */
+  #startClimb(window: number, through = false): boolean {
     const { world } = this;
     const out = this.#roomNow() >= 0;
     const to = world.landing(window, out, this.#at);
     if (!to) {
       this.#buttons.tell('There’s no room on the other side');
-      return;
+      return false;
     }
     const { along, out: way } = world.windows.plans[window]!;
     const going = out ? way : -way;
@@ -1282,13 +1298,14 @@ export class Game {
     this.#speed.x = this.#speed.z = 0;
     this.#climb = {
       window,
-      seconds: world.windows.plans[window]!.y > 0 && out ? WINDOWS.dropSeconds : WINDOWS.climbSeconds,
+      seconds: world.windows.plans[window]!.y > 0 && out ? WINDOWS.dropSeconds : through ? WINDOWS.throughSeconds : WINDOWS.climbSeconds,
       from: { ...this.#at, floor: this.#height, yaw: this.#yaw, pitch: this.#pitch },
       to: { ...to, floor: floorAt(world.groundAt(), to.x, to.z), yaw: this.#yaw + turn },
       time: 0,
-      cut: world.windows.isBroken(window),
+      cut: through || world.windows.isBroken(window),
     };
-    this.sound.sash(world.windows.plans[window]!);
+    if (!through) this.sound.sash(world.windows.plans[window]!);
+    return true;
   }
 
   /** Which way you're facing, along the ground. */
@@ -2660,6 +2677,15 @@ export class Game {
   cast(draw: () => void): void {
     const { region } = this.light;
     this.house.cast(region, () => this.view.cast(region, draw));
+  }
+
+  /** Bits fly off a door on the side away from whoever's hitting it, and more the nearer it is to going. */
+  #splinter(index: number, through: boolean): void {
+    const { doors, plan } = this.world;
+    const { x, z, y = 0, along, width, kind } = plan.doors[index]!;
+    if (kind === 'greenhouse') return;
+    const hurt = doors.hurtOf(index);
+    this.#chips.burst(new Vector3(x, y + 1, z), along === 'x' ? { x: 1, z: 0 } : { x: 0, z: 1 }, width * 0.42, doors.pushed(index), through ? 34 : Math.round(3 + hurt * 9), through ? 1 : hurt, y, CHIPPED);
   }
 
   #hangDoors(): void {

@@ -11,6 +11,8 @@ const WALL = -4.68;
 /** A way round the side of a house this wide can be walked down. */
 const PASSAGE = [1.3, 1.75] as const;
 const SLOT = [0.35, 0.6] as const;
+/** With no way round on either side of the fence, one of them has to be wide enough to drop into from a window. */
+const SQUEEZE = 0.68;
 /** The near edge of the road, the far one, and the white line. */
 const ROAD = WALL - YARD.wall.thick - YARD.pavement - YARD.kerb;
 const FAR = ROAD - YARD.roadWide;
@@ -33,6 +35,7 @@ export function streetFrom(seed: number): StreetPlan {
   const sheds: DoorPlan[] = [];
 
   let x = 0;
+  let tight = true;
   for (let i = 0; i < STREETS.houses; i++) {
     // Every house has a way round at least one side of it, and some have two.
     const both = rng() < 0.3;
@@ -42,7 +45,9 @@ export function streetFrom(seed: number): StreetPlan {
       const [least, most] = wide ? PASSAGE : SLOT;
       return about(rng, least, most);
     };
-    const [before, after] = [gap(open.left), gap(open.right)];
+    const [near, after] = [gap(open.left), gap(open.right)];
+    const before = tight && !open.left ? Math.max(near, SQUEEZE) : near;
+    tight = !open.right;
     const front = WALL + YARD.garden + about(rng, 0, 0.9);
     const house: Built = build(rng, x + before, front);
     const { outer } = house;

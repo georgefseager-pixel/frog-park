@@ -48,6 +48,8 @@ export type Hooks = {
   readonly jarred: (hard: number, side: number) => void;
   /** A door or a window has just been broken in. */
   readonly broken: (gate: number) => void;
+  /** And one's been hit, whether or not it held. */
+  readonly splintered: (door: number, through: boolean) => void;
   /** One of them is beating on the van, with you in it. */
   readonly beaten: (by: Zombie) => void;
 };
@@ -114,6 +116,7 @@ export class Danger {
           if (glass) came === 'through' ? sound.glass(at, here) : sound.rattle(at, here);
           else {
             sound.thump(at, here);
+            if (came !== 'held') hooks.splintered(gate, came === 'through');
             if (came === 'through') sound.doorFalls(at, here);
             else if (came === 'hurt') sound.splinter(at, here, world.doors.hurtOf(gate));
           }

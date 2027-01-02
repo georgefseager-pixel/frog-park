@@ -31,7 +31,8 @@ const SIZES: Readonly<Record<WindowSize, Pick<Opening, 'width' | 'bottom' | 'hei
   big: { width: 2, bottom: 0.82, height: 1.36 },
   wide: { width: 1.7, bottom: 0.9, height: 1.26 },
   kitchen: { width: 1.3, bottom: 1.08, height: 1.05 },
-  small: { width: 0.7, bottom: 1.3, height: 0.8 },
+  // Nobody should run to a window and find it's too small to get out of.
+  small: { width: 0.74, bottom: 1.1, height: 1 },
   slit: { width: 1.2, bottom: 1.02, height: 1.1 },
 };
 
