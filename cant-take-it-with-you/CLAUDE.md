@@ -68,6 +68,8 @@ The project owner has asked for these. They win over `design.md`.
 - **It should be obvious when a door’s being broken down.** It lurches (`Doors.hung`), splits (`Battered`) and sheds bits of wood (`Chips`), more with every blow.
 - **Weapons break in the end,** with a warning well before.
 - **The van runs them over,** and they stay down. Knocking the same ones down over and over is “really goofy”.
+- **Running over too many damages it.** It’s dented, then its screen cracks, then it steams, and from there it’s slower, louder and harder to start (`BATTERED`). It always drives, though, and always gets through a crowd. A spanner mends it. The dents are `scene/dents.ts`, and no zombie ever leaves blood on it.
+- **The backpack’s the shape of a backpack,** in the room and on its grid: a narrower row on top, and the bottom corners snipped (`GRIDS.backpack.shape`). A mirror and a road sign don’t fit it, so they’re carried by hand. Saves from before are repacked as they’re read (`repacked` in `save.ts`).
 - **Bleeding says so,** in words, under the clock (`#wounds`). Red dots alone weren’t clear.
 - **Doors last.** They broke “too quickly”. Numbers are `SIEGE.doors`, and a crowd counts for less than its number (`Doors.strike`).
 - **Zombies fall flat coming in by a window,** and have to pull themselves up off the floor. They never slide in and flip upright.
@@ -84,7 +86,8 @@ The project owner’s ideas, not to be built until their phase:
 - **Phase 8, little touches:** cups to drink from, plates and cutlery to eat with, and the like each give a very minor boost to comfort, and add up. Only ever a boost: going without costs nothing. See “Little touches” in `design.md`, and look for more of them.
 - **Phase 8, smoking:** you can choose for your character to be a smoker, and then cigarettes matter. See “Smoking” in `design.md`.
 - **Phase 9, changing clothes:** a button at the top left, and swapping with what you’ve got on. Most are the same, a few change your stats a little and say so first, and a zombie can rip your jumper. Some give you extra slots, like a belt that keeps a weapon out of your bag. See “Changing clothes” in `design.md`.
-- **Phase 9, bags:** different kinds hold different amounts, they’re fairly rare, and you swap the old one for the new. What you have now is a small rucksack. See “Bags” in `design.md`.
+- **Phase 9, bags:** different kinds hold different amounts, they’re fairly rare, and you swap the old one for the new. What you have now is a small rucksack. Rarer ones should have different, more useful shapes, which a grid’s `shape` already allows. See “Bags” in `design.md`.
+- **Phase 8, water:** very rarely a sink, bath or toilet is full, to drink from there and then or to fill something from. Drinking leaves an empty that can be refilled. Open vessels can be carried to the van, and spill in the backpack or any other container. It’s one system with the rain. See “Water” in `design.md`.
 - **Phase 8, rain:** it’s rare, and anything that could hold water fills up if it’s been left outdoors in the compound. See “Catching rain” in `design.md`.
 - **Phase 8, houseplants:** a dead plant and a packet of seeds make a pot you can grow something in, and ending the day asks whether to spend some water on it. The project owner gave this as the model for the kind of extra mechanic the game should have more of.
 

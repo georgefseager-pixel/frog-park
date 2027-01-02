@@ -84,8 +84,8 @@ Everything has a footprint on a grid, like Resident Evil’s inventory. Items ca
 
 | Space | Starting grid | Fits, for example |
 | --- | --- | --- |
-| Small rucksack, which you start with | 6 × 5 | A bear, a crowbar, three tins, two bottles of water |
-| Better bags, when you find them | Up to 8 × 7. See Bags | A gnome collection |
+| Small rucksack, which you start with | 6 × 6, with the corners off. 32 squares | A bear, a crowbar, three tins, two bottles of water |
+| Better bags, when you find them | Up to 8 × 7, in all sorts of shapes. See Bags | A gnome collection |
 | Hatchback | 8 × 6 | An armchair, a chest of drawers and a few loose finds |
 | Van | 11 × 8 | A sofa, a wardrobe and a grandfather clock, with gaps to fill |
 | Horsebox | 10 × 6, one space reserved for a large animal | A horse and its bucket |
@@ -112,16 +112,18 @@ If an item doesn’t fit where it’s dropped, try the rotated version before re
 
 ### Bags
 
-You start with a small rucksack. There are better ones out there, and each kind holds a different amount.
+You start with a small rucksack. There are better ones out there, and each kind holds a different amount, in a different shape.
 
-| Bag | Grid | Where you might find one |
+| Bag | Grid, at its widest | Where you might find one |
 | --- | --- | --- |
-| Small rucksack | 6 × 5 | It’s yours from the start |
+| Small rucksack | 6 × 6 | It’s yours from the start |
 | School bag | 6 × 6 | A child’s bedroom, or hung up in a hall |
 | Sports holdall | 8 × 5 | The bottom of a wardrobe |
 | Hiking rucksack | 7 × 6 | The cupboard under the stairs, or a shed |
 | Big travelling rucksack | 8 × 7 | Hardly ever, in the house of someone who went places |
 
+- **The space inside is the shape of the bag.** The small rucksack has a narrower row at the top, and its bottom corners snipped off. It should look like the bag it is, and not like a box.
+- **Rarer bags have more useful shapes,** and not only more room. A holdall is long and low with square corners, so a guitar or a cricket bat goes in flat. A hiking rucksack is tall, with a pocket on each side that’s a space of its own.
 - **They’re fairly rare.** Most trips turn up none, so finding a better one is an event. The biggest might take many trips.
 - **You wear one at a time,** and swap it for another when you find one. It works the same way as changing clothes.
 - **Your things come across with you,** laid out just as they were. If they won’t all go in the new one, take something out first.
@@ -170,6 +172,9 @@ You drive the van yourself, from the driver’s seat, into every area and out ag
 - **Reaching it should feel like a lucky escape.** However many are round it, they never stop it dead, so you’re never sat there with nothing you can do.
 - **It isn’t a safe place to be, though.** They come to the noise, and beat on it while it’s standing still or pushing through a crowd. The side windows crack, then go, and then they can reach you. Driving off is the answer.
 - **It runs them over.** Hit one at speed and it goes straight down. Slower, and the van leans on it until it loses its footing. Either way the van goes over it with a bump, and it doesn’t get up again. Each one slows you down and makes a noise, and there’s no gore.
+- **Running them over damages the van.** A few do nothing but dent it. Keep it up, and the windscreen cracks, a headlamp goes, and in the end it steams. By then it’s slower, louder and harder to start.
+- **It always gets you home.** However bad it is, it’s still much faster than they are and still gets through a crowd. What it costs you is quiet, and time.
+- **You mend it yourself,** with a spanner in your backpack. It takes longer the worse it is, and it’s noisy, so it’s a job for home. Whatever you’ve put right stays put right if you have to stop.
 - **If it looks like a house, you can go in it.** Nothing at the edge of a street is there only for show. What’s beyond is hedges, trees, walls and sky.
 - **The drive there and back is part of the trip.** You see the van on the road and the time going by, never a blank screen that looks as if the game has stopped.
 - **Leaving means driving out,** the way you came in.
@@ -326,6 +331,17 @@ This is the model for the kind of extra the game should be full of: two things y
 
 **Keep adding things like this.** Learning to play something is another. They’re small, they use what’s already in the houses, and each one gives you something new to look for.
 
+### Water
+
+Clean water is scarce. What there is can be poured from one thing into another, and it behaves the same way wherever it came from.
+
+- **Empties are worth keeping.** Drink a bottle of water or a carton of milk and you’re left with the empty. Fill it again wherever you find water.
+- **Very rarely, there’s some already there.** The taps are dry, but somebody may have filled the bath, a sink or a basin while they still could, and there’s what’s left in a toilet. You can see whether there’s any in it.
+- **Drink it on the spot,** which is worth doing if you’re thirsty in the middle of a trip, or fill whatever you’ve got with you and take it home.
+- **Anything that holds water can carry it.** With a lid on, it goes anywhere. Without one, such as a saucepan or a bucket, it has to be carried in your hands to the van, where it rides safely.
+- **Open ones spill** if they’re put in your backpack, or in a drawer or a box. The game says so first.
+- **You can see how much is in it,** and it has a name to match: “Saucepan (Half full)”.
+
 ### Catching rain
 
 Now and then it rains. Anything you’ve left outdoors in your own yard that can hold water will have filled up.
@@ -335,7 +351,7 @@ Now and then it rains. Anything you’ve left outdoors in your own yard that can
 - **It doesn’t rain often,** so you can’t live on it. It’s a lucky morning, and a reason to have put the saucepans out.
 - **You see and hear it.** Rain on the roof and down the windows, wet ground, and water lying in whatever you left out.
 - **The rundown says so:** “It rained in the night. Two saucepans and the bucket filled up.”
-- **It’s the same water as any other.** Drink it, make coffee with it, or give it to the plants.
+- **It’s the same water as any other.** See Water. Drink it, make coffee with it, or give it to the plants.
 - **Nothing tells you to do it.** The first time it rains on a bucket you left out by accident, you’ll work it out.
 
 ### Learning to play something
@@ -605,6 +621,7 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 | Driving | 9 m with the engine ticking over, 11 m at a crawl, 35 m or more at speed |
 | Running into something | 8 m for a scrape, 24 m for a zombie, 30 m for a crash. Furniture is in between, and louder the heavier it is |
 | Getting in or out of the van | 5 to 6 m |
+| Mending the van | 10 m, for as long as it takes |
 | Running a generator | 20 m, for as long as it’s on. Only out on a trip: at home, noise does nothing |
 | Playing a radio or a record | 11 m, for as long as it’s on. Only out on a trip, too |
 | Pouring fuel, or cooking on a stove | 4 m |
@@ -773,7 +790,7 @@ Phases 0 to 6 are built. Build one phase at a time, and play it on a real phone 
 
 ### Phase 8: Days at home
 
-- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Little touches, such as eating off a plate. Growing houseplants, from a dead one and some seeds. Instruments, and learning to play them from books. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help. Choosing whether they smoke, and cigarettes. Rain, every so often, and things left out in the yard filling up with it.
+- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Little touches, such as eating off a plate. Growing houseplants, from a dead one and some seeds. Instruments, and learning to play them from books. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help. Choosing whether they smoke, and cigarettes. Water that can be poured: empties to keep and refill, the odd full bath or sink, and open things that spill in a bag. Rain, every so often, and things left out in the yard filling up with it.
 - **Leave out:** anything that makes comfort or boredom a way to die.
 - **Done when:** the rundown matches what’s really in the home, at least 30 kinds of item affect it, and a well-filled home is clearly happier than a bare one.
 - **Play test:** does the rundown make you want to go and find something?
@@ -781,7 +798,7 @@ Phases 0 to 6 are built. Build one phase at a time, and play it on a real phone 
 ### Phase 9: More to want
 
 - **Build:** the other regions and their buildings, animals and the things they use, planters, the toy catalogue, more vehicles, and well over 60 item types, with everything under Must-have finds. Split this into one published update for clothes and bags, which comes first, then one per region.
-- **Build, clothes and bags:** wearing what you find, and swapping it with what you’ve got on. Jumpers that get ripped, the few clothes that make a difference, belts and pockets that hold things, and better bags to find.
+- **Build, clothes and bags:** wearing what you find, and swapping it with what you’ve got on. Jumpers that get ripped, the few clothes that make a difference, belts and pockets that hold things, and better bags to find, each with its own shape inside.
 - **Leave out:** new systems that aren’t in this doc.
 - **Done when:** each region has its own buildings and at least five items you rarely find elsewhere, and nothing under Must-have finds is missing.
 - **Play test:** do two players end up with completely different homes?
@@ -822,7 +839,7 @@ None of these block Phases 0 to 3.
 
 | Question | Options | Suggested default |
 | --- | --- | --- |
-| What happens if you drive into a zombie? | Nothing, it’s knocked down, or it damages the van | Decided: the van runs it over, and it stays down. It’s loud, it slows you, and there’s no gore |
+| What happens if you drive into a zombie? | Nothing, it’s knocked down, or it damages the van | Decided: the van runs it over, and it stays down. It’s loud, it slows you, and too many of them damage the van. There’s no gore |
 | Can you move house? | One home for life, or move and leave behind what won’t fit | One home for life |
 | How many floors do houses have? | Bungalows only, or two storeys | Bungalows first; add upstairs in Phase 6 |
 | Do bites infect you? | Yes, as in Project Zomboid, or injuries only | Injuries only, so death stays fair |
