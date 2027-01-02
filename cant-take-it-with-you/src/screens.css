@@ -483,10 +483,10 @@
 }
 
 #who .one {
+  position: relative;
   z-index: 1;
-  display: grid;
+  display: block;
   flex: 1 1 0;
-  grid-template-rows: 1fr 30px;
   min-width: 0;
   max-width: 150px;
   height: auto;
@@ -506,27 +506,20 @@
 }
 
 #who .cover {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-width: 0;
-  min-height: 0;
-  margin-bottom: 3px;
-  container-type: size;
+  position: absolute;
+  right: 0;
+  bottom: 33px;
+  left: 0;
   transform-origin: 50% 100%;
   transition:
     scale 0.22s cubic-bezier(0.3, 1.7, 0.5, 1),
     translate 0.22s ease-out;
-  perspective: 500px;
 }
 
 #who .turns {
   position: relative;
-  width: min(100cqw, 100cqh * var(--shape));
-  aspect-ratio: var(--shape);
-  transform-style: preserve-3d;
-  transition: transform 0.42s cubic-bezier(0.3, 0.7, 0.3, 1);
+  display: block;
+  margin: 0 auto;
 }
 
 #who .turns canvas {
@@ -534,18 +527,19 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+  transition: opacity 0s 0.12s;
 }
 
-#who .turns .rear {
-  transform: rotateY(180deg);
+#who .turns .rear,
+#who .hated .turns .front {
+  opacity: 0;
 }
 
 #who .one b {
-  justify-self: center;
-  align-self: center;
-  max-width: 100%;
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  translate: -50%;
   padding: 3px 8px 4px;
   border-radius: 2px;
   background: var(--cream);
@@ -564,12 +558,14 @@
   color: var(--card);
 }
 
-#who .heart {
+/* Stuck on the front of the one you love, and right across the back of the one you can’t stand. */
+#who .heart,
+#who .cross {
   position: absolute;
-  right: 50%;
   bottom: 4px;
-  width: 40px;
-  margin-right: -20px;
+  left: 50%;
+  width: 44px;
+  margin-left: -22px;
   opacity: 0;
   scale: 0.2;
   transition:
@@ -577,7 +573,18 @@
     opacity 0.1s 0.06s;
 }
 
-#who .heart svg {
+#who .cross {
+  top: 50%;
+  bottom: auto;
+  width: min(88%, 92px);
+  margin: 0;
+  translate: -50% -50%;
+  scale: 1.9;
+  transition-delay: 0.2s;
+}
+
+#who .heart svg,
+#who .cross svg {
   display: block;
   overflow: visible;
   fill: #e0462d;
@@ -587,19 +594,31 @@
   filter: drop-shadow(0 2px 2px rgb(14 6 2 / 0.5));
 }
 
+#who .cross svg {
+  fill: var(--ink);
+  stroke-width: 7;
+}
+
 #who .loved .heart {
   opacity: 1;
   scale: 1;
   rotate: -8deg;
 }
 
-#who .hated .turns {
-  transform: rotateY(180deg);
+#who .hated .turns .rear {
+  opacity: 1;
+  filter: brightness(0.72);
+}
+
+#who .hated .cross {
+  opacity: 1;
+  scale: 1;
 }
 
 #who .hated b {
-  background: #b9a98a;
-  text-decoration: line-through;
+  background: var(--ink);
+  color: var(--cream);
+  text-decoration: line-through 2px;
 }
 
 #who footer {
@@ -670,6 +689,10 @@
 
   #who .one {
     max-width: 130px;
+  }
+
+  #who .loved .cover {
+    scale: 1.05;
   }
 
   #who footer button {

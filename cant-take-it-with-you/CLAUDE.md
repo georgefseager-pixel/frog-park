@@ -112,7 +112,7 @@ Run everything from this folder.
 - **Publish only with that command.** It swaps this game’s folder on `gh-pages` and can’t alter another. It needs a clean `cant-take-it-with-you` branch.
 - **GitHub Pages serves `gh-pages`** at https://georgefseager-pixel.github.io/frog-park/cant-take-it-with-you/. Add `?stats` for frame rate, resolution and build id.
 - **Tuning numbers** go in `src/tuning.ts` and nowhere else.
-- **Screens:** `src/screens.css` has all the full pages and `src/style.css` the buttons and gauges over the game. `.printed` is the family they share: cream card, dark ink, a red button for the main thing, and three typefaces (`src/fonts/`, free licences) as `--title`, `--text` and `--hand`, which needs 22 px or more. Look at every one both ways up, with a phone’s notch.
+- **Screens:** `src/screens.css` has all the full pages and `src/style.css` the buttons and gauges over the game. `.printed` is the family they share: cream card, dark ink, a red button for the main thing, and three typefaces (`src/fonts/`, free licences) as `--title`, `--text` and `--hand`, which needs 22 px or more. Look at every one both ways up, with a phone’s notch, **and in Safari’s engine as well as Chrome’s** (`scripts/safari.py` says how). The shelves of books came out empty on the owner’s iPhone and nowhere else, because Safari gave them no height. Container queries (`cqw`, `cqh`) and things turned round in 3D can’t be relied on there.
   - Who you are (`life/chooser.ts`): shelves of the game’s own books, records, films and games. Touch what you love, then what you can’t stand.
   - Clothes (`life/dressing.ts`): you as a paper doll (`art/paperdoll.ts`), with what there is to change into beside you.
   - The map (`life/atlas.ts`): on the van’s seat, with photos.

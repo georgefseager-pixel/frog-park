@@ -170,6 +170,8 @@ function backOf(front: HTMLCanvasElement): HTMLCanvasElement {
   return back;
 }
 const HEART = '<svg viewBox="0 0 40 38" aria-hidden="true"><path d="M20 35 C6 25 3 18 3 12 C3 6 8 3 12 3 C16 3 19 6 20 9 C21 6 24 3 28 3 C32 3 37 6 37 12 C37 18 34 25 20 35 Z"/></svg>';
+/** Two strokes of a fat brush. */
+const CROSS = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M13 7 C20 14 25 20 30 25 C36 19 42 12 49 6 C52 7 54 10 55 13 C48 20 41 26 36 31 C42 37 48 43 54 51 C52 54 49 55 46 56 C40 49 35 43 30 37 C24 43 18 50 12 55 C9 54 6 51 5 48 C12 42 18 36 24 31 C18 25 12 19 6 13 C7 10 10 8 13 7 Z"/></svg>';
 
 /** Asks it all, and waits. `draw` makes the pictures. */
 export async function choose(draw: Draw): Promise<Chosen> {
@@ -233,11 +235,11 @@ function shelf(root: HTMLElement, art: Art, at: number, of: number, pictures: re
     front.className = 'front';
     const turns = make('span', 'turns');
     turns.append(front, backOf(front));
-    // As big as there's room for, without changing shape.
-    turns.style.setProperty('--shape', `${front.width / front.height}`);
-    const heart = make('span', 'heart');
+    const [heart, cross] = [make('span', 'heart'), make('span', 'cross')];
     heart.innerHTML = HEART;
-    cover.append(turns, heart);
+    cross.innerHTML = CROSS;
+    turns.append(heart, cross);
+    cover.append(turns);
     one.append(cover, make('b', '', genre));
     one.dataset.genre = genre;
     return one;
@@ -253,9 +255,23 @@ function shelf(root: HTMLElement, art: Art, at: number, of: number, pictures: re
       }),
     );
   };
-  lay();
-  addEventListener('resize', lay);
+  // Each is as big as there's room for, without changing shape. It's worked out here because Safari leaves no room at all if it's asked to.
+  const fit = () => {
+    const sizes = books.map((one) => [one.clientWidth - 6, one.clientHeight - 33] as const);
+    books.forEach((one, i) => {
+      const { width, height } = pictures[i]!;
+      const share = Math.min(Math.max(sizes[i]![0], 20) / width, Math.max(sizes[i]![1], 20) / height);
+      const { style } = one.querySelector<HTMLElement>('.turns')!;
+      [style.width, style.height] = [`${Math.round(width * share)}px`, `${Math.round(height * share)}px`];
+    });
+  };
+  const turned = () => {
+    lay();
+    fit();
+  };
   root.replaceChildren(head, unit, foot);
+  lay();
+  addEventListener('resize', turned);
 
   // Which of the two questions it's on, and the two answers.
   let second = answers[at * 2] !== null || answers[at * 2 + 1] !== null;
@@ -265,12 +281,17 @@ function shelf(root: HTMLElement, art: Art, at: number, of: number, pictures: re
     for (const one of books) {
       const { genre } = one.dataset;
       one.classList.toggle('loved', genre === loves);
+      const turns = one.classList.contains('hated') !== (genre === hates);
       one.classList.toggle('hated', genre === hates);
+      // Turned round and back by hand, which looks the same everywhere.
+      if (turns && one.isConnected) one.querySelector('.turns')!.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0.04)', offset: 0.4, easing: 'ease-out' }, { transform: 'scaleX(1)' }], { duration: 300, easing: 'ease-in' });
       one.setAttribute('aria-label', `${genre}${genre === loves ? ', your favourite' : genre === hates ? ', can’t stand it' : ''}`);
     }
     go.textContent = !second ? 'No favourite' : hates ? 'Next' : 'I don’t mind any of them';
     go.classList.toggle('plain', !second || !hates);
     back.hidden = !at && !second;
+    // A longer question leaves less room.
+    fit();
   };
   show();
   return new Promise((done) => {
@@ -279,7 +300,7 @@ function shelf(root: HTMLElement, art: Art, at: number, of: number, pictures: re
       if (!button) return;
       const leave = (way: 1 | -1) => {
         root.removeEventListener('click', tap);
-        removeEventListener('resize', lay);
+        removeEventListener('resize', turned);
         done(way);
       };
       const genre = button.dataset.genre;
