@@ -19,7 +19,7 @@ export function showGuide(set: SetKey, have: ReadonlySet<number>, draw: (things:
   const root = document.querySelector<HTMLElement>('#guide')!;
   const find = <T extends HTMLElement>(part: string) => root.querySelector<T>(part)!;
   const all = typeOf(type).variations.map((_, variation) => ({ type, variation }));
-  root.className = set;
+  root.className = `printed ${set}`;
   find('h2').textContent = title;
   find('header p').textContent = under;
   find('header b').textContent = `${have.size} of ${all.length}`;

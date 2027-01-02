@@ -6,7 +6,7 @@ body {
   overscroll-behavior: none;
   background: #1c1a17;
   color: #d8d2c2;
-  font: 16px/1.5 system-ui, sans-serif;
+  font: 600 16px/1.5 var(--text);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -56,10 +56,10 @@ body {
   padding: calc(env(safe-area-inset-top) + 17px) calc(env(safe-area-inset-right) + 14px) 14px
     calc(env(safe-area-inset-left) + 190px);
   background: linear-gradient(rgb(18 15 12 / 0.82), rgb(18 15 12 / 0.6) 70%, transparent);
-  color: #e6dfce;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
+  color: var(--card);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
   text-align: center;
   text-wrap: balance;
   pointer-events: none;
@@ -80,11 +80,13 @@ body {
 
 #gauges .gauge {
   position: relative;
-  width: 28px;
-  height: 28px;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
   padding: 5px;
+  border: 2px solid var(--ink);
   border-radius: 50%;
-  background: rgb(18 15 12 / 0.55);
+  background: var(--card);
 }
 
 #gauges svg {
@@ -92,25 +94,30 @@ body {
   width: 100%;
   height: 100%;
   overflow: visible;
-  color: #e6dfce;
 }
 
 #gauges .outline {
-  fill: rgb(230 223 206 / 0.16);
-  stroke: currentcolor;
-  stroke-width: 1.5;
+  fill: #ece0c2;
+  stroke: var(--ink);
+  stroke-width: 1.7;
 }
 
+/* Food, water and health, in the colours they are in the diary. */
 #gauges .level {
-  fill: currentcolor;
+  fill: #e29a35;
 }
 
-#gauges .low svg {
-  color: #e6a14c;
+#gauges :nth-child(2) .level {
+  fill: #4c9ac9;
 }
 
-#gauges .empty svg {
-  color: #e2644a;
+#gauges :nth-child(3) .level {
+  fill: #d2452f;
+}
+
+#gauges .low {
+  border-color: #cf3422;
+  box-shadow: 0 0 0 2px #cf3422;
 }
 
 #gauges .empty {
@@ -120,17 +127,19 @@ body {
 @keyframes throb {
   50% {
     transform: scale(1.14);
-    background: rgb(74 20 12 / 0.8);
+    background: #f3b8a6;
   }
 }
 
 /* Breath, which only shows once you've used some. */
 #breath {
+  box-sizing: border-box;
   width: 128px;
-  height: 5px;
-  margin: 6px 0 0;
-  border-radius: 3px;
-  background: rgb(18 15 12 / 0.55);
+  height: 10px;
+  margin: 7px 0 0;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: rgb(43 33 26 / 0.6);
   overflow: hidden;
   opacity: 0;
   transition: opacity 0.5s;
@@ -143,7 +152,7 @@ body {
 #breath i {
   display: block;
   height: 100%;
-  background: #e6dfce;
+  background: var(--card);
   transform-origin: left;
 }
 
@@ -153,9 +162,9 @@ body {
 
 #time {
   margin: 5px 0 0 3px;
-  color: #ece5d4;
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--card);
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.3;
   text-shadow: 0 0 5px rgb(18 15 12 / 0.9), 0 0 2px rgb(18 15 12 / 0.9);
 }
@@ -163,9 +172,9 @@ body {
 /* How you're getting on at home. */
 #mood {
   margin: 1px 0 0 3px;
-  color: #ece5d4;
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--card);
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.3;
   text-shadow: 0 0 5px rgb(18 15 12 / 0.9), 0 0 2px rgb(18 15 12 / 0.9);
 }
@@ -177,12 +186,13 @@ body {
   gap: 1px;
   width: max-content;
   margin: 6px 0 0;
-  padding: 4px 10px 4px 7px;
-  border-radius: 13px;
-  background: rgb(92 20 12 / 0.86);
-  color: #fbe3da;
-  font-size: 13px;
-  font-weight: 600;
+  padding: 3px 10px 3px 7px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--red);
+  color: var(--card);
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.3;
 }
 
@@ -193,7 +203,7 @@ body {
 #wounds svg {
   width: 14px;
   height: 14px;
-  fill: #ff6f55;
+  fill: #ffd9cc;
 }
 
 #wounds svg:last-of-type {
@@ -243,9 +253,9 @@ body {
   min-width: 0;
   height: 38px;
   padding: 0;
-  border: 0;
+  border: 2px solid var(--ink);
   border-radius: 50%;
-  background: rgb(18 15 12 / 0.55);
+  box-shadow: none;
 }
 
 /* A bigger target than it looks. */
@@ -259,7 +269,7 @@ body {
   width: 4px;
   height: 14px;
   border-radius: 1px;
-  background: #e6dfce;
+  background: var(--ink);
 }
 
 /* What you've got on, with a picture of it. */
@@ -271,9 +281,9 @@ body {
   min-width: 0;
   height: 38px;
   padding: 0;
-  border: 0;
+  border: 2px solid var(--ink);
   border-radius: 50%;
-  background: rgb(18 15 12 / 0.55);
+  box-shadow: none;
 }
 
 #worn::after {
@@ -284,9 +294,9 @@ body {
 
 #worn canvas {
   display: block;
-  width: 32px;
-  height: 32px;
-  margin: 3px;
+  width: 30px;
+  height: 30px;
+  margin: 2px;
 }
 
 /* Looking out of a diving helmet. Not while you're looking down into something. */
@@ -321,116 +331,6 @@ body {
   visibility: hidden !important;
 }
 
-/* Over everything, when you've been away. Nothing moves until it's pressed. */
-#pause {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgb(13 11 9 / 0.72);
-  touch-action: none;
-}
-
-#pause > div {
-  display: grid;
-  justify-items: center;
-  gap: 16px;
-  padding: 24px;
-}
-
-#pause :is(.on, .keep) {
-  height: 64px;
-  padding: 0 34px;
-  border-radius: 32px;
-  background: rgb(150 104 50);
-  border-color: rgb(245 226 188 / 0.6);
-  font-size: 20px;
-}
-
-/* Well away from the thumb that only wants to carry on. */
-#pause .reset {
-  margin-top: 36px;
-  background: rgb(13 11 9 / 0.5);
-}
-
-#pause .sure {
-  max-width: 400px;
-}
-
-#pause p {
-  margin: 0 0 12px;
-  color: #ece5d4;
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-align: center;
-  text-wrap: balance;
-}
-
-/* What you're going without, for something to think about. */
-#pause .wants {
-  position: absolute;
-  inset: auto 0 calc(env(safe-area-inset-bottom) + 40px);
-  margin: 0 auto;
-  padding: 0 32px;
-  max-width: 420px;
-  color: rgb(236 229 212 / 0.85);
-  font-size: 16px;
-  font-weight: 500;
-}
-
-/* One question, and its two answers. */
-#ask {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgb(13 11 9 / 0.72);
-  touch-action: manipulation;
-}
-
-#ask > div {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  max-width: 400px;
-  padding: 24px;
-}
-
-#ask p {
-  margin: 0 0 12px;
-  color: #ece5d4;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-align: center;
-  text-wrap: balance;
-}
-
-#ask .yes {
-  height: 64px;
-  padding: 0 34px;
-  border-radius: 32px;
-  background: rgb(150 104 50);
-  border-color: rgb(245 226 188 / 0.6);
-  font-size: 20px;
-}
-
-/* Only there if the phone won't give the page its whole screen. */
-#pause .trouble {
-  position: absolute;
-  inset: auto 0 calc(env(safe-area-inset-bottom) + 8px);
-  margin: 0;
-  color: rgb(236 229 212 / 0.55);
-  font-size: 11px;
-  font-weight: 400;
-}
-
-#pause .lose {
-  margin-top: 12px;
-  background: rgb(138 40 28);
-}
-
 /* The end. Only what's in front of you, and then the title. */
 .over :is(#you, #sense, #note, #update, #hurt, #visor, #deck, #fight, #bag, #belt, #use, #close, #stop, #worn) {
   display: none;
@@ -453,7 +353,7 @@ body {
   margin: 0;
   max-width: min(84vw, 15ch);
   color: #ded5c0;
-  font: 400 clamp(38px, 9.5vmin, 74px) / 1.16 Georgia, 'Times New Roman', serif;
+  font: 400 clamp(40px, 10vmin, 78px) / 1.08 var(--title);
   text-align: center;
   text-wrap: balance;
   opacity: 0;
@@ -466,23 +366,27 @@ body {
   }
 }
 
+/* Printed, like everything else there is to press. */
 button {
   position: relative;
   box-sizing: border-box;
   min-width: 96px;
   height: 52px;
-  padding: 0 22px;
-  border: 1px solid rgb(230 223 206 / 0.38);
-  border-radius: 26px;
-  background: rgb(28 24 20 / 0.76);
-  color: #ece5d4;
-  font: 600 17px/1 system-ui, sans-serif;
+  padding: 0 20px;
+  border: 2px solid var(--ink);
+  border-radius: 15px;
+  background: rgb(255 250 240 / 0.95);
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--ink);
+  font: 700 17px/1 var(--text);
   white-space: nowrap;
   touch-action: manipulation;
 }
 
 button:is(:active, .down) {
-  background: rgb(70 61 50 / 0.9);
+  background: #eadcbd;
+  box-shadow: 0 1px 0 var(--ink);
+  translate: 0 2px;
 }
 
 /* Everything the right thumb needs, stacked up from the corner. */
@@ -515,12 +419,13 @@ button:is(:active, .down) {
 #label {
   margin: 0;
   max-width: 62vw;
-  padding: 3px 12px;
-  border-radius: 14px;
-  background: rgb(18 15 12 / 0.55);
-  color: #ece5d4;
-  font-size: 15px;
-  font-weight: 600;
+  padding: 3px 11px 4px;
+  border-radius: 5px;
+  background: rgb(43 33 26 / 0.78);
+  color: var(--card);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
   text-align: right;
   text-wrap: balance;
 }
@@ -528,18 +433,18 @@ button:is(:active, .down) {
 /* How far along a job is. */
 #progress {
   box-sizing: border-box;
-  width: 172px;
-  height: 10px;
-  padding: 2px;
-  border-radius: 5px;
-  background: rgb(18 15 12 / 0.62);
+  width: 176px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: var(--card);
+  overflow: hidden;
 }
 
 #progress i {
   display: block;
   height: 100%;
-  border-radius: 3px;
-  background: #d9a55c;
+  background: #e8a33a;
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -547,24 +452,26 @@ button:is(:active, .down) {
 #main.big {
   min-width: 172px;
   height: 68px;
-  border-radius: 34px;
-  background: rgb(150 104 50 / 0.92);
-  border-color: rgb(245 226 188 / 0.6);
-  font-size: 20px;
+  border-radius: 20px;
+  background: rgb(238 171 62 / 0.96);
+  box-shadow: 0 4px 0 var(--ink);
+  font-size: 21px;
 }
 
 #main.big:is(:active, .down) {
-  background: rgb(176 126 66 / 0.95);
+  background: #d5922a;
+  box-shadow: 0 1px 0 var(--ink);
+  translate: 0 3px;
 }
 
 /* Shoving, swinging, stamping, and dropping what you're holding to run. */
 :is(#main.urgent, #fight button) {
-  background: rgb(142 48 30 / 0.94);
-  border-color: rgb(255 214 190 / 0.66);
+  background: rgb(200 66 42 / 0.96);
+  color: var(--card);
 }
 
 :is(#main.urgent, #fight button):is(:active, .down) {
-  background: rgb(176 66 42 / 0.96);
+  background: #a53421;
 }
 
 /* Above everything in the corner, however much of it there is, so that neither ever moves the other. */
@@ -599,7 +506,7 @@ button:is(:active, .down) {
   position: absolute;
   inset: -9px;
   border-radius: 50%;
-  background: conic-gradient(#f0c888 calc(var(--done) * 360deg), rgb(18 15 12 / 0.6) 0);
+  background: conic-gradient(#ffd27a calc(var(--done) * 360deg), rgb(18 15 12 / 0.6) 0);
   mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
   pointer-events: none;
 }
@@ -676,8 +583,7 @@ button:is(:active, .down) {
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  background: rgb(150 104 50 / 0.92);
-  border-color: rgb(245 226 188 / 0.6);
+  background: rgb(238 171 62 / 0.96);
 }
 
 /* A flipper for each thumb. */
@@ -706,7 +612,7 @@ button:is(:active, .down) {
 }
 
 #pads .down {
-  filter: brightness(1.5);
+  filter: brightness(0.86);
 }
 
 /* Black between one place and the next. */
@@ -929,12 +835,12 @@ button:is(:active, .down) {
 
 #travel p {
   margin: 0;
-  font: 400 26px/1.3 Georgia, 'Times New Roman', serif;
+  font: 400 27px/1.2 var(--title);
 }
 
 #travel p + p {
   color: rgb(230 223 206 / 0.72);
-  font: 600 15px/1.5 system-ui, sans-serif;
+  font: 700 16px/1.5 var(--text);
 }
 
 @media (orientation: landscape) {
@@ -977,8 +883,8 @@ button:is(:active, .down) {
   border-top: 2px dashed rgb(236 229 212 / 0.5);
   background: rgb(24 20 16 / 0.8);
   color: #ece5d4;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 19px;
+  font-weight: 700;
   pointer-events: none;
 }
 
@@ -989,16 +895,18 @@ button:is(:active, .down) {
 
 #note {
   position: fixed;
-  inset: calc(env(safe-area-inset-top) + 72px) 0 auto;
+  inset: calc(env(safe-area-inset-top) + 134px) 0 auto;
   width: fit-content;
   max-width: 78vw;
   margin: 0 auto;
-  padding: 9px 18px;
-  border-radius: 20px;
-  background: rgb(18 15 12 / 0.84);
-  color: #ece5d4;
-  font-size: 15px;
-  font-weight: 600;
+  padding: 7px 16px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
   text-align: center;
   text-wrap: balance;
   pointer-events: none;
@@ -1010,38 +918,28 @@ button:is(:active, .down) {
   inset: calc(env(safe-area-inset-top) + 12px) 12px auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   max-width: 460px;
   margin: 0 auto;
-  padding: 8px 8px 8px 20px;
-  border: 1px solid rgb(245 226 188 / 0.45);
-  border-radius: 34px;
-  background: rgb(30 25 20 / 0.95);
+  padding: 11px 12px 14px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--cream);
+  box-shadow: 0 8px 24px rgb(10 6 3 / 0.45);
 }
 
 #update p {
   flex: 1;
   margin: 0;
-  color: #ece5d4;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 #update button {
-  min-width: 0;
-  height: 48px;
-  padding: 0 16px;
+  padding: 0 15px;
   font-size: 16px;
-}
-
-#update .no {
-  border-color: transparent;
-  background: none;
-}
-
-#update .yes {
-  background: rgb(150 104 50);
 }
 
 @media (orientation: landscape) {
@@ -1099,6 +997,10 @@ button:is(:active, .down) {
 
   #note {
     top: calc(env(safe-area-inset-top) + 60px);
+  }
+
+  #update {
+    top: calc(env(safe-area-inset-top) + 66px);
   }
 }
 
@@ -1181,7 +1083,7 @@ button:is(:active, .down) {
   position: relative;
   padding: 13px 16px 11px;
   border-radius: 3px 3px 0 0;
-  background: #1f5a60;
+  background: var(--teal);
   color: #f4e9cc;
 }
 
@@ -1191,14 +1093,12 @@ button:is(:active, .down) {
 
 #guide h2 {
   margin: 0;
-  font: 900 25px/1.1 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font: 400 29px/1.05 var(--title);
 }
 
 #guide header p {
   margin: 3px 0 0;
-  font: italic 15px/1.2 Georgia, 'Times New Roman', serif;
+  font: 600 16px/1.2 var(--text);
 }
 
 /* How many, in the corner, in pencil. */
@@ -1253,10 +1153,6 @@ button:is(:active, .down) {
   stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-#guide button {
-  border-color: rgb(51 41 28 / 0.35);
 }
 
 @media (orientation: landscape) {

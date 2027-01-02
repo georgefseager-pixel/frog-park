@@ -8,7 +8,8 @@ import type { Region } from './house/plan';
 import { Journey } from './journey';
 import { Strain } from './lean';
 import { choose } from './life/chooser';
-import { list, wants } from './life/evening';
+import { wants } from './life/evening';
+import { clockWords } from './life/gauges';
 import { Household } from './life/comfort';
 import { showAtlas } from './life/atlas';
 import { showGuide } from './life/guide';
@@ -450,10 +451,11 @@ async function start() {
     keeper?.write();
     cover.hidden = false;
     cover.querySelector('.trouble')!.textContent = screenTrouble();
-    const going = wants(new Household(journey.store), journey.self).slice(0, 3);
-    const lacking = cover.querySelector<HTMLElement>('.wants')!;
-    lacking.hidden = !going.length;
-    lacking.textContent = `Could do with ${list(going)}`;
+    // A list, like anyone would make.
+    const going = wants(new Household(journey.store), journey.self).slice(0, 4);
+    cover.querySelector('.pad h2')!.textContent = clockWords(journey.life.day, journey.life.hour);
+    cover.querySelector<HTMLElement>('.pad p')!.hidden = !going.length;
+    cover.querySelector('.pad ul')!.replaceChildren(...going.map((textContent) => Object.assign(document.createElement('li'), { textContent })));
     page.add('paused');
   };
   const carryOn = () => {
@@ -476,11 +478,11 @@ async function start() {
   cover.addEventListener('click', ({ target }) => {
     // The same tap that stopped it mustn't start it again, and nobody throws a home away by tapping twice.
     if (performance.now() - since < 350) return;
-    const button = (target as Element).closest('button')?.className;
+    const pressed = (button: string) => !!(target as Element).closest(`button.${button}`);
     if (!sure.hidden) {
-      if (button === 'keep') ask(false);
-      else if (button === 'lose') reset();
-    } else if (button === 'reset') ask(true);
+      if (pressed('keep')) ask(false);
+      else if (pressed('lose')) reset();
+    } else if (pressed('reset')) ask(true);
     else carryOn();
   });
   document.addEventListener('visibilitychange', () => {

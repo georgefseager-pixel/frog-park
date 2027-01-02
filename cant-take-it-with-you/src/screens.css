@@ -1421,3 +1421,208 @@
     margin: 0;
   }
 }
+
+/* Paused: the notepad off the side of the fridge ------------------------------------------- */
+
+#pause,
+#ask {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: radial-gradient(ellipse at center, rgb(20 13 8 / 0.5), rgb(10 6 3 / 0.84));
+}
+
+#pause {
+  touch-action: none;
+}
+
+#ask {
+  touch-action: manipulation;
+}
+
+#pause .menu {
+  display: grid;
+  gap: 14px;
+  width: min(78vw, 300px);
+  animation: turned 0.24s ease-out;
+}
+
+#pause .pad {
+  --row: 32px;
+
+  position: relative;
+  min-height: 96px;
+  margin-bottom: 18px;
+  padding: 34px 20px 24px;
+  background:
+    radial-gradient(circle at 50% 50%, #33261b 3.2px, rgb(60 44 30 / 0.35) 3.6px 4.4px, transparent 4.8px) 7px 8px / 19px 14px repeat-x,
+    linear-gradient(rgb(255 255 255 / 0.6), transparent 60px),
+    #fbf2da;
+  box-shadow:
+    2px 2px 0 #e6d8b6,
+    4px 4px 0 #d3c294,
+    0 14px 30px rgb(6 3 1 / 0.6);
+  color: #273e94;
+  font: 400 27px/var(--row) var(--hand);
+  rotate: -1.6deg;
+}
+
+/* What holds it there. */
+#pause .pad::before {
+  content: '';
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #f08a72, var(--red) 46%, #8f2716);
+  box-shadow: 0 4px 5px rgb(40 20 8 / 0.5);
+}
+
+#pause .pad h2 {
+  margin: 0;
+  font: inherit;
+  font-size: 32px;
+}
+
+#pause .pad p {
+  margin: 8px 0 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+#pause .pad ul {
+  margin: 4px 0 0;
+  padding: 0;
+  background: repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), rgb(92 128 168 / 0.36) calc(var(--row) - 1px) var(--row));
+  list-style: none;
+}
+
+#pause .pad li {
+  position: relative;
+  padding-left: 24px;
+  line-height: calc(var(--row) + 6px);
+  height: var(--row);
+  white-space: nowrap;
+}
+
+#pause .pad li::first-letter {
+  text-transform: uppercase;
+}
+
+/* Little boxes to tick, if you ever get any. */
+#pause .pad li::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 1px;
+  width: 12px;
+  height: 12px;
+  border: 1.8px solid;
+  border-radius: 2px 3px 2px 4px;
+  rotate: 3deg;
+}
+
+#pause .on {
+  height: 62px;
+  border-radius: 17px;
+  font-size: 21px;
+}
+
+/* Well away from the thumb that only wants to carry on. */
+#pause .reset {
+  justify-self: center;
+  height: 42px;
+  margin-top: 20px;
+  border-width: 1.5px;
+  background: rgb(255 250 240 / 0.86);
+  font-size: 15px;
+}
+
+/* A card with a question on it. */
+#pause .sure,
+#ask > div {
+  display: grid;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(84vw, 360px);
+  padding: 24px 22px 24px;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  background: linear-gradient(rgb(255 255 255 / 0.5), transparent 50px), var(--cream);
+  box-shadow: 0 14px 40px rgb(6 3 1 / 0.6);
+  color: var(--ink);
+  text-align: center;
+  animation: turned 0.2s ease-out;
+}
+
+#pause .sure h2,
+#ask p {
+  margin: 0 0 8px;
+  font: 400 25px/1.14 var(--title);
+  text-wrap: balance;
+}
+
+#pause .sure p {
+  margin: -6px 0 10px;
+  font: 600 17px/1.35 var(--text);
+  text-wrap: balance;
+}
+
+.printed button.grave {
+  background: var(--ink);
+  color: var(--card);
+}
+
+:is(#ask, #pause .sure) button {
+  height: 54px;
+  font-size: 18px;
+}
+
+/* Only there if the phone won't give the page its whole screen. */
+#pause .trouble {
+  position: absolute;
+  inset: auto 0 calc(env(safe-area-inset-bottom) + 8px);
+  margin: 0;
+  color: rgb(236 229 212 / 0.55);
+  font: 400 11px/1.3 var(--text);
+  text-align: center;
+}
+
+@media (orientation: landscape) {
+  #pause .menu {
+    grid-template: 1fr auto auto 1fr / 270px 250px;
+    align-items: center;
+    gap: 0 44px;
+    width: auto;
+  }
+
+  #pause .pad {
+    grid-row: 1 / 5;
+    margin: 0;
+  }
+
+  #pause .on {
+    grid-area: 2 / 2;
+  }
+
+  #pause .reset {
+    grid-area: 3 / 2;
+  }
+
+  #pause .sure,
+  #ask > div {
+    grid-template-columns: 1fr 1fr;
+    width: min(70vw, 440px);
+  }
+
+  #pause .sure > :is(h2, p),
+  #ask p {
+    grid-column: 1 / -1;
+  }
+}
