@@ -156,6 +156,7 @@ You pick a region, and the game generates a new street there. The region tells y
 | Countryside | Few zombies, but far from help and heavy on fuel | Farms, cottages, stables, a manor house | Animals, antiques |
 | City centre | High | Offices, coffee shops, expensive homes, department stores, museums | Espresso machines, art, designer furniture, rare finds |
 
+- **On a map.** Setting off opens an old folding map with the places ringed in biro. Each says how dangerous it is, what’s likely to be there and how much fuel it takes. The nearest can always be chosen, however little is left.
 - **Likely, never certain.** Any building can appear in any region at low odds, so a village might have a tiny museum.
 - **No permanent landmarks.** If you leave a museum half-searched, it’s gone. Another will turn up eventually, with different things in it.
 

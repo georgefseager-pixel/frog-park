@@ -9,7 +9,7 @@ const empty = () => new Pile(DRAWER.width, DRAWER.depth, DRAWER.height);
 
 group('hard things in a drawer', () => {
   it.each(KINDS)('never go into each other, or out of the top: %s', (kind) => {
-    for (let seed = 1; seed <= 14; seed++) {
+    for (let seed = 1; seed <= 24; seed++) {
       const pile = heapOf(kind, seed);
       expect(pile.overfull, `${kind} ${seed}`).toBe(false);
       expect(highest(pile), `${kind} ${seed}`).toBeLessThan(DRAWER.height);

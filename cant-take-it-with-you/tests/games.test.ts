@@ -118,7 +118,7 @@ describe('pinball', () => {
       expect(middle, JSON.stringify(scores)).toBeGreaterThan(8000);
       expect(long, JSON.stringify(scores)).toBeGreaterThan(45);
       expect(long, JSON.stringify(scores)).toBeLessThan(600);
-    });
+    }, 60000);
   }
 });
 

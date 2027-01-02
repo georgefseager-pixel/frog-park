@@ -436,11 +436,11 @@ export const GNOMES: Readonly<Record<string, Gnome>> = {
 export function gnomeExtras(parts: Parts, look: string, { hat, coat, skin, dark }: { readonly hat: MeshStandardMaterial; readonly coat: MeshStandardMaterial; readonly skin: MeshStandardMaterial; readonly dark: MeshStandardMaterial }): void {
   if (look === 'fishing') {
     const [wood, line, fish] = [shiny('#6a4a2c', 0.6, 0, 0.3), dull('#cfcabb', 0.6), shiny('#7f9aa6', 0.3, 0.3, 0.7)];
-    parts.add(tube([[0.046, 0.066, 0.03], [0.05, 0.11, 0.046], [0.05, 0.17, 0.064], [0.044, 0.196, 0.08]], 0.0024, 20, 7), wood);
-    parts.rod(0.0006, 0.118, line, [0.044, 0.137, 0.08], undefined, 5);
-    parts.ball([0.0065, 0.017, 0.0105], fish, [0.044, 0.064, 0.08], undefined, 16);
-    parts.add(new ConeGeometry(0.0095, 0.014, pieces(8, 4)), fish, [0.044, 0.044, 0.08]);
-    parts.ball([0.0016, 0.0016, 0.0016], dark, [0.0385, 0.071, 0.083], undefined, 6).ball([0.0016, 0.0016, 0.0016], dark, [0.0495, 0.071, 0.083], undefined, 6);
+    parts.add(tube([[0.046, 0.066, 0.03], [0.053, 0.11, 0.042], [0.055, 0.17, 0.055], [0.051, 0.196, 0.065]], 0.0024, 20, 7), wood);
+    parts.rod(0.0006, 0.118, line, [0.051, 0.137, 0.065], undefined, 5);
+    parts.ball([0.0065, 0.017, 0.0105], fish, [0.051, 0.064, 0.065], undefined, 16);
+    parts.add(new ConeGeometry(0.0095, 0.014, pieces(8, 4)), fish, [0.051, 0.044, 0.065]);
+    parts.ball([0.0016, 0.0016, 0.0016], dark, [0.0455, 0.071, 0.068], undefined, 6).ball([0.0016, 0.0016, 0.0016], dark, [0.0565, 0.071, 0.068], undefined, 6);
   }
   if (look === 'astronaut') {
     const [glass, pack, red] = [shiny('#a9c4cc', 0.08, 0.1, 1), shiny('#a9a8a2', 0.5, 0, 0.4), shiny('#b5382e', 0.45, 0, 0.4)];
@@ -473,7 +473,7 @@ export function gnomeExtras(parts: Parts, look: string, { hat, coat, skin, dark 
   }
   if (look === 'zombie') {
     const [red, pale] = [shiny('#6a1f1c', 0.45, 0, 0.4), shiny('#d9dcc0', 0.3, 0, 0.5)];
-    for (const side of [-1, 1]) parts.rod(0.0115, 0.05, coat, [side * 0.036, 0.107 + side * 0.006, 0.05], [Math.PI / 2 - 0.1, 0, 0], 12).ball([0.01, 0.0075, 0.014], skin, [side * 0.036, 0.108 + side * 0.006, 0.082], undefined, 12);
+    for (const side of [-1, 1]) parts.rod(0.0115, 0.036, coat, [side * 0.036, 0.107 + side * 0.006, 0.041], [Math.PI / 2 - 0.1, 0, 0], 12).ball([0.01, 0.0075, 0.014], skin, [side * 0.036, 0.108 + side * 0.006, 0.063], undefined, 12);
     parts.ball([0.0062, 0.0062, 0.004], pale, [0.0112, 0.163, 0.0265], undefined, 12).ball([0.0016, 0.0016, 0.0016], dark, [0.0118, 0.162, 0.0305], undefined, 6);
     parts.ball([0.012, 0.0075, 0.004], dark, [0, 0.14, 0.0385], undefined, 12);
     for (const [x, y, z, r] of [[0.012, 0.13, 0.039, 0.0045], [-0.008, 0.121, 0.0395, 0.006], [-0.02, 0.085, 0.045, 0.008]] as const) parts.ball([r, r * 1.5, 0.002], red, [x, y, z], [0.1, x * 8, 0], 10);
@@ -483,8 +483,8 @@ export function gnomeExtras(parts: Parts, look: string, { hat, coat, skin, dark 
     // On holiday, in nothing but his trunks and his belt.
     const [trunks, rubber, black] = [shiny('#2f6d7a', 0.55, 0, 0.3), shiny('#d8a02e', 0.4, 0, 0.45), shiny('#161618', 0.15, 0, 0.9)];
     parts.turned([[0.0495, 0.026], [0.0525, 0.046], [0.0525, 0.066], [0.047, 0.067]], trunks, [0, 0, 0]);
-    parts.add(new TorusGeometry(0.0585, 0.0125, pieces(12, 5), pieces(32, 9)), rubber, [0, 0.079, 0], [Math.PI / 2, 0, 0]);
-    for (let i = 0; i < 6; i++) parts.add(new TorusGeometry(0.0128, 0.0026, 5, pieces(14, 6)), shiny('#e4dfd0', 0.4, 0, 0.45), [Math.sin(i * 1.047) * 0.0585, 0.079, Math.cos(i * 1.047) * 0.0585], [0, i * 1.047 + Math.PI / 2, 0]);
+    parts.add(new TorusGeometry(0.056, 0.0118, pieces(12, 5), pieces(32, 9)), rubber, [0, 0.079, 0], [Math.PI / 2, 0, 0]);
+    for (let i = 0; i < 6; i++) parts.add(new TorusGeometry(0.0121, 0.0022, 5, pieces(14, 6)), shiny('#e4dfd0', 0.4, 0, 0.45), [Math.sin(i * 1.047) * 0.056, 0.079, Math.cos(i * 1.047) * 0.056], [0, i * 1.047 + Math.PI / 2, 0]);
     parts.ball([0.0088, 0.0072, 0.0026], black, [0.0112, 0.163, 0.0292], [0, 0.32, 0], 14).ball([0.0088, 0.0072, 0.0026], black, [-0.0112, 0.163, 0.0292], [0, -0.32, 0], 14).box([0.008, 0.0016, 0.002], black, [0, 0.165, 0.0315]);
   }
 }

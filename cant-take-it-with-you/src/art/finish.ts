@@ -4,11 +4,11 @@
  */
 import { BufferAttribute, BufferGeometry, FrontSide, MeshStandardMaterial, ShaderChunk } from 'three';
 import { isReflecting, shines } from './build';
+import { PICTURES } from './slim';
 
 type Part = { readonly geometry: BufferGeometry; readonly material: MeshStandardMaterial };
 
 const fresh = new MeshStandardMaterial();
-const PICTURES = ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap', 'lightMap', 'displacementMap'] as const;
 /** Nothing but a colour. */
 export function isPlain(material: MeshStandardMaterial): boolean {
   return (

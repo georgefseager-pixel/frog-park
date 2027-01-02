@@ -77,6 +77,7 @@ export function* seekSpot(q: Questions, held: Held, aim: Aim): Generator<undefin
 
   const hit = solids.ray(eye, way, reach);
   const target = hit ? hit.at.clone() : eye.clone().addScaledVector(way, reach);
+  const seen = target.clone().addScaledVector(way, -0.02);
   const flatWay = new Vector3(way.x, 0, way.z);
   if (flatWay.lengthSq() < 1e-4) flatWay.set(-Math.sin(yaw), 0, -Math.cos(yaw));
   flatWay.normalize();
@@ -109,10 +110,20 @@ export function* seekSpot(q: Questions, held: Held, aim: Aim): Generator<undefin
     const at = rest(q, held.posed, from, turn, flatWay);
     const { within } = aim;
     if (at && within && (at.x < within.x0 || at.x > within.x1 || at.z < within.z0 || at.z > within.z1)) continue;
+    if (at && beyondWall(solids, seen, at, held.posed)) continue;
     if (at) return { at, turn, posed: held.posed, wall: false, stable: steady(q, held.posed, at, turn) };
     yield;
   }
   return null;
+}
+
+/** Whether there's a wall, a window or a door between where you're looking and where something's ended up, as when it's too deep for the gap and comes out the far side. */
+function beyondWall(solids: Solids, seen: Vector3, at: Vector3, posed: Posed): boolean {
+  const to = at.clone();
+  to.y += Math.min((posed.low.y + posed.high.y) / 2, 1);
+  const way = to.sub(seen);
+  const far = way.length();
+  return far > 0.05 && !!solids.ray(seen, way.divideScalar(far), far, (tag) => tag.kind !== 'wall' && tag.kind !== 'glass' && !tag.prop?.startsWith('door'));
 }
 
 /** Steps to try around a spot that's taken: back towards you, and to either side. Nearest first. */

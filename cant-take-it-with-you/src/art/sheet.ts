@@ -3,6 +3,7 @@
  * `people=idle,chase` shows the zombies instead, and `travel=right` a picture for the drive. `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, `torn`, `stand` for how they look in a room, `open` for furniture, and `state=1,4;2,4` for what's in it or whether it's on.
  */
 import {
+  type BufferGeometry,
   ACESFilmicToneMapping,
   DirectionalLight,
   Group,
@@ -136,7 +137,7 @@ function showItems(): void {
     renderer.render(scene, camera);
   }
   const triangles = all.map(({ type, variation, state }) => {
-    const count = (list: readonly { getAttribute(name: string): { count: number } }[]) => list.reduce((sum, g) => sum + g.getAttribute('position').count / 3, 0);
+    const count = (list: readonly BufferGeometry[]) => list.reduce((sum, g) => sum + (g.index ?? g.getAttribute('position')).count / 3, 0);
     if (typeOf(type).cloth) return `${type}: cloth`;
     const solid = solidOf(type, variation, undefined, state);
     return `${solid.key}: ${solid.meshes.length} parts, ${count(solid.meshes.map((m) => m.geometry))} near, ${count(solid.rough())} far`;

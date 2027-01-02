@@ -177,6 +177,22 @@ describe('putting things down', () => {
       expect(high.y, type).toBeLessThan(HEIGHT + 0.02);
     }
   });
+
+  it('never puts furniture out through a wall or a window to make it fit', () => {
+    const rng = makeRng(5);
+    const kinds = LIFTED.filter((type) => !typeOf(type).cloth && !typeOf(type).under && typeOf(type).kind === 'furniture');
+    const out: string[] = [];
+    for (let i = 0; i < 800; i++) {
+      const world = empty();
+      const type = kinds[i % kinds.length]!;
+      const room = ROOMS[i % 2]!;
+      const [x, z] = [room.x0 + 0.5 + rng() * (room.x1 - room.x0 - 1), room.z0 + 0.5 + rng() * (room.z1 - room.z0 - 1)];
+      const spot = world.spotFor(hold(world, type), 0, rng() * 6, lookAt(x, z, [x + rng() * 4 - 2, rng() * 2.2, z + rng() * 4 - 2]));
+      if (spot && !ROOMS.some(({ x0, x1, z0, z1 }) => spot.at.x > x0 && spot.at.x < x1 + 0.14 && spot.at.z > z0 && spot.at.z < z1)) out.push(`${type} ${i}`);
+      world.free();
+    }
+    expect(out).toEqual([]);
+  }, 60000);
 });
 
 describe('walls', () => {

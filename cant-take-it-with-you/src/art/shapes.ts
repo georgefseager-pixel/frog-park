@@ -10,7 +10,7 @@ import { clothMaterials } from './fabrics';
 import { MODELS } from './models';
 import { putAway } from './paint';
 import { inFewPieces } from './finish';
-import { slim } from './slim';
+import { shared, slim } from './slim';
 
 export type Drawn = { readonly geometry: BufferGeometry; readonly material: MeshStandardMaterial };
 
@@ -47,7 +47,17 @@ function shapeOnly(parts: readonly BufferGeometry[]): BufferGeometry | null {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
   geometry.setIndex(corners);
-  return geometry;
+  return shared(geometry);
+}
+
+/** Every triangle's corners, one after another, whether or not they're shared. */
+function cornersOf({ index, attributes: { position } }: BufferGeometry): number[] {
+  const points: number[] = [];
+  for (let i = 0; i < (index ?? position!).count; i++) {
+    const at = index ? index.getX(i) : i;
+    points.push(position!.getX(at), position!.getY(at), position!.getZ(at));
+  }
+  return points;
 }
 
 /** A number that stays the same for the same item, so its creases never change. */
@@ -131,7 +141,7 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
       })
     : [outline(all.flatMap((points) => [...points]))];
 
-  for (const child of group.children as Mesh[]) slim(child.geometry, true);
+  for (const child of group.children as Mesh[]) shared(slim(child.geometry, true));
   let rough: BufferGeometry[] | null = null;
   let shade: { geometry: BufferGeometry; both: boolean }[] | null = null;
   let profile: Profile | null = null;
@@ -143,12 +153,12 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
     hulls,
     meshes: (group.children as Mesh<BufferGeometry, MeshStandardMaterial>[]).map(({ geometry, material }) => ({ geometry, material })),
     rough: () =>
-      (rough ??= (atQuality(0.34, () => build(look, ajar)).children as Mesh[]).map((child) => slim(child.geometry.applyMatrix4(fit)))),
+      (rough ??= (atQuality(0.34, () => build(look, ajar)).children as Mesh[]).map((child) => shared(slim(child.geometry.applyMatrix4(fit))))),
     few: () => {
       if (few) return few;
       // Once it's been drawn a part at a time, there's nothing left here to make it from.
       const gone = made.meshes.some(({ geometry }) => !(geometry.getAttribute('normal') as BufferAttribute).array);
-      const parts = gone ? (build(look, ajar).children as Mesh[]).map(({ geometry }, i) => ({ geometry: geometry.applyMatrix4(fit), material: made.meshes[i]!.material })) : made.meshes;
+      const parts = gone ? (build(look, ajar).children as Mesh[]).map(({ geometry }, i) => ({ geometry: shared(geometry.applyMatrix4(fit)), material: made.meshes[i]!.material })) : made.meshes;
       const [near, far] = [inFewPieces(parts), inFewPieces(made.rough().map((geometry, i) => ({ geometry, material: made.meshes[i]!.material })))];
       merged.push(...near.own, ...far.own);
       return (few = { near: near.pieces.map((piece) => (gone && !near.own.includes(piece.geometry) ? made.meshes.find(({ material }) => material === piece.material)! : piece)), far: far.pieces.map(({ geometry }) => geometry) });
@@ -158,7 +168,7 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
         const geometry = shapeOnly(made.rough().filter((_, i) => (made.meshes[i]!.material.side === DoubleSide) === both));
         return geometry ? [{ geometry, both }] : [];
       })),
-    profile: () => (profile ??= profileOf(all.flatMap((points) => [...points]), null)),
+    profile: () => (profile ??= profileOf(made.meshes.flatMap(({ geometry }) => cornersOf(geometry)), null)),
     free: () => {
       for (const geometry of [...made.meshes.map((mesh) => mesh.geometry), ...(rough ?? []), ...(shade ?? []).map((each) => each.geometry), ...merged]) geometry.dispose();
     },
