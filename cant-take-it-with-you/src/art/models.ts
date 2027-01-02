@@ -18,9 +18,13 @@ import { once, paint, single, soft, speckle } from './paint';
 import { CREATURE_MODELS } from './creatures';
 import { PLUSH_MODELS } from './plush';
 import { patrol, TOY_MODELS } from './toys';
+import { CROP_MODELS } from './crops';
 import { CURIO_MODELS } from './curios';
 import { FITTING_MODELS } from './fittings';
+import { INDUSTRY_MODELS } from './industry';
 import { PAPER_MODELS } from './paper';
+import { SIGN_MODELS } from './signs';
+import { SPORT_MODELS } from './sport';
 import { WEARABLE_MODELS } from './wearables';
 
 const FLAT: XYZ = [-Math.PI / 2, 0, 0];
@@ -900,6 +904,10 @@ export const MODELS: Record<string, (look: string, ajar?: readonly number[]) => 
   ...CURIO_MODELS,
   ...PAPER_MODELS,
   ...FITTING_MODELS,
+  ...SPORT_MODELS,
+  ...INDUSTRY_MODELS,
+  ...SIGN_MODELS,
+  ...CROP_MODELS,
   bumBag,
   toolBelt,
 };

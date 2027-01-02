@@ -46,6 +46,7 @@ export const WEAR = {
   /** Tougher, and much tougher. */
   leather: 0.75,
   helmet: 0.45,
+  hardHat: 0.86,
   /** How far off your footsteps are heard. */
   slippers: 0.55,
   clanking: 2.1,
@@ -80,6 +81,9 @@ export const NOISE_METRES = {
   thump: 12,
   doorFalls: 17,
   forceDoorWithCrowbar: 7,
+  /** Steel slats going up, or coming down. And bolt cutters, which is why you'd bring them. */
+  shutter: 10,
+  cutPadlock: 2.5,
   /** Out in the street, with nothing round it to keep the sound in. */
   leverBoot: 12,
   disconnect: 8,
@@ -778,6 +782,7 @@ export const WORK = {
   forceByHand: 7,
   forceWithCrowbar: 3.2,
   leverBoot: 4.5,
+  cutPadlock: 1.9,
   /** How often each can be heard while you're at it. */
   heave: 1.35,
   turn: 0.9,
@@ -1000,15 +1005,15 @@ export const COMFORTS: {
   things: [
     { what: 'pillows', gives: { pillow: 0.7 }, again: 0.35 },
     { what: 'blankets', gives: { blanket: 0.9 }, again: 0.35 },
-    { what: 'seats', gives: { sofa: 1, armchair: 0.9, chair: 0.25 }, again: 0.45 },
+    { what: 'seats', gives: { recliner: 1.3, sofa: 1, armchair: 0.9, beanBag: 0.6, officeChair: 0.35, chair: 0.25 }, again: 0.45 },
     { what: 'cushions', gives: { cushion: 0.25 }, again: 0.6 },
     { what: 'rugs', gives: { rug: 0.45 }, again: 0.5 },
     { what: 'mats', gives: { doormat: 0.15, bathMat: 0.15 }, again: 0.9 },
     { what: 'pictures', gives: { picture: 0.3, mirror: 0.2, photo: 0.2 }, again: 0.75 },
     { what: 'clocks', gives: { longcase: 0.4, mantelClock: 0.25, wallClock: 0.15, alarmClock: 0.1 }, again: 0.5 },
-    { what: 'plants', gives: { plant: 0.5 }, again: 0.65 },
+    { what: 'plants', gives: { plant: 0.5, planter: 0.35 }, again: 0.65 },
     { what: 'vases', gives: { vase: 0.15 }, again: 0.5 },
-    { what: 'tables', gives: { diningTable: 0.2, coffeeTable: 0.2, bedside: 0.15 }, again: 0.7 },
+    { what: 'tables', gives: { diningTable: 0.2, coffeeTable: 0.2, desk: 0.15, bedside: 0.15 }, again: 0.7 },
     { what: 'cupboards', gives: { bookcase: 0.25, sideboard: 0.25, wardrobe: 0.2, chest: 0.2, larder: 0.2, cabinet: 0.1 }, again: 0.6 },
     { what: 'kitchen things', gives: { teaTowel: 0.1, saucepan: 0.1, kettle: 0.1 }, again: 0.8 },
   ],
@@ -1147,7 +1152,7 @@ export const STANDING_WATER = {
 } as const;
 
 /** Pouring water, in cups a second, and how long each thing done with it takes. */
-export const WATERING = { pours: 4.5, douses: 1.4, plants: 2.2 } as const;
+export const WATERING = { pours: 4.5, douses: 1.4, plants: 2.2, picks: 1.1 } as const;
 
 /** Growing things in pots. */
 export const GROWING = {
@@ -1156,6 +1161,8 @@ export const GROWING = {
   /** How many nights without it takes to kill one, and how many cups each has a day. */
   dies: 4,
   drinks: 0.5,
+  /** A planter takes more water. Once it's ready there's enough to pick this many times, and that uses this much of a bag of compost. */
+  planter: { drinks: 1, picks: 3, soil: 1 / 3 },
 } as const;
 
 export const COOKING = {

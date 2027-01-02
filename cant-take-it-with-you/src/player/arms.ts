@@ -1,7 +1,7 @@
 /** Your own arms: holding something ready, swinging, shoving, and pushing one of them off you. Out of sight the rest of the time. */
 import { Group, MathUtils, Mesh, type PerspectiveCamera } from 'three';
 import { solidOf } from '../art/shapes';
-import type { TypeKey } from '../items/catalogue';
+import { type TypeKey, typeOf } from '../items/catalogue';
 import { armShape, GRASP, yourArms, type BoneName } from '../zombies/figure';
 
 type Turn = readonly [x: number, y: number, z: number];
@@ -101,10 +101,10 @@ export class Arms {
     const { meshes } = solidOf(weapon, 0);
     const thing = new Group();
     for (const { geometry, material } of meshes) thing.add(new Mesh(geometry, material));
-    // It lies along z as it's made, held by the near end.
-    const bat = weapon === 'cricketBat';
-    thing.rotation.y = bat ? 0 : Math.PI;
-    thing.position.set(0, bat ? -0.0155 : -0.01, bat ? 0.135 : 0.11);
+    // It lies along z as it's made, held by one end or the other.
+    const { grip } = typeOf(weapon).weapon!;
+    thing.rotation.y = grip ? 0 : Math.PI;
+    thing.position.set(0, grip ? -grip[0] : -0.01, grip ? -grip[1] : 0.11);
     this.#grip.add(thing);
   }
 

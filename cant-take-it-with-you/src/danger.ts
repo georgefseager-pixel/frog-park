@@ -376,9 +376,10 @@ export class Danger {
     const slow = spent ? FIGHT.slow : 1;
     const made = typeOf(weapon).weapon!;
     const hit: Landed = horde.swing(at, yaw, made, strength, side || (Math.random() < 0.5 ? 1 : -1));
-    breath.spend(FIGHT.swing);
+    const { heavy = 1 } = made;
+    breath.spend(FIGHT.swing * heavy);
     // Miss, and it takes you with it.
-    this.#rest = (hit ? FIGHT.swingRests : FIGHT.missRests) * slow;
+    this.#rest = (hit ? FIGHT.swingRests : FIGHT.missRests) * slow * Math.sqrt(heavy);
     this.noise(at, hit ? NOISE_METRES.blow : NOISE_METRES.swing);
     if (!hit) return;
     const hard = made.pushes * strength * (hit.did === 'hit' ? 0.8 : 1.1);

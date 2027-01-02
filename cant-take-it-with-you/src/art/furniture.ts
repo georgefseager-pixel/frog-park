@@ -101,6 +101,8 @@ function shutUnit(name: string, look: string, ajar: readonly number[] = []): Gro
   const { group, width, height, depth } = unit;
   const share = ajarOf(unit, ajar);
   swing(unit, share, []);
+  // After its drawers comes whether it's switched on: see `Workings.state`.
+  unit.lights?.(!!ajar[unit.bays.length]);
   unit.bays.forEach((bay, i) => {
     if (behind(bay)) bay.group.userData.inside = !share;
     else bay.group.position.z += ajar[i] ?? 0;

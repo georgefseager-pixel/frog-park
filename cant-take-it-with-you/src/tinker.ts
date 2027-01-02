@@ -2,13 +2,13 @@
 import type { Danger } from './danger';
 import type { Deed, Tank } from './handling';
 import { litres } from './handling';
-import { cupsIn, fullness, isVessel } from './items/vessels';
+import { cupsIn, fullness, isReady, isVessel } from './items/vessels';
 import { typeOf, useOf, type Stuff } from './items/catalogue';
 import { playedBar } from './music';
 import type { Powered } from './powered';
 import { makeRng } from './rng';
 import type { Sound } from './sound';
-import { COOKING, EVENING, FUEL, LIFE, NOISE_METRES, WATERING } from './tuning';
+import { COOKING, EVENING, FUEL, GROWING, LIFE, NOISE_METRES, WATERING } from './tuning';
 import { wordsFor } from './ui';
 
 /** Something that takes a while. Walking off stops it. */
@@ -102,6 +102,8 @@ export class Tinker {
         return this.#douse(deed.id, deed.with);
       case 'plant':
         return this.#plant(deed.id, deed.with);
+      case 'pick':
+        return this.#pick(deed.id);
       case 'cool':
         return this.hands.cool(deed.with);
     }
@@ -190,10 +192,11 @@ export class Tinker {
     if (!fills) return;
     const at = this.#at(id);
     this.hands.begin({
-      words: fills.stuff === 'water' ? 'Filling it' : 'Filling the hopper', seconds: SECONDS.fill, ids: [id], every: 0.4,
-      beat: (share) => (fills.stuff === 'water' ? this.sound.pour(at, share) : this.sound.fitted(at)),
+      words: fills.stuff === 'water' ? 'Filling it' : fills.stuff === 'soil' ? 'Putting it in' : 'Filling the hopper', seconds: SECONDS.fill, ids: [id], every: 0.4,
+      beat: (share) => (fills.stuff === 'water' ? this.sound.pour(at, share) : fills.stuff === 'soil' ? this.sound.rustle(at) : this.sound.fitted(at)),
       finish: () => {
         this.#works.give(id, fills.stuff, fills.amount);
+        this.powered.look(id);
         this.hands.useUp(from);
         this.hands.saveNow();
       },
@@ -337,6 +340,34 @@ export class Tinker {
         this.hands.useUp(seeds);
         this.powered.look(id);
         this.hands.tell('Needs water every day');
+        this.hands.saveNow();
+      },
+    });
+  }
+
+  /** An armful of whatever's ready. When that's all of it, it starts again from half grown, until the compost has nothing left to give. */
+  #pick(id: string): void {
+    const at = this.#at(id);
+    this.hands.begin({
+      words: 'Picking some', seconds: WATERING.picks, ids: [id], every: 0.35,
+      beat: () => this.sound.rustle(at),
+      finish: () => {
+        const store = this.#store;
+        const item = store.get(id);
+        if (!isReady(item)) return;
+        const { growing } = item;
+        const { picks, soil } = GROWING.planter;
+        const picked = (growing!.picked ?? 0) + 1;
+        store.add('veg', growing!.seed, { place: 'hands', rest: 0 });
+        if (picked < picks) store.mark(id, { growing: { ...growing!, picked } });
+        else {
+          const left = Math.max(store.levelOf(id, 'soil') - soil, 0);
+          const done = left < 0.02;
+          store.mark(id, { level: { soil: done ? 0 : left }, growing: done ? null : { seed: growing!.seed, nights: GROWING.stages[1], dry: 0, ...(growing!.watered && { watered: true }) } });
+          if (done) this.hands.tell('That’s the last of it. It needs fresh compost');
+        }
+        this.hands.sync();
+        this.powered.look(id);
         this.hands.saveNow();
       },
     });

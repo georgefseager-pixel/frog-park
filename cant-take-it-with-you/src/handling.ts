@@ -5,7 +5,7 @@
 import { basinsOf } from './house/plan';
 import { typeOf, useOf } from './items/catalogue';
 import type { Item } from './items/store';
-import { hasWater, isVessel } from './items/vessels';
+import { hasSoil, hasWater, isReady, isVessel, sownIn } from './items/vessels';
 import type { Journey } from './journey';
 import { STANDING_WATER } from './tuning';
 
@@ -13,7 +13,7 @@ import { STANDING_WATER } from './tuning';
 export type Tank = 'van' | number;
 
 export type Deed =
-  | { readonly does: 'on' | 'off' | 'play' | 'brew' | 'wind' | 'perform' | 'read'; readonly id: string }
+  | { readonly does: 'on' | 'off' | 'play' | 'brew' | 'wind' | 'perform' | 'read' | 'pick'; readonly id: string }
   | { readonly does: 'out'; readonly id: string; readonly index: number }
   /** With what's in your hands. `heat` eats it. */
   | { readonly does: 'fit' | 'fill' | 'heat'; readonly id: string; readonly with: string }
@@ -23,7 +23,7 @@ export type Deed =
   | { readonly does: 'water'; readonly from: string | number; readonly to: string }
   /** Straight from the sink. */
   | { readonly does: 'sip'; readonly basin: number }
-  /** A pot, with water or with seeds. */
+  /** A pot or a planter, with water or with seeds. */
   | { readonly does: 'douse' | 'plant'; readonly id: string; readonly with: string }
   /** The van, with water. */
   | { readonly does: 'cool'; readonly with: string };
@@ -52,6 +52,7 @@ export class Handling {
     const offers: Offer[] = [];
     // Nobody sits down with a guitar in somebody else's house, with those things about.
     if (instrument && this.journey.site === 'home') offers.push({ says: 'Play', deed: { does: 'perform', id } });
+    if (isReady(this.#store.get(id))) offers.push({ says: 'Pick some', deed: { does: 'pick', id } });
     if (type === 'setGuide') offers.push({ says: 'Look through it', deed: { does: 'read', id } });
     if (works) {
       const { verbs, does } = works;
@@ -101,8 +102,9 @@ export class Handling {
     const fills = works.fills(id, held.type);
     if (fills) return { main: { says: fills.fit, deed: { does: 'fill', id, with: held.id } }, tip: null };
     if (holds?.fuel && typeOf(held.type).holds?.fuel) return this.#pouring(id, works.space(id, 'fuel'), this.#store.levelOf(id, 'fuel'), held);
-    if (target.type === 'plant') {
-      if (!target.growing) return held.type === 'seeds' ? { main: { says: 'Plant them', deed: { does: 'plant', id, with: held.id } }, tip: null } : null;
+    const seeds = sownIn(target.type);
+    if (seeds) {
+      if (!target.growing) return held.type === seeds && hasSoil(target) ? { main: { says: 'Plant them', deed: { does: 'plant', id, with: held.id } }, tip: null } : null;
       return hasWater(held) && !target.growing.watered ? { main: { says: 'Water it', deed: { does: 'douse', id, with: held.id } }, tip: null } : null;
     }
     if (holds?.water && isVessel(held.type)) return this.#sharing(id, works.space(id, 'water') > 0.05, hasWater(target), held);
@@ -161,13 +163,14 @@ export class Handling {
 
   /** A word or two about how it is, to go in brackets after its name. */
   about(id: string): string | null {
-    const { type } = this.#store.get(id);
+    const { type, growing } = this.#store.get(id);
     const { works } = typeOf(type);
     if (works?.gives) {
       const used = this.#works.load(id);
       const fuel = this.#store.levelOf(id, 'fuel');
       return [fuel > 0 ? litres(fuel) : 'No fuel', used > 0 && `${used} of ${works.gives.power} used`].filter(Boolean).join(', ');
     }
+    if (type === 'planter' && !growing) return hasSoil(this.#store.get(id)) ? 'Nothing planted' : 'Needs compost';
     if (works?.does !== 'cook') return null;
     const gas = this.#works.holder(id, 'gas');
     const meals = gas ? Math.ceil(this.#store.levelOf(gas, 'gas')) : 0;

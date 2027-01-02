@@ -7,7 +7,9 @@ import { CAR_PAINTS, CAR_STYLES } from '../house/plan';
 import type { Use } from '../life/body';
 import { CURIOS } from './curios';
 import { FITTINGS } from './fittings';
+import { INDUSTRY } from './industry';
 import { STANDING } from './rests';
+import { SPORT } from './sport';
 import { TOYS } from './toys';
 import { BAGS, DRAWER, LIFE, VAN_SQUARE, WEAR, type GridSize, type Pocket } from '../tuning';
 
@@ -36,8 +38,8 @@ export type Wear = {
   readonly pockets?: readonly Pocket[];
 };
 
-/** What gets used up. Litres of fuel, hours of charge, hours of spring, meals of gas, cups of water and beans, and how many more times there are in anything else. */
-export type Stuff = 'fuel' | 'charge' | 'wind' | 'gas' | 'water' | 'beans' | 'goes';
+/** What gets used up. Litres of fuel, hours of charge, hours of spring, meals of gas, cups of water and beans, bags of compost, and how many more times there are in anything else. */
+export type Stuff = 'fuel' | 'charge' | 'wind' | 'gas' | 'water' | 'beans' | 'soil' | 'goes';
 /** What can be fitted into something else. */
 export type PartKey = 'batteries' | 'fuse' | 'clockKey' | 'controller' | 'cartridge' | 'record' | 'extensionLead' | 'canister' | 'film' | 'boxSet' | 'lampshade' | 'bigLampshade';
 /** Somewhere a part goes, and what the buttons call it. */
@@ -93,6 +95,8 @@ export type Variation = {
   readonly cooks?: true;
   /** Good for now: each night it has one chance in this many of turning into another variation. */
   readonly goes?: { readonly nights: number; readonly to: number };
+  /** The colour it lights up, if they aren't all the same. */
+  readonly glow?: string;
 };
 
 /** Degrees about x, then y, then z, from how the model is made. */
@@ -169,9 +173,10 @@ export type ItemType = {
   readonly use?: Use;
   /**
    * How much it hurts, out of 1, and how far it knocks anyone back. Anything with this is held ready to swing. `lasts` is how many
-   * blows there are in it, and `worn` what it says once most of them have gone.
+   * blows there are in it, and `worn` what it says once most of them have gone. Anything `heavy` takes that much more out of you
+   * with every swing. `grip` is for one made with its handle towards you: how high the middle of that is, and how far along you hold it.
    */
-  readonly weapon?: { readonly hurts: number; readonly pushes: number; readonly reach: number; readonly lasts: number; readonly worn: string };
+  readonly weapon?: { readonly hurts: number; readonly pushes: number; readonly reach: number; readonly lasts: number; readonly worn: string; readonly heavy?: number; readonly grip?: readonly [up: number, along: number] };
   /** You can spend the night on it. */
   readonly sleep?: true;
   /** Connected to the house, until it's undone with this tool. */
@@ -685,7 +690,7 @@ const ORNAMENTS = {
     footprint: { cols: 1, rows: 5 },
     size: [0.077, 0.042, 0.433],
     weight: 0.9,
-    weapon: { hurts: 0.19, pushes: 1.25, reach: 0.16, lasts: 45, worn: 'Cracked' },
+    weapon: { hurts: 0.19, pushes: 1.25, reach: 0.16, lasts: 45, worn: 'Cracked', grip: [0.0155, 0.135] },
     model: 'cricketBat',
     rests: [{ turn: [0, 0, 0] }, { turn: [-90, 0, 0] }],
     variations: [{ look: 'willow', detail: 'Child’s' }],
@@ -2451,7 +2456,7 @@ const LUGGAGE = {
   },
 } as const satisfies Record<string, ItemType>;
 
-export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS, ...MACHINES, ...EVERYDAY, ...CLOTHES, ...LUGGAGE, ...TOYS, ...CURIOS, ...FITTINGS };
+export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS, ...MACHINES, ...EVERYDAY, ...CLOTHES, ...LUGGAGE, ...TOYS, ...CURIOS, ...FITTINGS, ...SPORT, ...INDUSTRY };
 export type TypeKey = keyof typeof CATALOGUE;
 export const TYPE_KEYS = Object.keys(CATALOGUE) as TypeKey[];
 export const DRAWER_KEYS = Object.keys(DRAWER_THINGS) as (keyof typeof DRAWER_THINGS)[];

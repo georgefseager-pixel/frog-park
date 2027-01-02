@@ -4,7 +4,7 @@
  */
 import { nameOf, typeOf, useOf, type TypeKey } from '../items/catalogue';
 import type { Item, ItemStore } from '../items/store';
-import { cupsIn, type Growing, isVessel, stageOf, wouldSpill } from '../items/vessels';
+import { cropOf, cupsIn, type Growing, isReady, isVessel, stageOf, wouldSpill } from '../items/vessels';
 import type { Stop, Workings } from '../items/workings';
 import { COMFORTS, COOKING, GROWING, LIFE, RUNDOWN } from '../tuning';
 import type { Rained } from '../journey';
@@ -147,24 +147,24 @@ function rainfall(store: ItemStore, { caught }: Rained): string {
 /** Another day for whatever's growing. Returns how each is now, and what's worth saying about it. */
 function grow(store: ItemStore, watered: readonly string[]): { plants: { id: string; growing: Growing | null }[]; lines: Line[] } {
   const plants: { id: string; growing: Growing | null }[] = [];
-  const said = { up: [] as string[], out: [] as string[], dying: [] as string[], dead: [] as string[] };
-  for (const { id, growing } of store.all()) {
+  const said = { up: [] as string[], out: [] as string[], ready: [] as string[], dying: [] as string[], dead: [] as string[] };
+  for (const { id, type, growing } of store.all()) {
     if (!growing) continue;
     const { watered: had, seed } = growing;
     const wet = !!had || watered.includes(id);
-    const now = { seed, nights: growing.nights + Number(wet), dry: wet ? 0 : growing.dry + 1 };
-    const name = nameOf('seeds', seed).detail.toLowerCase();
+    const now: Growing = { seed, nights: growing.nights + Number(wet), dry: wet ? 0 : growing.dry + 1, ...(growing.picked && { picked: growing.picked }) };
+    const name = cropOf(type, growing).toLowerCase();
     const died = now.dry >= GROWING.dies;
     if (died) said.dead.push(name);
     else if (now.dry === GROWING.dies - 1) said.dying.push(name);
-    else if (stageOf(now) > stageOf(growing)) (stageOf(now) === 2 ? said.up : stageOf(now) > GROWING.stages.length ? said.out : []).push(name);
+    else if (stageOf(now) > stageOf(growing)) (stageOf(now) === 2 ? said.up : isReady({ type, growing: now }) ? said.ready : stageOf(now) > GROWING.stages.length ? said.out : []).push(name);
     plants.push({ id, growing: died ? null : now });
   }
   const say = (names: readonly string[], one: string, more: string, bad?: true): Line[] => {
     const all = [...new Set(names)];
     return all.length ? [{ text: sentence(`the ${list(all)} ${all.length > 1 || all[0]!.endsWith('s') ? more : one}`), ...(bad && { bad }) }] : [];
   };
-  return { plants, lines: [...say(said.dead, 'has died', 'have died', true), ...say(said.dying, 'won’t last without water', 'won’t last without water', true), ...say(said.out, 'is fully grown', 'are fully grown'), ...say(said.up, 'has come up', 'have come up')] };
+  return { plants, lines: [...say(said.dead, 'has died', 'have died', true), ...say(said.dying, 'won’t last without water', 'won’t last without water', true), ...say(said.ready, 'is ready to pick', 'are ready to pick'), ...say(said.out, 'is fully grown', 'are fully grown'), ...say(said.up, 'has come up', 'have come up')] };
 }
 
 /** How well you slept, which is mostly down to what on. */

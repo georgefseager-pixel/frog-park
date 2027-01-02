@@ -189,7 +189,7 @@ function pass(home: Household, self: Self, day: number, cloudy: boolean): { line
 }
 
 /** Machines, parts and things that get used up aren't for collecting, and nor is anything you can only have by its title, or that's only any use with something else. */
-const NOT_COLLECTED: readonly TypeKey[] = ['controller', 'seeds', 'plant', 'lessonBook', 'gameCase', 'setGuide', 'lampshade', 'bigLampshade', 'till'];
+const NOT_COLLECTED: readonly TypeKey[] = ['controller', 'seeds', 'vegSeeds', 'plant', 'planter', 'lessonBook', 'gameCase', 'setGuide', 'lampshade', 'bigLampshade', 'till'];
 const COLLECTED = (type: TypeKey): boolean => {
   const { kind, works, holds, fills, instrument } = typeOf(type);
   return kind === 'fun' && (!artOf(type) || type === 'record' || type === 'comic') && !works && !holds && !fills && !instrument && !NOT_COLLECTED.includes(type);

@@ -3,8 +3,8 @@ import { GROWING } from '../tuning';
 import { nameOf, typeOf, type TypeKey } from './catalogue';
 import type { Item } from './store';
 
-/** What's in a pot: which packet it came from, how many nights it's been watered for, and how many it's gone without since. */
-export type Growing = { readonly seed: number; readonly nights: number; readonly dry: number; /** It's had some today. */ readonly watered?: true };
+/** What's in a pot or a planter: which packet it came from, how many nights it's been watered for, and how many it's gone without since. */
+export type Growing = { readonly seed: number; readonly nights: number; readonly dry: number; /** It's had some today. */ readonly watered?: true; /** How much of it's been picked, now that it's ready. */ readonly picked?: number };
 
 type Having = Pick<Item, 'type' | 'level'>;
 
@@ -28,6 +28,16 @@ export function fullness(item: Having): string | null {
   return share > 0.94 ? 'Full' : share > 0.66 ? 'Nearly full' : share > 0.37 ? 'Half full' : share > 0.15 ? 'A bit in it' : 'A drop in it';
 }
 
+/** What's sown in each thing that things can be grown in, or null for anything else. */
+export const sownIn = (type: TypeKey): 'seeds' | 'vegSeeds' | null => (type === 'plant' ? 'seeds' : type === 'planter' ? 'vegSeeds' : null);
+/** "Tomatoes". */
+export const cropOf = (type: TypeKey, { seed }: Growing): string => nameOf(sownIn(type) ?? 'seeds', seed).detail;
+/** How many cups it has a day. */
+export const drinksOf = (type: TypeKey): number => (type === 'planter' ? GROWING.planter.drinks : GROWING.drinks);
+export const isReady = ({ type, growing }: Pick<Item, 'type' | 'growing'>): boolean => type === 'planter' && !!growing && stageOf(growing) > GROWING.stages.length;
+/** Whether there's anything in a planter to grow things in. */
+export const hasSoil = ({ type, level }: Having): boolean => (typeOf(type).holds?.soil ? (level?.soil ?? 0) > 0.02 : true);
+
 /** How grown it is, from 1 when it's only just been planted. */
 export const stageOf = ({ nights }: Growing): number => 1 + GROWING.stages.filter((each) => nights >= each).length;
 /** How badly it wants watering: not at all, drooping, or on its last legs. */
@@ -36,7 +46,9 @@ export const thirstOf = ({ dry }: Growing): number => Math.min(dry, 2);
 /** How something looks for what's in it, for its model. Nothing, if that's how it was made. */
 export function contentsOf(item: Pick<Item, 'type' | 'level' | 'growing'>): readonly number[] {
   const { type, growing } = item;
-  if (growing) return [growing.seed + 1, stageOf(growing), thirstOf(growing)];
+  const soil = type === 'planter';
+  if (growing) return [growing.seed + 1, stageOf(growing), thirstOf(growing), ...(soil ? [1, growing.picked ?? 0] : [])];
+  if (soil) return hasSoil(item) ? [0, 0, 0, 1] : [];
   if (!isVessel(type)) return [];
   const { most, new: made } = typeOf(type).holds!.water!;
   const cups = cupsIn(item);
@@ -50,9 +62,9 @@ export function contentsOf(item: Pick<Item, 'type' | 'level' | 'growing'>): read
 export function namedFor(item: Pick<Item, 'type' | 'variation' | 'level' | 'growing'>): { readonly name: string; readonly detail: string } | null {
   const { type, variation, growing } = item;
   if (growing) {
-    const { detail: name } = nameOf('seeds', growing.seed);
+    const name = cropOf(type, growing);
     const stage = stageOf(growing);
-    const how = growing.dry >= 2 ? 'Dying. Needs water' : growing.dry && !growing.watered ? 'Needs water' : stage === 1 ? 'Just planted' : stage === 2 ? 'Coming up' : stage === 3 ? 'Half grown' : '';
+    const how = growing.dry >= 2 ? 'Dying. Needs water' : growing.dry && !growing.watered ? 'Needs water' : stage === 1 ? 'Just planted' : stage === 2 ? 'Coming up' : stage === 3 ? 'Half grown' : isReady(item) ? 'Ready to pick' : '';
     return { name, detail: how };
   }
   if (!isVessel(type)) return null;

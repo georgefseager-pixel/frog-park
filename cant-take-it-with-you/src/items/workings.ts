@@ -2,10 +2,10 @@
  * What makes things work: power, fuel, batteries, and the parts that go missing. It knows nothing
  * about any one machine. What each one needs is in the catalogue.
  */
-import { GROWING, POWER } from '../tuning';
+import { POWER } from '../tuning';
 import { goesIn, typeOf, type Slot, type Stuff, type TypeKey } from './catalogue';
 import { drawerOf, siteOf, type Item, type ItemStore } from './store';
-import { contentsOf } from './vessels';
+import { contentsOf, drinksOf } from './vessels';
 
 /** How far apart things are, which depends on the walls. */
 export type Where = {
@@ -32,6 +32,7 @@ const NOTHING_LEFT: Record<Stuff, string> = {
   gas: 'The gas has run out',
   water: 'Needs water',
   beans: 'Needs coffee beans',
+  soil: 'Needs compost',
   goes: 'There’s none left',
 };
 const NONE = 1e-6;
@@ -55,11 +56,12 @@ export class Workings {
   /** How it looks just now, for its model: whether it's going, and which of each part that can be seen, or else what's in it. Nothing, if it's as it was made. */
   state(id: string): readonly number[] {
     const item = this.store.get(id);
-    const { slots = [], works } = typeOf(item.type);
+    const { slots = [], works, drawers = 0 } = typeOf(item.type);
     if (!works) return contentsOf(item);
     const parts = this.store.partsOf(id);
     const all = [this.working(id) ? 1 : 0, ...slots.flatMap(({ at }, i) => (at ? [parts[i] ? parts[i]!.variation + 1 : 0] : []))];
-    return all.some(Boolean) ? all : [];
+    // Its drawers come first, and they're shut.
+    return all.some(Boolean) ? [...new Array<number>(drawers).fill(0), ...all] : [];
   }
 
   /** Puts a part in. Whatever was there before goes where the new one came from. */
@@ -261,9 +263,9 @@ export class Workings {
 
   /** Waters a plant out of something. */
   douse(plant: string, from: string, quiet = false): void {
-    const { growing } = this.store.get(plant);
+    const { growing, type } = this.store.get(plant);
     if (!growing || growing.watered) return;
-    this.store.mark(from, { level: { water: Math.max(this.store.levelOf(from, 'water') - GROWING.drinks, 0) } }, true);
+    this.store.mark(from, { level: { water: Math.max(this.store.levelOf(from, 'water') - drinksOf(type), 0) } }, true);
     this.store.mark(plant, { growing: { ...growing, watered: true } }, quiet);
   }
 

@@ -77,7 +77,7 @@ function pot(parts: Parts, look: string): void {
 }
 
 /** Leaves and petals are folded down the middle, with a droop. They're gathered up and added all at once. */
-class Foliage {
+export class Foliage {
   readonly #sheets = new Map<MeshStandardMaterial, number[]>();
   constructor(readonly parts: Parts) {}
 
@@ -125,19 +125,19 @@ class Foliage {
   }
 }
 
-const OVAL = [0.16, 0.7, 1, 0.86, 0.4, 0.02];
+export const OVAL = [0.16, 0.7, 1, 0.86, 0.4, 0.02];
 const LANCE = [0.2, 0.8, 1, 0.75, 0.35, 0.02];
-const LOBED = [0.3, 0.95, 0.7, 1, 0.55, 0.05];
+export const LOBED = [0.3, 0.95, 0.7, 1, 0.55, 0.05];
 const PETAL = [0.3, 0.8, 1, 0.7];
 
-const leafy = (tone: string): MeshStandardMaterial => {
+export const leafy = (tone: string): MeshStandardMaterial => {
   const material = dull(tone, 0.78);
   material.side = DoubleSide;
   return material;
 };
 
 /** How the leaves and stems look: fresh, thirsty, or nearly done for. */
-const GREENS = [
+export const GREENS = [
   { stem: '#5d7a3e', leaf: '#4c7a38', pale: '#7d9c4c' },
   { stem: '#75803f', leaf: '#74803a', pale: '#98974c' },
   { stem: '#8a7a42', leaf: '#8d7c3e', pale: '#a58d4e' },

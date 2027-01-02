@@ -169,8 +169,9 @@ export class Powered {
     const kept = new Set<string>();
     for (const item of this.#working()) {
       const { id, type, location } = item;
-      const { shines } = typeOf(type).works!;
-      if (!shines) continue;
+      const { works, variations } = typeOf(type);
+      if (!works!.shines) continue;
+      const shines = { ...works!.shines, colour: variations[item.variation]!.glow ?? works!.shines.colour };
       if (location.place === 'hands') {
         // Out in front of you, moving as you do.
         const from = eye.clone().add(new Vector3(-Math.sin(yaw) * 0.45, -0.3, -Math.cos(yaw) * 0.45));

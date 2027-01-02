@@ -502,6 +502,29 @@ export class Sound {
     this.#burst(to, { from: 300, to: 520, long: 0.34, loud: 0.1, q: 1.2, attack: 0.1 });
   }
 
+  /** Steel slats, one after another, going round and round. */
+  shutter(at: Spot, near: boolean): void {
+    const to = this.#place(at, 20, !near);
+    if (!to) return;
+    for (let i = 0; i < 17; i++) {
+      const when = 0.04 + i * 0.062 + Math.random() * 0.012;
+      this.#burst(to, { at: when, from: 1500 + Math.random() * 1100, to: 900, long: 0.045, loud: 0.2 + Math.random() * 0.08, q: 2.2 });
+      if (i % 2 === 0) this.#tone(to, { at: when, from: 150 + Math.random() * 40, to: 96, long: 0.06, loud: 0.16 });
+    }
+    this.#burst(to, { from: 420, to: 760, long: 1.1, loud: 0.11, q: 1, attack: 0.2 });
+    this.#tone(to, { at: 1.13, from: 118, to: 54, long: 0.24, loud: 0.5 });
+    this.#burst(to, { at: 1.13, from: 1800, to: 900, long: 0.09, loud: 0.3, q: 2 });
+  }
+
+  /** Cut through, and on the floor. */
+  padlock(at: Spot): void {
+    const to = this.#place(at, 7);
+    if (!to) return;
+    this.#burst(to, { from: 2400, to: 900, long: 0.05, loud: 0.5, q: 1.8 });
+    this.#tone(to, { from: 620, to: 300, long: 0.05, loud: 0.3 }, 'triangle');
+    for (const [i, when] of [0.3, 0.41, 0.47].entries()) this.#burst(to, { at: when, from: 4200 - i * 300, long: 0.03, loud: 0.26 / (i + 1), q: 7 });
+  }
+
   drawer(): void {
     const to = this.#place(null, 1);
     if (!to) return;

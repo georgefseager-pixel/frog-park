@@ -15,12 +15,12 @@ import {
 } from 'three';
 import { Danger, type You } from './danger';
 import { litres, type Offer, type Tank } from './handling';
-import { carAt, HEIGHT, highOf, isUpstairs, linesOf, onVan, OUTHOUSES, outhouseAt, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
+import { carAt, HEIGHT, highOf, isUpstairs, linesOf, numberOf, onVan, OUTHOUSES, outhouseAt, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
 import { ask } from './ask';
 import { badgeOf, isGarment } from './art/garments';
 import { nameOf, packable, typeOf, useOf, type ToolKey, type TypeKey, type WornOn } from './items/catalogue';
 import { drawerOf, siteOf, type Item, type ItemStore } from './items/store';
-import { cupsIn, hasWater, isVessel, wouldSpill } from './items/vessels';
+import { cropOf, cupsIn, drinksOf, hasWater, isVessel, wouldSpill } from './items/vessels';
 import type { Harm, Life } from './life/body';
 import { Household } from './life/comfort';
 import { count } from './life/evening';
@@ -313,8 +313,11 @@ export class Game {
     world.onSettled = (id) => this.#impacts.settled(id);
     world.doors.onSwing = (index, yours) => {
       const at = world.plan.doors[index]!;
-      sound.door(at, this.#seen.size === 0 || yours || this.#seen.has(this.#roomNow()));
-      if (yours) this.danger?.noise(at, NOISE_METRES.openDrawer);
+      const near = this.#seen.size === 0 || yours || this.#seen.has(this.#roomNow());
+      const shutter = at.kind === 'shutter';
+      if (shutter) sound.shutter(at, near);
+      else sound.door(at, near);
+      if (yours) this.danger?.noise(at, shutter ? NOISE_METRES.shutter : NOISE_METRES.openDrawer);
     };
     this.hands = new Hands(world);
     this.danger = new Danger(world, journey, sound, this.#you, {
@@ -1114,7 +1117,7 @@ export class Game {
     const now = this.store.wear(id, by);
     if (now === 'shows') this.#buttons.tell(`${called} has ${weapon!.worn.toLowerCase()}`, 4);
     if (now !== 'broken') return;
-    const wooden = type === 'cricketBat';
+    const wooden = type !== 'crowbar';
     const way = { x: -Math.sin(this.#yaw), z: -Math.cos(this.#yaw) };
     const { x, z, y = 0 } = this.#at;
     this.sound.snap(wooden);
@@ -1181,8 +1184,8 @@ export class Game {
     const from = home.all.filter(hasWater);
     const has = from.reduce((sum, item) => sum + cupsIn(item), 0);
     if (!dry.length || has < GROWING.drinks) return;
-    const cups = Math.ceil(dry.length * GROWING.drinks);
-    const names = [...new Set(dry.map(({ growing }) => nameOf('seeds', growing!.seed).detail.toLowerCase()))];
+    const cups = Math.ceil(dry.reduce((sum, { type }) => sum + drinksOf(type), 0));
+    const names = [...new Set(dry.map(({ type, growing }) => cropOf(type, growing!).toLowerCase()))];
     const which = names.length > 2 ? 'the plants' : `the ${names.join(' and the ')}`;
     if (!(await ask(`Water ${which}? It takes ${cups === 1 ? 'a cup' : `${count(cups)} cups`}, and you have ${Math.floor(has) < 2 ? 'hardly more' : count(Math.floor(has))}.`, dry.length > 1 ? 'Water them' : 'Water it', 'Not tonight'))) return;
     // What's standing open goes first, as it does for supper.
@@ -1487,14 +1490,16 @@ export class Game {
     if (kind === 'wall') return { label: 'Wall', main: 'Climb over' };
     if (kind === 'door') {
       const { kind: what, shop } = plan.doors[index]!;
-      const label = shop ? 'Shop door' : { front: 'Front door', back: 'Back door', inside: 'Door', gate: 'Gate', shed: 'Shed', greenhouse: 'Greenhouse', shutter: 'Shutter' }[what];
+      const unit = numberOf(plan, plan.doors[index]!);
+      const label = unit !== null ? `Unit ${unit}` : shop ? 'Shop door' : { front: 'Front door', back: 'Back door', inside: 'Door', gate: 'Gate', shed: 'Shed', greenhouse: 'Greenhouse', shutter: 'Shutter' }[what];
       if (doors.isOpen(index)) return { label, main: 'Shut' };
-      const outer = what === 'front' || what === 'back';
+      const outer = what === 'front' || what === 'back' || (what === 'shutter' && unit === null);
       if (!doors.isLocked(index)) {
         const lock = this.#locks(index) ? 'Lock' : null;
         return doors.obliging ? { label, main: lock } : { label, main: 'Open', other: lock };
       }
-      return { label: `${label} (Locked)`, main: outer && inside ? 'Unlock' : this.#carries('crowbar') ? 'Lever open' : 'Force open' };
+      if (unit !== null && this.#carries('boltCutters')) return { label: `${label} (Padlocked)`, main: 'Cut the lock' };
+      return { label: `${label} (${unit !== null ? 'Padlocked' : 'Locked'})`, main: outer && inside ? 'Unlock' : this.#carries('crowbar') ? 'Lever open' : 'Force open' };
     }
     const { cover, climbs, opens } = windows.plans[index]!;
     const broken = windows.isBroken(index);
@@ -1518,7 +1523,7 @@ export class Game {
   /** One that's been forced won't lock again, and there's no key for the outside. */
   #locks(index: number): boolean {
     const { kind } = this.world.plan.doors[index]!;
-    return (kind === 'front' || kind === 'back') && this.#roomNow() >= 0 && this.world.doors.hurtOf(index) < SIEGE.forced;
+    return (kind === 'front' || kind === 'back' || (kind === 'shutter' && numberOf(this.world.plan, this.world.plan.doors[index]!) === null)) && this.#roomNow() >= 0 && this.world.doors.hurtOf(index) < SIEGE.forced;
   }
 
   /** What can be done about the door in front of you with your hands full, which doesn't run to breaking in. */
@@ -1706,6 +1711,15 @@ export class Game {
       this.sound.latch(at);
       this.danger.noise(at, NOISE_METRES.openDrawer);
       this.outside.changed();
+      return;
+    }
+    if (what === 'Cut the lock') {
+      this.#begin('Cutting it', WORK.cutPadlock, [], () => {
+        this.sound.padlock(at);
+        this.danger.noise(at, NOISE_METRES.cutPadlock);
+        doors.unlock(index);
+        this.outside.changed();
+      }, () => this.sound.tool(false));
       return;
     }
     const bar = this.#carries('crowbar');
@@ -2138,6 +2152,7 @@ export class Game {
     const key = `${model}/${look}`;
     let unit = this.#units.get(key);
     if (!unit) this.#units.set(key, (unit = UNITS[model]!(look)));
+    unit.lights?.(this.journey.works.working(id));
     this.front.add(unit.group);
     standIn(unit.group, this.world, id);
     // Somebody might have left it open.
@@ -3214,6 +3229,8 @@ export class Game {
     this.house.doors.forEach((door, i) => {
       const { at, turn, tilt, rise } = this.world.doors.hung(i);
       (door.userData.roll as ((share: number) => void) | undefined)?.(rise);
+      const padlock = door.userData.lock as Group | undefined;
+      if (padlock) padlock.visible = this.world.doors.isLocked(i);
       door.position.copy(at);
       door.rotation.set(tilt, turn, 0);
       this.house.battered[i]!.hurt(this.world.doors.hurtOf(i));

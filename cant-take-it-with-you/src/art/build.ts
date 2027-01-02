@@ -15,6 +15,7 @@ import {
   MeshStandardMaterial,
   type Path,
   PMREMGenerator,
+  Quaternion,
   Shape,
   SphereGeometry,
   SRGBColorSpace,
@@ -140,6 +141,15 @@ const curve = (points: readonly XYZ[], closed = false) =>
 
 export const tube = (points: readonly XYZ[], radius: number, steps = 60, sides = 8, closed = false) =>
   new TubeGeometry(curve(points, closed), pieces(steps, 4), radius, pieces(sides, 4), closed);
+
+/** A straight bar from one place to another. */
+export function strut(from: XYZ, to: XYZ, radius: number, sides = 8, end = radius): BufferGeometry {
+  const [a, b] = [new Vector3(...from), new Vector3(...to)];
+  const geometry = new CylinderGeometry(end, radius, a.distanceTo(b), pieces(sides, 4));
+  geometry.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), b.clone().sub(a).normalize()));
+  const [x, y, z] = a.add(b).multiplyScalar(0.5).toArray();
+  return geometry.translate(x, y, z);
+}
 
 /** A flat outline with thickness, lying down. Outline points are x, z. */
 export function plate(outline: readonly (readonly [number, number])[], thickness: number, bevel = 0.0004, holes: Path[] = []) {

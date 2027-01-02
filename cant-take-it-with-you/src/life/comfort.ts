@@ -1,7 +1,7 @@
 /** What makes a home comfortable: dozens of small things that add up, and a few that matter when they aren't there. */
 import { typeOf, type TypeKey } from '../items/catalogue';
 import { type Item, type ItemStore, siteOf } from '../items/store';
-import { stageOf } from '../items/vessels';
+import { sownIn, stageOf } from '../items/vessels';
 import type { Workings } from '../items/workings';
 import { COMFORTS, MOODS } from '../tuning';
 
@@ -104,7 +104,7 @@ export function comfortsOf(home: Household, { bed, hot, coffee, washed, smoked }
 
 /** A dead plant's no comfort, and nor is a clock that's stopped. */
 function counts({ works }: Household, { id, type, growing }: Item): boolean {
-  if (type === 'plant') return !!growing && stageOf(growing) > 1;
+  if (sownIn(type)) return !!growing && stageOf(growing) > 1;
   return typeOf(type).works?.does !== 'tell' || !works || works.working(id);
 }
 
