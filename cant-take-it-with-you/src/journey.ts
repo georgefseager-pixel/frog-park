@@ -10,7 +10,7 @@ import { nowhere, Workings, type Near, type Stop } from './items/workings';
 import { Life } from './life/body';
 import { lessonIn } from './life/evening';
 import { Self } from './life/self';
-import { Weather, type Spell } from './life/weather';
+import { Weather } from './life/weather';
 import type { Heap, Home, Person } from './save';
 import { furnish, type Thing } from './street/furnish';
 import { opened, streetFrom } from './street/street';
@@ -309,9 +309,9 @@ export class Journey {
     return amount;
   }
 
-  /** Brings the rain on, for trying it out. */
-  pour(spell: Spell): void {
-    this.weather = new Weather(this.seed, spell);
+  /** Brings some weather on, for trying it out. */
+  brings(extra: Weather['extra']): void {
+    this.weather = new Weather(this.seed, extra);
   }
 
   /** What the rain will have put in everything that's out in it at home by some hour, since it was last looked at. */

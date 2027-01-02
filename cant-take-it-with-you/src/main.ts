@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Color, Fog, Group, type Light, type LightShadow, type Object3D, PCFShadowMap, PerspectiveCamera, Scene, Vector4, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, BackSide, Color, Fog, Group, type Light, type LightShadow, Mesh, MeshBasicMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, Scene, SphereGeometry, Vector4, WebGLRenderer } from 'three';
 import { prepareReflections } from './art/build';
 import { preparePictures } from './art/paint';
 import { forgetAjar, forgetLooks } from './art/shapes';
@@ -118,6 +118,9 @@ async function start() {
   const background = haze.clone();
   scene.background = background;
   const fog = (scene.fog = new Fog(HAZE.colour, HAZE.near, HAZE.far));
+  const murk = new Mesh(new SphereGeometry(56, 24, 12), new MeshBasicMaterial({ side: BackSide, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  murk.renderOrder = -1;
+  scene.add(murk);
   /** What's past the walls, when you're looking down over the tops of them. */
   const dark = new Color('#14110e');
   const front = new Group();
@@ -135,6 +138,11 @@ async function start() {
   }
   if (query.get('region')) journey.bound = query.get('region') as Region;
   if (query.has('street') && !home) journey.leave(journey.arrive(rapier));
+  const weather = query.get('weather');
+  if (weather && !home) {
+    const [from, to] = [journey.life.hours - 3, journey.life.hours + 30];
+    journey.brings(weather === 'fog' ? { fog: { from, to, thick: 1 } } : { rain: { from, to, heavy: weather === 'storm' ? 1 : 0.75 } });
+  }
 
   const sound = new Sound();
   let painted: (tint: Color) => void = () => {};
@@ -198,7 +206,7 @@ async function start() {
         choose: (then) => {
           reading = true;
           game.interrupt();
-          void showAtlas(journey.fuel, journey.bound).then((where) => {
+          void showAtlas(journey.fuel, journey.bound, journey.weather.ahead(journey.life.hours)).then((where) => {
             reading = false;
             if (!where) return;
             journey.bound = where;
@@ -316,7 +324,8 @@ async function start() {
       game.interrupt();
       between = true;
       const { day, hour, hours } = journey.life;
-      await travel.show(home, { day, hour });
+      const { weather } = journey;
+      await travel.show(home, { day, hour }, { rain: weather.raining(hours), cloud: weather.cloud(hours), fog: weather.foggy(hours) });
       const since = performance.now();
       sound.engine({ speed: TRAVEL.speed, hard: 0.35, at: null }, 1);
       cut.classList.remove('shut');
@@ -550,9 +559,13 @@ async function start() {
     painted(sky.tint);
     background.copy(haze).multiply(sky.tint);
     fog.color.copy(background);
-    // You can't see so far in the rain.
-    fog.far = HAZE.far * (1 - 0.45 * game.raining);
-    fog.near = HAZE.near * (1 - 0.8 * game.raining);
+    const { near, far, thick } = game.murk;
+    Object.assign(fog, { near, far });
+    // And there's no sky to be seen through it, past a paler patch where the sun is.
+    murk.visible = thick > 0.02;
+    murk.material.opacity = Math.min(thick * 1.25, 0.95);
+    murk.material.color.copy(background);
+    murk.position.copy(camera.position);
     game.reflect((cab) => cab.reflect(renderer, scene));
     const down = game.lookingDown;
     if (down) scene.background = dark;

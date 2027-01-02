@@ -5,7 +5,7 @@ import type { Site } from '../items/store';
 import { floorAt, outOf, walkTo, type Block, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
 import { typeOf } from '../items/catalogue';
-import { DRIVING, NOISE_METRES, RAMMING, WAYS, ZOMBIES } from '../tuning';
+import { DRIVING, NOISE_METRES, RAMMING, WAYS, WEATHER, ZOMBIES } from '../tuning';
 import { besideVan, seatIn } from '../van/driver';
 import type { World } from '../world/world';
 import { awayFrom, Zombie, type Around, type Beating, type Blow, type Cry, type Over, type SavedZombie } from './mind';
@@ -189,12 +189,27 @@ export class Horde {
 
   // Noise -------------------------------------------------------------------------------
 
+  /** What it's doing outside: how hard it's raining and how thick the fog is, from 0 to 1, and whether there's a clap of thunder over everything. */
+  weather = { rain: 0, fog: 0, thunder: false };
+
+  /** How much of the way a noise carries. */
+  get carries(): number {
+    const { rain, thunder } = this.weather;
+    return (1 - WEATHER.rainHides * rain) * (thunder ? WEATHER.under : 1);
+  }
+  /** How much of the way they can see. */
+  get sees(): number {
+    const { rain, fog } = this.weather;
+    return (1 - WEATHER.rainBlurs * rain) * (1 - WEATHER.fogBlurs * fog);
+  }
+
   /**
    * Something made a noise that carries this far. `share` is how much it counts towards bringing more of
    * them, for noises that go on. One of their own noises brings the others to where it's going.
    */
-  noise(at: Spot, metres: number, share = 1, by: Zombie | null = null, hum = false): void {
+  noise(at: Spot, loud: number, share = 1, by: Zombie | null = null, hum = false): void {
     if (this.site === 'home') return;
+    const metres = loud * this.carries;
     for (const zombie of this.zombies) {
       if (zombie === by || (by && zombie.hunting)) continue;
       const away = awayFrom(zombie, at);
@@ -635,7 +650,7 @@ export class Horde {
     const around: Omit<Around, 'walk'> = {
       you,
       // It's the engine that brings them. They don't know there's somebody in there until it's stopped and they're up against the glass.
-      sight: seated ? (Math.abs(given.driving!) > RAMMING.beats ? 0 : ZOMBIES.sightIntoVan) : (you.dark && !you.lit) || this.#grace > 0 ? ZOMBIES.sightInDark : ZOMBIES.sight,
+      sight: seated ? (Math.abs(given.driving!) > RAMMING.beats ? 0 : ZOMBIES.sightIntoVan) : ((you.dark && !you.lit) || this.#grace > 0 ? ZOMBIES.sightInDark : ZOMBIES.sight) * this.sees,
       busy: you.busy,
       held: you.held,
       clearTo: (from) => this.#clearTo(from),

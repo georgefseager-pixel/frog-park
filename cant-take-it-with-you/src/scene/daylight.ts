@@ -233,13 +233,14 @@ export class Daylight {
     beam.shadow.needsUpdate = true;
   }
 
-  #cloud = 0;
-  /** Moves the day along. */
-  at(hour: number, cloud = 0): void {
-    if (Math.abs(hour - this.#hour) < 0.01 && Math.abs(cloud - this.#cloud) < 0.01) return;
+  #under: readonly number[] = [0, 0, 0];
+  /** Moves the day along, under so much cloud, fog and lightning. */
+  at(hour: number, cloud = 0, fog = 0, flash = 0): void {
+    const under = [cloud, fog, flash] as const;
+    if (Math.abs(hour - this.#hour) < 0.01 && under.every((share, i) => Math.abs(share - this.#under[i]!) < 0.01)) return;
     this.#hour = hour;
-    this.#cloud = cloud;
-    this.sky.at(hour, cloud);
+    this.#under = under;
+    this.sky.at(hour, ...under);
     this.#shine();
   }
 

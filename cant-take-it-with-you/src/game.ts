@@ -49,7 +49,7 @@ import { Swings } from './scene/swings';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
 import { Tinker, type Work } from './tinker';
-import { BATTERED, BODY, CAB, DARTS, DOORS, DRAWER, FIGHT, FUEL, GROWING, LAST, LEAVING, LIFE, LOAD, NOISE_METRES, RENDER, SCALE, SCREENS_ON, SIEGE, STOW, TOUCH, VAULT, WATERING, WEAR, WINDOWS, WORK } from './tuning';
+import { BATTERED, BODY, CAB, DARTS, DOORS, DRAWER, FIGHT, FUEL, GROWING, HAZE, LAST, LEAVING, LIFE, LOAD, NOISE_METRES, RENDER, SCALE, SCREENS_ON, SIEGE, STOW, TOUCH, VAULT, WATERING, WEAR, WEATHER, WINDOWS, WORK } from './tuning';
 import { Buttons, PlayPads, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
 import { SCREENS } from './art/machines';
@@ -848,7 +848,7 @@ export class Game {
     this.#batter(ride.driver.battered);
     const steams = ride.driver.worn && (ride.driver.running ? 0.35 + ride.driver.worn * 0.65 : ride.driver.worn * 0.35);
     this.#steam.step(dt, steams, ride.vent, this.canvas.height, this.life.dark ? 0.35 : 1);
-    ride.draw(dt, this.camera.aspect, this.journey.fuel / FUEL.tank);
+    ride.draw(dt, this.camera.aspect, this.journey.fuel / FUEL.tank, this.raining, this.light.sky.skyShare);
     ride.hum(dt);
     if (ride.swinging || ride.gateMoving) this.view.shadowsStale = true;
     if (bump > 0.5) {
@@ -1053,15 +1053,65 @@ export class Game {
     if (life.dead) this.#die();
   }
 
+  #bolt: { since: number; readonly after: number; clapped: boolean } | null = null;
+  #nextBolt = 8;
+  /** How much longer there's thunder over everything, in seconds. */
+  #over = 0;
+  #toldThunder = false;
+  #toldFog = false;
+  #indoors = 0;
+  /** How far you can see, and how thick the fog is. */
+  murk: { readonly near: number; readonly far: number; readonly thick: number } = { ...HAZE, thick: 0 };
+
+  /** A flash, and then a clap a moment later, which nothing can be heard over. */
+  #storm(dt: number, on: boolean): void {
+    this.#over = Math.max(0, this.#over - dt);
+    const bolt = this.#bolt;
+    if (bolt) {
+      bolt.since += dt;
+      if (!bolt.clapped && bolt.since >= bolt.after) {
+        bolt.clapped = true;
+        this.sound.thunder(1 - bolt.after / 4);
+        this.#over = WEATHER.drowns;
+        if (!this.#toldThunder && this.world.site === 'street') this.#buttons.tell('Nothing can hear you over that');
+        this.#toldThunder = true;
+      }
+      if (bolt.clapped && bolt.since > 1) this.#bolt = null;
+      return;
+    }
+    if (!on || (this.#nextBolt -= dt) > 0) return;
+    const [least, most] = WEATHER.claps;
+    const [soon, late] = WEATHER.after;
+    this.#nextBolt = least + Math.random() * (most - least);
+    this.#bolt = { since: 0, after: soon + Math.random() * (late - soon), clapped: false };
+  }
+
+  /** Lightning goes off twice, close together. */
+  #flash(): number {
+    const since = this.#bolt?.since ?? 9;
+    return since < 0.07 ? 1 : since < 0.13 ? 0.15 : since < 0.2 ? 0.8 : since < 0.9 ? 0.8 * Math.exp(-(since - 0.2) * 7) : 0;
+  }
+
   /** What it's doing outside, which fills up whatever you've left out in it. */
   #weather(dt: number): void {
     const { journey, life } = this;
     const { weather } = journey;
     const much = weather.raining(life.hours);
-    this.light.at(life.hour, weather.cloud(life.hours));
+    const fog = weather.foggy(life.hours);
+    this.#storm(dt, weather.stormy(life.hours));
+    this.light.at(life.hour, weather.cloud(life.hours), fog, this.#flash());
+    if (dt) Object.assign(this.danger.horde.weather, { rain: much, fog, thunder: this.#over > 0 });
+    // You can't see so far in the rain, and hardly at all in fog. It doesn't come in with you.
+    this.#indoors = MathUtils.damp(this.#indoors, this.#roomNow() >= 0 ? 1 : 0, 3, dt || 9);
+    const thick = fog ** 0.7;
+    const far = MathUtils.lerp(HAZE.far * (1 - 0.45 * much), WEATHER.sees.far, thick);
+    this.murk = { near: Math.min(MathUtils.lerp(HAZE.near * (1 - 0.8 * much), WEATHER.sees.near + this.#indoors * 5, thick), far - 4), far: far + this.#indoors * thick * 3, thick };
     setWet(weather.wet(life.hours));
     this.#rain.step(dt, much, this.camera.position, this.light.sky.skyShare);
-    if (much > 0.1 && this.raining <= 0.1 && dt) this.#buttons.tell('It’s raining');
+    const out = this.world.site === 'street';
+    if (much > 0.1 && this.raining <= 0.1 && dt) this.#buttons.tell(out ? 'It’s raining. That’ll cover some noise' : 'It’s raining', out ? 4 : 3);
+    else if (out && fog > 0.25 && !this.#toldFog && dt) this.#buttons.tell('Foggy. Nobody can see far in this', 4);
+    if (dt) this.#toldFog = fog > 0.1;
     this.raining = much;
     this.#soaked += dt / LIFE.secondsPerHour;
     if (!much || this.#soaked < 0.05) return;
@@ -1339,6 +1389,7 @@ export class Game {
     this.#buttons.hush();
     this.view.light(null);
     this.light.at(LAST.hour);
+    this.murk = { ...HAZE, thick: 0 };
     this.#rain.step(0, 0, this.camera.position, 1);
     this.#views = lastViews(this.world);
     return this.#views.length;

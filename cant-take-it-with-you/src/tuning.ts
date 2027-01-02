@@ -1043,7 +1043,7 @@ export const DARTS = {
  */
 export const RAIN = {
   notBefore: 3,
-  chance: 0.12,
+  chance: 0.1,
   starts: [17.3, 22.5],
   stops: [7.4, 9.6],
   heavy: [0.55, 1],
@@ -1051,6 +1051,27 @@ export const RAIN = {
   comesOn: 0.25,
   clouds: 1.1,
   dries: 5,
+} as const;
+
+/** What the day can bring while you're out in it, and what it does to you and to them. */
+export const WEATHER = {
+  /** A shower, for a few hours in the middle of the day. */
+  shower: { chance: 0.13, starts: [8.6, 13], lasts: [2.5, 6], heavy: [0.6, 1] },
+  /** Fog, from before anyone's up. It thins as the day goes on. */
+  fog: { chance: 0.16, starts: 3.5, stops: [11.5, 17], thick: [0.7, 1], thins: 2.2 },
+  /** How much of the sound of a thing the hardest rain hides, and how much less they see in it. */
+  rainHides: 0.45,
+  rainBlurs: 0.15,
+  /** How much less far they see in the thickest fog, and how far you do. */
+  fogBlurs: 0.5,
+  sees: { near: 0.5, far: 18 },
+  /** Rain hard enough for thunder, seconds between claps, how long after the flash each comes, and how long nobody can hear over it. */
+  stormy: 0.85,
+  claps: [16, 48],
+  after: [0.7, 2.4],
+  drowns: 2.6,
+  /** What's left of a noise made under one. */
+  under: 0.12,
 } as const;
 
 /** Comfort and boredom. Neither can ever be what kills you. */

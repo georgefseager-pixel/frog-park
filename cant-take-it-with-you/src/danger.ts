@@ -8,7 +8,7 @@ import { Arms } from './player/arms';
 import { Leg } from './player/leg';
 import { makeRng } from './rng';
 import type { Sound } from './sound';
-import { FIGHT, NOISE_METRES, ZOMBIES } from './tuning';
+import { FIGHT, NOISE_METRES, WEATHER, ZOMBIES } from './tuning';
 import type { World } from './world/world';
 import { Crowd } from './zombies/crowd';
 import { Horde, type Landed } from './zombies/horde';
@@ -162,7 +162,7 @@ export class Danger {
   }
 
   #hear(at: Spot, strength: number, hunting: boolean, seen: boolean): void {
-    const reach = 15;
+    const reach = 15 * (1 - WEATHER.rainHides * 0.6 * this.horde.weather.rain);
     const level = strength * (1 - awayFrom(at, this.#you) / reach);
     if (level > 0.08) this.#heard.push({ at: { x: at.x, z: at.z, y: at.y ?? 0 }, strength: level, hunting, seen, left: HEARD_SECONDS });
   }

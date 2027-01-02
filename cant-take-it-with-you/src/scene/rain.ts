@@ -3,7 +3,7 @@
  * Worked out on the graphics chip, which also leaves out any that would be indoors, so it's two things to draw and no work.
  */
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, ShaderMaterial, Vector3, Vector4 } from 'three';
-import { topOf, type Plan } from '../house/plan';
+import { OUTHOUSES, outhousesOf, outhouseWalls, topOf, YARD, type Plan } from '../house/plan';
 
 /** How many, how far round you they go and how far up, in metres, and how fast they come down. */
 const STREAKS = 2600;
@@ -11,8 +11,8 @@ const SPLASHES = 420;
 const ACROSS = 24;
 const HIGH = 9;
 const SPEED = 8.5;
-/** The most houses there ever are. */
-const HOUSES = 4;
+/** The most houses and sheds there ever are. */
+const HOUSES = 12;
 
 const SHARED = `
   uniform vec3 eye; uniform float time; uniform float much; uniform vec4 houses[${HOUSES}]; uniform float tops[${HOUSES}];
@@ -39,10 +39,13 @@ export class Rain {
   readonly #parts: readonly Mesh[];
 
   constructor(plan: Plan) {
-    plan.houses.slice(0, HOUSES).forEach((house, i) => {
-      const { x0, x1, z0, z1 } = house.outer;
-      this.#uniforms.houses.value[i]!.set(x0 - 0.3, x1 + 0.3, z0 - 0.3, z1 + 0.3);
-      this.#uniforms.tops.value[i] = topOf(house) + 0.4;
+    const dry = [
+      ...plan.houses.map((house) => ({ ...house.outer, out: 0.3, top: topOf(house) + 0.4 })),
+      ...outhousesOf(plan).map((lump) => ({ ...outhouseWalls(lump), out: 0.06, top: YARD.ground + OUTHOUSES[lump.kind].eaves + 0.2 })),
+    ];
+    dry.slice(0, HOUSES).forEach(({ x0, x1, z0, z1, out, top }, i) => {
+      this.#uniforms.houses.value[i]!.set(x0 - out, x1 + out, z0 - out, z1 + out);
+      this.#uniforms.tops.value[i] = top;
     });
     const fragment = `uniform vec3 colour; varying float shown; varying vec2 on;
       void main() { float a = FADE; if (a < 0.004) discard; gl_FragColor = vec4(colour, a); }`;

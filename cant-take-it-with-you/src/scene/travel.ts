@@ -8,6 +8,7 @@
  */
 import { SRGBColorSpace } from 'three';
 import { clockWords } from '../life/gauges';
+import { makeRng } from '../rng';
 import { WHEEL } from './bodywork';
 import { piecesOf } from './pieces';
 import { Sky } from './sky';
@@ -99,6 +100,9 @@ const plain = (name: string) => {
   return made;
 };
 
+/** How far the rain goes before it's the same again, in pixels: back past the van, and down. */
+const RAIN_GOES = [-150, 420] as const;
+
 export class Travel {
   readonly #root = document.querySelector<HTMLElement>('#travel')!;
   readonly #view = document.createElement('div');
@@ -108,6 +112,7 @@ export class Travel {
   /** What they were last painted for. */
   #size = '';
   #painted: Promise<unknown> = Promise.resolve();
+  readonly #rain: HTMLCanvasElement;
   readonly #vans: Readonly<Record<'out' | 'home', HTMLImageElement>>;
 
   /** Fetches the pictures, so they're there when they're wanted. */
@@ -138,16 +143,47 @@ export class Travel {
       return holder;
     }) as HTMLElement[] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
     const dusk = plain('dusk');
+    this.#rain = document.createElement('canvas');
+    const rain = plain('rain');
+    rain.append(this.#rain);
     // In front of the dark, or it couldn't be any brighter than it.
     const lamps = plain('van lamps');
     lamps.append(paintBeam());
     // What's all one colour, below the road and below the near hedge, stays where it is.
-    this.#view.append(far, trees, plain('verge'), road, hedge, van, plain('bank'), near, dusk, lamps);
+    // The fog's thicker between you and what's further off.
+    this.#view.append(far, plain('fog far'), trees, plain('fog mid'), plain('verge'), road, hedge, van, plain('bank'), near, plain('fog'), rain, dusk, lamps);
     const words = document.createElement('div');
     words.className = 'words';
     words.append(this.#where, this.#clock);
     this.#root.replaceChildren(this.#view, words);
     this.#lay();
+  }
+
+  /** Sheets of it, slanting back past the van. It's painted so that moving it one length along is the same picture again. */
+  #pour(much: number): void {
+    const canvas = this.#rain;
+    const { innerWidth, innerHeight } = window;
+    const long = Math.max(innerWidth, innerHeight);
+    const [across, down] = RAIN_GOES;
+    const wide = long - across;
+    Object.assign(canvas, { width: wide, height: long + down });
+    const ctx = canvas.getContext('2d')!;
+    const rng = makeRng(77);
+    const count = Math.round((wide * down * much) / 2100);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < count; i++) {
+      const near = rng() ** 2;
+      const [x, y, length] = [rng() * (wide - across * 4), rng() * down, 14 + near * 46];
+      ctx.strokeStyle = `rgba(214,224,230,${(0.1 + near * 0.2).toFixed(3)})`;
+      ctx.lineWidth = 0.8 + near * 1.1;
+      for (let on = -1; (on - 1) * down < long + down; on++) {
+        const [px, py] = [x + on * across, y + on * down];
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + (length * across) / down, py + length);
+        ctx.stroke();
+      }
+    }
   }
 
   /** Paints every piece of every strip, for a phone held either way up. Nothing, if they're already done. */
@@ -181,9 +217,15 @@ export class Travel {
   }
 
   /** Sets off. Resolves once there's something to see. */
-  async show(home: boolean, when: When): Promise<void> {
+  async show(home: boolean, when: When, { rain = 0, cloud = 0, fog = 0 } = {}): Promise<void> {
     this.#root.classList.toggle('homeward', home);
-    this.#paint(when.hour);
+    this.#paint(when.hour, cloud, fog);
+    const { style } = this.#root;
+    style.setProperty('--fog', Math.max(fog, rain * 0.35).toFixed(2));
+    style.setProperty('--goes-x', `${RAIN_GOES[0]}px`);
+    style.setProperty('--goes-y', `${RAIN_GOES[1]}px`);
+    this.#root.classList.toggle('raining', rain > 0.05);
+    if (rain > 0.05) this.#pour(rain);
     this.#where.textContent = home ? 'Heading home' : 'Heading out';
     this.at(when);
     // Never kept waiting for a picture that isn't coming.
@@ -198,10 +240,11 @@ export class Travel {
 
   hide(): void {
     this.#root.hidden = true;
+    Object.assign(this.#rain, { width: 0, height: 0 });
   }
 
-  #paint(hour: number): void {
-    const { tint } = new Sky(hour);
+  #paint(hour: number, cloud: number, fog: number): void {
+    const { tint } = new Sky(hour, cloud, fog);
     const { r, g, b } = tint.getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
     const light = r * 0.35 + g * 0.5 + b * 0.15;
     const { style } = this.#root;

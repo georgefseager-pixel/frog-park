@@ -227,6 +227,7 @@ export class Sound {
     this.#wind!.gain.gain.setTargetAtTime((indoors ? 0.045 : 0.15) * (0.45 + gust), currentTime, 0.9);
     this.#wind!.filter.frequency.setTargetAtTime((indoors ? 150 : 250) + gust * 190, currentTime, 1.2);
     this.#pelt(dt, rain, indoors);
+    this.#carries = 1 - rain * 0.3;
     if (birds > 0 && (this.#song -= dt) < 0) {
       this.#song = 7 + Math.random() * 13;
       this.#bird(birds * (indoors ? 0.45 : 1));
@@ -240,6 +241,8 @@ export class Sound {
     }
   }
 
+  /** How far off anything can be heard, next to how far it usually can. */
+  #carries = 1;
   #rain: { readonly hiss: GainNode; readonly drum: GainNode } | null = null;
   #drip = 0;
   /** All round you out of doors, and on the roof and the windows indoors. */
@@ -283,7 +286,7 @@ export class Sound {
     const { x, z, yaw } = this.#ear;
     const [dx, dz] = [at.x - x, at.z - z];
     const away = Math.hypot(dx, dz);
-    const level = Math.max(0, 1 - away / reach) ** 1.6;
+    const level = Math.max(0, 1 - away / (reach * this.#carries)) ** 1.6;
     if (level < 0.004) return null;
     const gain = context.createGain();
     gain.gain.value = level * (walls ? 0.75 : 1.35);
@@ -326,7 +329,7 @@ export class Sound {
       const source = context.createOscillator();
       source.type = type;
       source.frequency.setValueAtTime(from * times, start);
-      source.frequency.exponentialRampToValueAtTime(Math.max(end * times, 20), start + long * last);
+      source.frequency.exponentialRampToValueAtTime(Math.min(Math.max(end * times, 20), 20000), start + long * last);
       const gain = context.createGain();
       gain.gain.setValueAtTime(0, start);
       gain.gain.linearRampToValueAtTime(loud * share, start + attack);
@@ -402,6 +405,30 @@ export class Sound {
     flick(0, what === 'deal' ? 0.09 : 0.15);
     if (what === 'lay') pat(0.16);
     if (what === 'done') pat(0.2), this.#tone(to, { at: 0.03, from: 620, to: 560, long: 0.09, loud: 0.05 });
+  }
+
+  /** Rubber on wet glass, and the knock as they turn round. */
+  wiper(): void {
+    const to = this.#ready && this.#out;
+    if (!to) return;
+    this.#burst(to, { from: 1100, to: 1900, long: 0.42, loud: 0.035, q: 2.2, attack: 0.16 });
+    this.#burst(to, { from: 380, to: 210, long: 0.05, loud: 0.09, q: 1.2 });
+  }
+
+  /** A clap, and then it rolling away. `near` is from 0 to 1, and a near one cracks first. */
+  thunder(near: number): void {
+    const to = this.#ready && this.#out;
+    if (!to) return;
+    const loud = (0.35 + near * 0.55) * (this.#indoors ? 0.6 : 1);
+    if (near > 0.5) for (let i = 0; i < 4; i++) this.#burst(to, { at: i * 0.05 + Math.random() * 0.04, long: 0.16, loud: loud * 0.8 * near, from: 1900 - i * 300, to: 420, q: 0.6, attack: 0.002 });
+    // A phone can't play the bottom of it, so there's something higher in every roll.
+    let at = near > 0.5 ? 0.08 : 0;
+    for (let i = 0; i < 9; i++) {
+      const share = (1 - i / 10) * (0.7 + Math.random() * 0.5);
+      this.#burst(to, { at, long: 0.9 + Math.random() * 0.8, loud: loud * share, from: 260 + Math.random() * 160, to: 90, q: 0.5, attack: 0.05 + Math.random() * 0.12 });
+      this.#burst(to, { at: at + 0.03, long: 1.1, loud: loud * share * 0.9, from: 120, to: 50, q: 0.6, attack: 0.1 });
+      at += 0.16 + Math.random() * 0.34;
+    }
   }
 
   /** A dart: leaving your hand, going into the board, or going into the wall. */

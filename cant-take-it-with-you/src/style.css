@@ -807,6 +807,51 @@ button:is(:active, .down) {
   background: var(--dusk);
 }
 
+/* Fog, thicker in front of what's further off. */
+#travel .fog {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#cbcdc6, #cdcec6 46%, rgb(205 206 198 / 0.5) 74%, rgb(205 206 198 / 0.12));
+  opacity: calc(var(--fog) * 0.36);
+}
+
+#travel .fog.mid {
+  opacity: calc(var(--fog) * 0.72);
+}
+
+#travel .fog.far {
+  opacity: calc(var(--fog) * 0.94);
+}
+
+#travel .rain {
+  display: none;
+  position: absolute;
+  inset: 0;
+}
+
+#travel.raining .rain {
+  display: block;
+}
+
+/* Coming back, it slants the other way. */
+#travel.homeward .rain {
+  transform: scaleX(-1);
+}
+
+#travel .rain canvas {
+  position: absolute;
+  top: calc(var(--goes-y) * -1);
+  left: 0;
+  animation: pour 0.34s linear infinite;
+  will-change: transform;
+}
+
+@keyframes pour {
+  to {
+    transform: translate(var(--goes-x), var(--goes-y));
+  }
+}
+
 #travel .lamps {
   opacity: var(--lamps);
 }

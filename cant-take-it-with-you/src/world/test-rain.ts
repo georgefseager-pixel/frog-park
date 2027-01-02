@@ -18,5 +18,5 @@ export function setOutVessels(journey: Journey, world: World): void {
   put('bottle', 5.9, 1.6);
   const { hours } = journey.life;
   journey.life.hours = Math.floor(hours / 24) * 24 + 17.6;
-  journey.pour({ from: journey.life.hours - 0.4, to: journey.life.hours + 15, heavy: 1 });
+  journey.brings({ rain: { from: journey.life.hours - 0.4, to: journey.life.hours + 15, heavy: 1 } });
 }

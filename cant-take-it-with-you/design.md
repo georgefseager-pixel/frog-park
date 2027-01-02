@@ -348,6 +348,16 @@ Clean water is scarce. What there is can be poured from one thing into another, 
 - **Open ones spill** if they’re put in your backpack, or in a drawer or a box. The game says so first.
 - **You can see how much is in it,** and it has a name to match: “Saucepan (Half full)”.
 
+### Weather on a trip
+
+About one day in four, it’s raining or foggy while you’re out, and that changes how you go about it.
+
+- **Rain covers your noise.** They hear you from about half as far. You don’t hear them so well either.
+- **Fog hides you from each other.** They see half as far. You can see across the road, and that’s about all, so you can walk right up to one.
+- **Thunder covers everything,** for a couple of seconds. There’s a flash first, so it’s the moment to put a window in.
+- **You know before you go.** The map says what it’s doing, and it’s the same weather at home and everywhere else. Staying in is always an option.
+- **The first couple of days are dry and clear.**
+
 ### Catching rain
 
 Now and then it rains. Anything you’ve left outdoors in your own yard that can hold water will have filled up.

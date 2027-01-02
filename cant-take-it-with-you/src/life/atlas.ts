@@ -45,6 +45,16 @@ const PHOTOS: Readonly<Record<Region, string>> = { suburbs: suburbsUrl, highStre
 const ZOMBIE =
   '<svg viewBox="0 0 30 52"><path d="M17.6 1.4 C21.4 1 24 4 23.4 7.8 C23 10.8 21 12.6 18.8 12.8 L18.8 14.6 C22.6 15.4 24.4 17.8 24.6 21.6 L26 31 C26.2 33 23.4 33.4 22.9 31.4 L21.4 24.4 L21 31 L22.4 40 L23.6 49 C23.8 51 19.6 51.4 19 49.4 L16.8 36.6 L14.2 41.4 L13.8 49.2 C13.6 51.2 9.4 50.8 9.6 48.8 L10.4 39.6 L12 30.6 L12.2 23.4 L7.4 21.6 L2.2 23 C0.4 23.4 -0.2 20.8 1.6 20.2 L7.4 17.8 L13.4 15.4 L14.8 12 C12.8 10.4 12.2 8 12.8 5.6 C13.4 3 15.2 1.6 17.6 1.4 Z"/></svg>';
 
+const CLOUD = '<path class="cloud" d="M7.5 17.5 C3.5 17.5 2 14.6 2.6 12.3 C3.2 10 5.4 9 7.2 9.3 C7.6 5.6 10.6 3.4 14 3.6 C17.6 3.8 20 6.4 20.2 9.6 C23.4 9.2 26 11 26 13.7 C26 16.2 24 17.5 21.8 17.5 Z"/>';
+const DROPS = '<path d="M9.4 20.6 L8 24.6 M15 20.6 L13.6 24.6 M20.6 20.6 L19.2 24.6"/>';
+/** What the weather's doing, and a picture of it. */
+const OUTLOOK = {
+  rain: ['Raining', CLOUD + DROPS],
+  later: ['Rain on the way', `${CLOUD}<path d="M14.6 20.6 L13.2 24.6"/>`],
+  storm: ['Thunderstorm', `${CLOUD}<path class="bolt" d="M15.6 15.4 L10.8 21.4 L14.2 21.4 L12.4 26.4 L18.4 19.6 L14.9 19.6 Z"/>`],
+  fog: ['Foggy', '<path d="M3 7 H19 M8 12 H26 M2.6 17 H22 M9 22 H24.6"/>'],
+} as const;
+
 /** What the seat it's spread out on is covered in. */
 function seat(): string {
   const size = 48;
@@ -70,7 +80,7 @@ function seat(): string {
 }
 
 /** Opens it, and waits for somewhere to be chosen, or for it to be folded up again. */
-export async function showAtlas(fuel: number, last: Region): Promise<Region | null> {
+export async function showAtlas(fuel: number, last: Region, outlook: keyof typeof OUTLOOK | null = null): Promise<Region | null> {
   const root = document.querySelector<HTMLElement>('#atlas')!;
   const find = <T extends Element>(part: string) => root.querySelector<T>(part)!;
   root.style.setProperty('--seat', seat());
@@ -106,6 +116,10 @@ export async function showAtlas(fuel: number, last: Region): Promise<Region | nu
     return photo;
   });
   find('.photos').replaceChildren(...photos);
+
+  const sky = find<HTMLElement>('.sky');
+  sky.hidden = !outlook;
+  if (outlook) sky.innerHTML = `<svg viewBox="0 0 28 28" aria-hidden="true">${OUTLOOK[outlook][1]}</svg>${OUTLOOK[outlook][0]}`;
 
   const go = find<HTMLButtonElement>('.go');
   const stay = find<HTMLButtonElement>('.stay');

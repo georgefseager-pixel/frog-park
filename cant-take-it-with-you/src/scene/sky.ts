@@ -46,18 +46,24 @@ export class Sky {
   dust = 1;
   readonly #other = new Color();
 
-  constructor(hour: number, cloud = 0) {
-    this.at(hour, cloud);
+  constructor(hour: number, cloud = 0, fog = 0) {
+    this.at(hour, cloud, fog);
   }
 
-  /** Sets it to an hour of the day, with so much cloud, from 0 to 1. */
-  at(hour: number, cloud = 0): this {
+  /** Sets it to an hour of the day, with so much cloud, fog and lightning, each from 0 to 1. */
+  at(hour: number, cloud = 0, fog = 0, flash = 0): this {
     const next = Math.max(STOPS.findIndex(([when]) => when > hour), 1);
     const [[from, a], [to, b]] = [STOPS[next - 1]!, STOPS[next]!];
     const t = MathUtils.smoothstep(hour, from, to);
     for (const name of ['sun', 'sky', 'above', 'below', 'tint'] as const) this[name].set(a[name]).lerp(this.#other.set(b[name]), t);
     for (const name of ['sunShare', 'skyShare', 'glow', 'dust'] as const) this[name] = MathUtils.lerp(a[name], b[name], t);
-    if (!cloud) return this;
+    if (cloud) this.#dull(cloud);
+    if (fog) this.#whiten(fog);
+    if (flash) this.#light(flash);
+    return this;
+  }
+
+  #dull(cloud: number): void {
     // Flat and grey, with hardly a shadow.
     this.sunShare *= 1 - cloud * 0.86;
     this.skyShare *= 1 - cloud * 0.22;
@@ -70,6 +76,27 @@ export class Sky {
     }
     // The picture's a warm one, so it takes some blue to make it look like rain.
     this.tint.multiply(this.#other.setRGB(1 - cloud * 0.42, 1 - cloud * 0.33, 1 - cloud * 0.2));
-    return this;
+  }
+
+  /** The sun hardly gets through it, and what light there is comes from all round. */
+  #whiten(fog: number): void {
+    this.sunShare *= 1 - fog * 0.84;
+    this.skyShare *= 1 - fog * 0.1;
+    this.dust *= 1 - fog;
+    for (const name of ['sky', 'above'] as const) {
+      const colour = this[name];
+      const grey = (colour.r + colour.g + colour.b) / 3;
+      colour.lerp(this.#other.setRGB(grey, grey, grey), fog * 0.6);
+    }
+    this.tint.multiply(this.#other.setRGB(1 - fog * 0.13, 1 - fog * 0.03, 1 + fog * 0.16));
+  }
+
+  /** Lightning, which is as good as day for a moment. */
+  #light(flash: number): void {
+    this.skyShare += flash * 1.5;
+    this.glow += flash * 0.9;
+    // Blue enough to stand up to how warm the picture is.
+    this.tint.lerp(this.#other.setRGB(1.02, 1.12, 1.4), flash * 0.8);
+    for (const name of ['sky', 'above'] as const) this[name].lerp(this.#other.set('#dfe8ff'), flash);
   }
 }

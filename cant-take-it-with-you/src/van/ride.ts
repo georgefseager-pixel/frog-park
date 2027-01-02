@@ -343,7 +343,7 @@ export class Ride {
   }
 
   /** Puts the van where it is, doors, wheel and all. `fuel` is how full the tank is. */
-  draw(dt: number, aspect = 1, fuel = 0): void {
+  draw(dt: number, aspect = 1, fuel = 0, rain = 0, light = 1): void {
     const { root, cab } = this.house.van;
     this.house.van.batter(this.driver.battered);
     const { y, pitch, roll } = this.#sits;
@@ -360,6 +360,7 @@ export class Ride {
     const backwards = this.seated && (this.speed < -0.05 || this.#asked.go < -0.05);
     this.#big = MathUtils.damp(this.#big, backwards ? 1 : 0, backwards ? 7 : 2.5, dt);
     cab.mirrorAt(this.#big, aspect);
+    if (cab.wipe(dt, rain, this.driver.running, light) && this.seated) this.sound.wiper();
     this.#sinceMirror += dt;
   }
 
