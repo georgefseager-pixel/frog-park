@@ -14,6 +14,32 @@ export function paint(width: number, height: number, draw: (ctx: Ctx) => void): 
   return canvas;
 }
 
+/** The part of a picture that isn't empty: left, top, width and height. */
+const bounds = new WeakMap<HTMLCanvasElement, readonly [number, number, number, number]>();
+export function boundsOf(picture: HTMLCanvasElement): readonly [number, number, number, number] {
+  let known = bounds.get(picture);
+  if (!known) {
+    const { width, height } = picture;
+    const { data } = picture.getContext('2d')!.getImageData(0, 0, width, height);
+    let [left, top, right, bottom] = [width, height, 0, 0];
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3]! < 90) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y + 1);
+    }
+    bounds.set(picture, (known = right > left ? [left, top, right - left, bottom - top] : [0, 0, width, height]));
+  }
+  return known;
+}
+
+/** The same picture with nothing round the edges. */
+export function trimmed(picture: HTMLCanvasElement): HTMLCanvasElement {
+  const [left, top, wide, tall] = boundsOf(picture);
+  return paint(wide, tall, (ctx) => ctx.drawImage(picture, -left, -top));
+}
+
 /** Pictures that have been painted and not handed to the graphics chip yet, oldest first. */
 const unsent = new Set<Texture>();
 const MOST_UNSENT = 3;

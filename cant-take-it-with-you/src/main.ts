@@ -124,7 +124,9 @@ async function start() {
   const journey = home ? Journey.from(home) : Journey.begin(seed);
   // You're only ever asked who you are once. Anybody who started before there was anyone to ask gets asked now.
   if (!journey.self.tastes && (shelf || query.has('who'))) {
-    const { tastes, smoker } = await choose();
+    const { tastes, smoker } = await choose((things, facing) => portraits(renderer, things, 260, facing));
+    // All of that was only to look at.
+    forgetLooks(journey.store.all());
     Object.assign(journey.self, { tastes, smoker });
   }
   if (query.get('region')) journey.bound = query.get('region') as Region;

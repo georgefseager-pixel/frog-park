@@ -3,7 +3,7 @@
  * It's all drawn in the doll's own space, `DOLL` units across and down, so a piece goes on wherever it's been drawn.
  */
 import { flatGarment, FLAT, isGarment, type Garment } from './garments';
-import { paint, type Ctx } from './paint';
+import { boundsOf, paint, type Ctx } from './paint';
 import { SHOES, type Shoes } from '../zombies/clothes';
 
 export const DOLL = { wide: 300, tall: 640 } as const;
@@ -254,26 +254,6 @@ function drawLegs(ctx: Ctx, look: string, torn: boolean): void {
   print();
   ctx.restore();
   flat.width = flat.height = 0;
-}
-
-/** The part of a picture that isn't empty: left, top, width and height. */
-const bounds = new WeakMap<HTMLCanvasElement, readonly [number, number, number, number]>();
-function boundsOf(picture: HTMLCanvasElement): readonly [number, number, number, number] {
-  let known = bounds.get(picture);
-  if (!known) {
-    const { width, height } = picture;
-    const { data } = picture.getContext('2d')!.getImageData(0, 0, width, height);
-    let [left, top, right, bottom] = [width, height, 0, 0];
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      if (data[(y * width + x) * 4 + 3]! < 90) continue;
-      left = Math.min(left, x);
-      right = Math.max(right, x + 1);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y + 1);
-    }
-    bounds.set(picture, (known = right > left ? [left, top, right - left, bottom - top] : [0, 0, width, height]));
-  }
-  return known;
 }
 
 /** Puts a picture of something solid down with its bottom edge in the middle at `x`, `y`, and this wide. `squash` is how much shorter to make it. */
