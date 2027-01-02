@@ -15,13 +15,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Can’t Take It" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <script type="module" crossorigin src="/frog-park/cant-take-it-with-you/assets/index-CLsYerjS.js"></script>
-    <link rel="stylesheet" crossorigin href="/frog-park/cant-take-it-with-you/assets/index-bV-lwFLl.css">
-    <meta name="build" content="af75fd89-20270102T1039">
+    <script type="module" crossorigin src="/frog-park/cant-take-it-with-you/assets/index-Bh-Y5tX_.js"></script>
+    <link rel="stylesheet" crossorigin href="/frog-park/cant-take-it-with-you/assets/index-BpDvlfP8.css">
+    <meta name="build" content="02e3d506-20270102T1205">
     <meta name="save" content="1">
   </head>
   <body class="waiting">
     <canvas id="view" aria-label="A house"></canvas>
+    <div id="dressing" class="printed" hidden></div>
     <div id="visor" aria-hidden="true"></div>
     <div id="hurt" aria-hidden="true"></div>
     <div id="sense" aria-hidden="true"></div>
@@ -58,33 +59,37 @@
     </div>
     <button id="close" type="button" hidden></button>
     <div id="note" role="status" hidden></div>
-    <div id="update" role="status" hidden>
+    <div id="update" class="printed" role="status" hidden>
       <p></p>
-      <button class="no" type="button">Later</button>
+      <button class="plain no" type="button">Later</button>
       <button class="yes" type="button">Update</button>
     </div>
     <div id="safe" aria-hidden="true"></div>
-    <div id="pause" hidden>
-      <div class="menu"><button class="on" type="button">Carry on</button><button class="reset" type="button">Reset save</button></div>
-      <p class="wants" hidden></p>
+    <div id="pause" class="printed" hidden>
+      <div class="menu">
+        <div class="pad"><h2></h2><p>Could do with</p><ul></ul></div>
+        <button class="on" type="button">Carry on</button>
+        <button class="plain reset" type="button">Reset save</button>
+      </div>
       <div class="sure" role="alertdialog" aria-labelledby="sure" hidden>
-        <p id="sure">Throw away your home and everything in it, and start again? This can’t be undone.</p>
+        <h2>Start again?</h2>
+        <p id="sure">Your home and everything in it will be thrown away. This can’t be undone.</p>
         <button class="keep" type="button">Keep it</button>
-        <button class="lose" type="button">Reset save</button>
+        <button class="grave lose" type="button">Reset save</button>
       </div>
       <p class="trouble"></p>
     </div>
     <div id="travel" hidden></div>
     <div id="cut" aria-hidden="true"></div>
-    <div id="night" hidden><div class="page"><h2></h2><ul></ul><div class="levels"></div><button type="button" disabled>Get up</button></div></div>
-    <div id="ask" role="alertdialog" aria-modal="true" hidden><div><p></p><button class="yes" type="button"></button><button class="no" type="button"></button></div></div>
-    <div id="guide" role="dialog" aria-modal="true" hidden><div><header><h2></h2><p></p><b></b></header><ul></ul><button type="button">Close</button></div></div>
-    <div id="atlas" role="dialog" aria-modal="true" aria-label="Where to go" hidden>
-      <div><div class="sheet"></div><div class="side"><div class="places" role="radiogroup"></div><p class="have"></p><p class="tells" role="status"></p><div class="does"><button class="stay" type="button">Stay here</button><button class="go" type="button">Drive there</button></div></div></div>
+    <div id="night" class="printed" hidden><div class="lamp"></div><div class="page"><h2></h2><ul></ul><div class="levels"></div><div class="stuck" aria-hidden="true"></div></div><canvas class="morning"></canvas><button type="button" disabled>Get up</button></div>
+    <div id="ask" class="printed" role="alertdialog" aria-modal="true" hidden><div><p></p><button class="yes" type="button"></button><button class="plain no" type="button"></button></div></div>
+    <div id="guide" class="printed" role="dialog" aria-modal="true" hidden><div><header><h2></h2><p></p><b></b></header><ul></ul><button type="button">Close</button></div></div>
+    <div id="atlas" class="printed" role="dialog" aria-modal="true" aria-label="Where to go" hidden>
+      <h1>Where to?</h1>
+      <div class="map"></div>
+      <div class="about"><div class="photos" aria-hidden="true"></div><h2></h2><p class="likely"></p><p class="danger"><span class="crowd" aria-hidden="true"></span><b></b></p><div class="fuel"><div class="tank" aria-hidden="true"><i class="have"></i><i class="use"></i></div><p class="takes"></p><p class="tells" role="status"></p></div><div class="does"><button class="plain stay" type="button">Stay here</button><button class="go" type="button">Drive there</button></div></div>
     </div>
-    <div id="who" hidden>
-      <div class="page"><div class="far" aria-hidden="true"></div><h2></h2><div class="choices"></div><button class="skip" type="button"></button><button class="back" type="button">Back</button></div>
-    </div>
+    <div id="who" class="printed" hidden></div>
     <div id="title" hidden><h1>You Can’t Take It With You</h1></div>
     <p id="problem" role="alert" hidden></p>
     <noscript>This game needs JavaScript.</noscript>
