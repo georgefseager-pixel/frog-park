@@ -15,7 +15,7 @@ import {
 } from 'three';
 import { Danger, type You } from './danger';
 import { litres, type Offer, type Tank } from './handling';
-import { carAt, HEIGHT, isUpstairs, linesOf, onVan, OUTHOUSES, outhouseAt, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
+import { carAt, HEIGHT, highOf, isUpstairs, linesOf, onVan, OUTHOUSES, outhouseAt, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
 import { ask } from './ask';
 import { badgeOf, isGarment } from './art/garments';
 import { nameOf, packable, typeOf, useOf, type ToolKey, type TypeKey, type WornOn } from './items/catalogue';
@@ -1487,7 +1487,7 @@ export class Game {
     if (kind === 'wall') return { label: 'Wall', main: 'Climb over' };
     if (kind === 'door') {
       const { kind: what, shop } = plan.doors[index]!;
-      const label = shop ? 'Shop door' : { front: 'Front door', back: 'Back door', inside: 'Door', gate: 'Gate', shed: 'Shed', greenhouse: 'Greenhouse' }[what];
+      const label = shop ? 'Shop door' : { front: 'Front door', back: 'Back door', inside: 'Door', gate: 'Gate', shed: 'Shed', greenhouse: 'Greenhouse', shutter: 'Shutter' }[what];
       if (doors.isOpen(index)) return { label, main: 'Shut' };
       const outer = what === 'front' || what === 'back';
       if (!doors.isLocked(index)) {
@@ -3041,7 +3041,7 @@ export class Game {
     camera.near = MathUtils.lerp(0.05, Math.max(cut, 0.05), Math.max(t * 2 - 1, 0));
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    this.house.ceilings.forEach((ceiling, i) => (ceiling.visible = camera.position.y < (this.world.plan.rooms[i]!.y ?? 0) + HEIGHT - 0.06));
+    this.house.ceilings.forEach((ceiling, i) => (ceiling.visible = camera.position.y < (this.world.plan.rooms[i]!.y ?? 0) + highOf(this.world.plan.rooms[i]!) - 0.06));
     this.house.dome.position.set(camera.position.x, 0, camera.position.z);
     this.#lamp();
   }
@@ -3159,12 +3159,12 @@ export class Game {
     const seen = seenFrom({ plan, ways: this.#ways, windows: windows.plans, isOpen: (door) => doors.isOpen(door), drawn: (window) => windows.drawn(window) }, here, region, { x, z }, sight);
     this.#seen = seen;
     // Looking down from above the walls, every room in view has to be there.
-    const over = y > level + HEIGHT - 0.06;
+    const over = y > level + (here < 0 ? HEIGHT : highOf(plan.rooms[here]!)) - 0.06;
     // Nothing upstairs, though, or its floor would be in the way.
     const beneath = (room: number) => over && here >= 0 && !level && isUpstairs(plan, room);
     const inRoom = (i: number) => {
       const { x0, x1, z0, z1, y: base = 0 } = plan.rooms[i]!;
-      return pieceOf([x0 - 0.3, x1 + 0.3, base, base + HEIGHT, z0 - 0.3, z1 + 0.3], sight) !== null;
+      return pieceOf([x0 - 0.3, x1 + 0.3, base, base + highOf(plan.rooms[i]!), z0 - 0.3, z1 + 0.3], sight) !== null;
     };
     if (over) for (let i = first; i < last; i++) if (!beneath(i) && inRoom(i)) seen.set(i, ALL);
     const out = over || seen.has(-1);
@@ -3212,7 +3212,8 @@ export class Game {
 
   #hangDoors(): void {
     this.house.doors.forEach((door, i) => {
-      const { at, turn, tilt } = this.world.doors.hung(i);
+      const { at, turn, tilt, rise } = this.world.doors.hung(i);
+      (door.userData.roll as ((share: number) => void) | undefined)?.(rise);
       door.position.copy(at);
       door.rotation.set(tilt, turn, 0);
       this.house.battered[i]!.hurt(this.world.doors.hurtOf(i));

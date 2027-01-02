@@ -35,6 +35,14 @@ export const REGIONS: Readonly<Record<Region, Place>> = {
     ring: 50,
     route: 'M112 332 C118 300 108 282 126 262 C148 238 196 250 232 236 C276 218 300 204 330 200 L372 196',
   },
+  estate: {
+    name: 'Industrial estate',
+    danger: 'Medium',
+    likely: 'Warehouses, showrooms and storage units',
+    at: [508, 300],
+    ring: 44,
+    route: 'M112 332 C134 334 142 352 166 352 C196 352 204 330 232 324 L262 322 C306 318 336 342 380 340 C424 338 440 300 470 290 C482 299 494 306 508 313',
+  },
 };
 export const PLACES = Object.keys(REGIONS) as readonly Region[];
 
@@ -98,6 +106,10 @@ const BUILT = [
   'M214 318 C216 292 234 272 258 268 C284 266 312 284 324 302 C330 322 320 346 304 354 C286 362 266 372 240 370 C216 364 208 342 214 318 Z',
   'M322 196 C324 168 336 144 356 140 C384 136 404 150 412 170 C426 184 430 202 418 216 C410 240 388 246 366 238 C342 232 322 220 322 196 Z',
 ];
+
+/** Where things were made, kept and sent out from: grey, with a road round it. */
+const WORKS = 'M476 282 C488 268 520 262 542 274 C556 288 554 312 538 320 C524 318 500 312 486 302 C478 298 472 290 476 282 Z';
+const SHEDS = [[491, 284, 13, 9, 0.5], [509, 279, 15, 10, 0.08], [528, 286, 11, 15, 0.1], [503, 299, 12, 7, 0.45], [524, 307, 14, 8, 0.3], [541, 299, 8, 12, 0.1]] as const;
 
 const WOODS = [
   { path: 'M20 200 C34 178 70 182 84 206 C98 226 84 252 56 252 C26 254 8 226 20 200 Z', trees: [54, 218, 34, 30] },
@@ -188,6 +200,20 @@ export function paintMap(fine: number): HTMLCanvasElement {
     ctx.fill(built);
     line(ctx, built, 'rgb(150 112 76 / 0.5)', 0.7);
   }
+  const works = new Path2D(WORKS);
+  ctx.fillStyle = '#d8d4c9';
+  ctx.fill(works);
+  line(ctx, works, 'rgb(110 104 92 / 0.6)', 0.7);
+  for (const width of [3.4, 2.2]) line(ctx, 'M482 296 C496 292 512 292 518 294 C520 284 519 276 518 270 M518 294 C530 297 542 290 548 288', width > 3 ? '#a08d72' : '#fffdf4', width);
+  for (const [x, y, across, down, turn] of SHEDS) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    ctx.fillStyle = '#8f8a80';
+    ctx.fillRect(-across / 2, -down / 2, across, down);
+    line(ctx, `M${-across / 2} ${-down / 2} h${across} v${down} h${-across} Z`, '#4f4a42', 0.7);
+    ctx.restore();
+  }
   for (const { path } of TOWN) {
     const street = new Path2D();
     for (const [x, y] of path) street.lineTo(x, y);
@@ -252,6 +278,7 @@ export function paintMap(fine: number): HTMLCanvasElement {
 
   words(ctx, 'Suburbs', 266, 390, `600 19px ${SANS}`, '#2b2521');
   words(ctx, 'High street', 462, 176, `600 19px ${SANS}`, '#2b2521');
+  words(ctx, 'Industrial estate', 524, 366, `600 19px ${SANS}`, '#2b2521');
   for (const [text, x, y, ink] of [['Long Copse', 54, 268, '#3f6a34'], ['Badger Wood', 470, 412, '#3f6a34'], ['Reservoir', 272, 44, '#2f6a9c'], ['Sta', 334, 262, '#2b2521'], ['214', 556, 49, '#a8683a'], ['Windmill (disused)', 134, 413, '#2b2521'], ['Nun’s Copse', 236, 182, '#3f6a34']] as const) {
     words(ctx, text, x, y, `italic 500 12px ${SANS}`, ink);
   }

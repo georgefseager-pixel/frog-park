@@ -66,7 +66,7 @@ export function buildCompound(plan: Plan, fence: NonNullable<Plan['fence']>): Ya
   }
   root.add(box([0.07, 2.6, 0.07], [outer.x1 - 0.12, 1.2, outer.z0 - 0.045], gloss('#4a4742')));
   const sheds = outhousesOf(plan).map(outhouseWalls);
-  for (const lump of plan.lumps) root.add(drawLump(lump, green, isOuthouse(lump.kind) && doorOf(plan, lump) < 0));
+  for (const lump of plan.lumps) root.add(drawLump(lump, green, plan, isOuthouse(lump.kind) && doorOf(plan, lump) < 0));
 
   // The fence, a bay at a time. `inside` is which way the house is.
   const nets = new Group();

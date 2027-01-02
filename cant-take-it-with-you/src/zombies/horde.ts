@@ -1,6 +1,6 @@
 /** Everyone in one place who isn't you: what they can hear, where they come from, and how they get about. */
 import { Vector3 } from 'three';
-import { fromVan, GLASS, houseAt, houseBlocks, linesOf, lowWalls, onVan, OUTER, outhouseAt, plotAt, roomUnder, STOREY, storeyOf, vanBlock, VAN_OUT, YARD, type Plan, type VanPose } from '../house/plan';
+import { around, fromVan, GLASS, houseAt, houseBlocks, linesOf, lowWalls, onVan, OUTER, outhouseAt, plotAt, roomUnder, STOREY, storeyOf, tallIn, vanBlock, VAN_OUT, YARD, type Plan, type VanPose } from '../house/plan';
 import type { Site } from '../items/store';
 import { floorAt, outOf, walkTo, type Block, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
@@ -32,7 +32,7 @@ export type Weapon = { readonly hurts: number; readonly pushes: number; readonly
 export type Landed = { readonly zombie: Zombie; readonly did: 'hit' | 'floored' | 'killed'; readonly high: boolean } | null;
 
 /** How many metres' detour each kind of door is worth to one of them, rather than beating it down. */
-const GATE_COSTS = { front: 20, back: 17, inside: 7, gate: 8, shed: 9, greenhouse: 8 } as const;
+const GATE_COSTS = { front: 20, back: 17, inside: 7, gate: 8, shed: 9, greenhouse: 8, shutter: 26 } as const;
 
 /** Different people, so that two together don't look the same. */
 export const LOOKS = 6;
@@ -245,7 +245,7 @@ export class Horde {
     const { left, right, far } = linesOf(this.plan);
     const area = { x0: left - 1, x1: right + 1, z0: far - 1.7, z1: Math.max(...this.plan.houses.map(({ plot }) => plot.z1)) + 0.5 };
     const room = ZOMBIES.radius - 0.05;
-    const upper = tall.length ? { floors: tall.map(({ outer }) => outer), flights: plan.stairs ?? [] } : null;
+    const upper = tall.length ? { floors: tall.flatMap((house) => around(house.outer, tallIn(plan, house))), flights: plan.stairs ?? [] } : null;
     this.#base ??= new Nav(area, fixed[0], [], room, [], null, upper && { ...upper, blocks: fixed[1] });
     const [down, up] = world.footprints;
     this.#nav = new Nav(area, [...down, ...standing[0]], gates, room, links, this.#base, upper && { ...upper, blocks: [...up, ...standing[1]] });
@@ -736,6 +736,8 @@ export class Horde {
     const { doors } = this.world;
     const { x, z, y = 0, along, width } = this.plan.doors[index]!;
     const leaf = doors.leafSide(index);
+    // One that comes down only needs there to be nobody under it.
+    if (!leaf) return this.zombies.some((each) => each.alive && storeyOf(each.y) === storeyOf(y) && Math.abs(along === 'x' ? each.x - x : each.z - z) < width / 2 && Math.abs(along === 'x' ? each.z - z : each.x - x) < 0.34) ? null : [];
     const through = (at: Spot) => (along === 'x' ? at.z - z : at.x - x) * leaf;
     const aside = (at: Spot) => Math.abs(along === 'x' ? at.x - x : at.z - z);
     const caught = this.zombies.filter((each) => {

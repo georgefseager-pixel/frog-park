@@ -22,7 +22,9 @@ import { barrier, drawLump, lampPost, wheelieBin } from './lumps';
 import { brick, roofTiles } from './outdoors';
 import { hedge, ivy, shrub, treeline, tree, tufts } from './plants';
 import { shopfront } from './shopfront';
+import { cladding, painted } from './steel';
 import { skyDome, stuffs, textured, type Stuffs } from './stuffs';
+import { apron, palisade, serviceYard, shedSkin } from './works';
 
 /** Hipped roof on a house of this size, with its gutters. `y` is the top of the walls. */
 export function roof(x0: number, x1: number, z0: number, z1: number, y: number, material: Material): Group {
@@ -168,6 +170,15 @@ function parkWall(root: Group, x0: number, x1: number, z: number, kind: string, 
       root.add(ivy(x + between(rng, 0.4 + wide / 2, bay - 0.4 - wide / 2), z + thick / 2, wide, high, tall, rng));
     }
   }
+}
+
+/** Or sheets of steel on posts, higher than you can see over, round somewhere that took up the whole of the other side of the road. */
+function factoryFence(root: Group, x0: number, x1: number, z: number): void {
+  const { ground } = YARD;
+  const tall = 2.5;
+  const post = painted('#5f645f', 0.35);
+  root.add(box([x1 - x0, tall, 0.05], [(x0 + x1) / 2, ground + tall / 2, z], cladding('#7f8a80')), box([x1 - x0, 0.06, 0.1], [(x0 + x1) / 2, ground + tall + 0.02, z], post), box([x1 - x0, 0.3, 0.12], [(x0 + x1) / 2, ground + 0.12, z], matt('#8a8577')));
+  for (let x = x0 + 1.5; x < x1; x += 3) root.add(box([0.12, tall + 0.05, 0.14], [x, ground + tall / 2, z + 0.02], post));
 }
 
 /** Everything in a place that's painted with daylight on it. */
@@ -397,7 +408,13 @@ export function buildYard(plan: Plan): Yard {
   const flat = (a: number, b: number, z0: number, z1: number, y: number, material: Material) => root.add(panel(b - a, z1 - z0, [(a + b) / 2, y, (z0 + z1) / 2], 'up', material));
 
   const shops = !!first.shop;
+  const works = !!first.unit;
   for (const house of houses) {
+    if (house.unit) {
+      apron(root, plan, house, rng, use);
+      serviceYard(root, house, rng);
+      continue;
+    }
     if (house.shop) forecourt(root, plan, house, use);
     else frontGarden(root, plan, house, rng, use);
     if (house.yard) backYard(root, house, rng, use);
@@ -434,12 +451,13 @@ export function buildYard(plan: Plan): Yard {
     const { kind, at, from, to } = fence;
     if (kind === 'panels') root.add(paling(fence, rng, use));
     else if (kind === 'wall') root.add(yardWall(fence, use.bricks(first.brick), stone));
+    else if (kind === 'palisade') root.add(palisade(fence));
     else root.add(hedge(at - YARD.hedge.thick / 2, at + YARD.hedge.thick / 2, from, to, YARD.hedge.high, green));
   });
-  for (const lump of plan.lumps) root.add(drawLump(lump, green, isOuthouse(lump.kind) && doorOf(plan, lump) < 0));
+  for (const lump of plan.lumps) root.add(drawLump(lump, green, plan, isOuthouse(lump.kind) && doorOf(plan, lump) < 0));
   // Posts for the gates to hang on and shut against.
   for (const { kind, x, z, width, height } of plan.doors) {
-    if (kind === 'gate') for (const side of [-1, 1]) root.add(box([0.09, height + 0.14, 0.09], [x + side * (width / 2 + 0.05), ground + (height + 0.14) / 2, z], use.ply));
+    if (kind === 'gate') for (const side of [-1, 1]) root.add(box([0.09, height + 0.14, 0.09], [x + side * (width / 2 + 0.05), ground + (height + 0.14) / 2, z], works ? painted('#6e736d', 0.4) : use.ply));
   }
   root.add(tufts(rng, [[x0, x1, kerb - 0.02, kerb + 0.05, 260]]));
 
@@ -453,12 +471,15 @@ export function buildYard(plan: Plan): Yard {
       root.add(treeline(c, d, pavement + 2.4, pavement + 6, [3.6, 6], rng), treeline(c, d, front + 6, front + 11, [5, 7.5], rng), tufts(rng, [[side < 0 ? left - 6 : x1, side < 0 ? x0 : right + 6, pavement - 0.08, pavement + 0.06, 420]]));
       continue;
     }
-    root.add(hedge(c, d, pavement + 0.02, pavement + 0.95, 2.1, green, { step: 0.21 }));
+    // An estate has its fence all along the road, and nobody cut what was behind it.
+    if (works) root.add(palisade({ kind: 'palisade', along: 'x', at: pavement + 0.05, from: side < 0 ? w0 : x1, to: side < 0 ? x0 : w1 }));
+    root.add(hedge(c, d, pavement + (works ? 0.5 : 0) + 0.02, pavement + 0.95, 2.1, green, { step: 0.21 }));
     root.add(treeline(c + 2, d - 1.5, pavement + 2.4, pavement + 6, [3.6, 6], rng));
     root.add(treeline(c, d - 3, front + 6, front + 11, [5, 7.5], rng));
     root.add(tufts(rng, [[side < 0 ? left - 6 : x1, side < 0 ? x0 : right + 6, pavement - 0.16, pavement + 0.02, 700]]));
   }
-  parkWall(root, w0, w1, far - 2.16, (['red', 'brown', 'grey', 'buff'] as const)[Math.floor(rng() * 4)]!, rng, use);
+  if (works) factoryFence(root, w0, w1, far - 2.16);
+  else parkWall(root, w0, w1, far - 2.16, (['red', 'brown', 'grey', 'buff'] as const)[Math.floor(rng() * 4)]!, rng, use);
   root.add(treeline(w0, w1, far - 7.5, far - 4.2, [5, 8], rng));
 
   // Streets from before it could be driven have their lamp posts where they always were.
@@ -495,6 +516,7 @@ export function buildYard(plan: Plan): Yard {
 
 /** The outside of one house: brick on all four sides, with holes where the windows and doors are, sills, and a roof. */
 export function buildSkin(plan: Plan, house: HousePlan): Group {
+  if (house.unit) return shedSkin(plan, house);
   const { outer, rooms: [from, to], brick: kind, chimney: stack, storeys, shop } = house;
   const root = new Group();
   const bricks = textured(brick(kind));

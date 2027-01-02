@@ -264,7 +264,7 @@ export function glassFor(plan: WindowPlan, room: RoomPlan, seed: number): Glass 
   }
 
   // What's painted on it from outside, when it isn't worth drawing the room.
-  const painted = new Mesh(new PlaneGeometry(width, height), lit(new MeshBasicMaterial({ map: plan.opens ? pane(room.curtains ?? '#8b7a5e') : shopPane() })));
+  const painted = new Mesh(new PlaneGeometry(width, height), lit(new MeshBasicMaterial({ map: plan.opens ? pane(room.curtains ?? '#8b7a5e') : shopPane(width > 3) })));
   painted.rotation.y = Math.PI;
   painted.position.set(0, bottom + height / 2, LINE - 0.004);
   if (!frosted) root.add(painted);

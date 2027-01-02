@@ -395,8 +395,9 @@ export const woodchip = (): Texture =>
   });
 
 /** And through the front of a shop: shelves going back into the dark, with most of what was on them gone. */
-export const shopPane = (): Texture =>
-  once('pane-shop', () => {
+/** `settees` is a showroom's, and anything else has shelves in it. */
+export const shopPane = (settees = false): Texture =>
+  once(settees ? 'pane-settees' : 'pane-shop', () => {
     const rng = makeRng(643);
     return single(
       paint(512, 300, (ctx) => {
@@ -406,7 +407,24 @@ export const shopPane = (): Texture =>
         dim.addColorStop(1, '#1b1b18');
         ctx.fillStyle = dim;
         ctx.fillRect(0, 0, 512, 300);
-        for (const [x, wide, top] of [[24, 120, 84], [196, 104, 104], [356, 132, 78]] as const) {
+        // Backs of settees, and a lamp or two standing over them.
+        if (settees) for (const [x, wide, colour] of [[-30, 170, '#5a4a3a'], [196, 120, '#3f4a40'], [352, 190, '#5c4038']] as const) {
+          ctx.fillStyle = colour;
+          ctx.beginPath();
+          ctx.roundRect(x, 206, wide, 84, 16);
+          ctx.roundRect(x - 12, 232, 34, 60, 12);
+          ctx.roundRect(x + wide - 22, 232, 34, 60, 12);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(170,160,136,0.34)';
+          ctx.fillRect(x + wide + 18, 126, 3, 150);
+          ctx.beginPath();
+          ctx.moveTo(x + wide + 6, 96);
+          ctx.lineTo(x + wide + 33, 96);
+          ctx.lineTo(x + wide + 44, 130);
+          ctx.lineTo(x + wide - 5, 130);
+          ctx.fill();
+        }
+        else for (const [x, wide, top] of [[24, 120, 84], [196, 104, 104], [356, 132, 78]] as const) {
           for (let y = top; y < 270; y += 42) {
             ctx.fillStyle = 'rgba(150,140,118,0.34)';
             ctx.fillRect(x, y, wide, 3);

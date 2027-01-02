@@ -267,11 +267,12 @@ export const ZOMBIES = {
   about: {
     suburbs: { inside: [2, 4], behind: [1, 3], outside: [3, 7] },
     highStreet: { inside: [3, 5], behind: [1, 2], outside: [5, 9] },
+    estate: { inside: [4, 6], behind: [1, 3], outside: [4, 8] },
   },
   /** The most there can be at once, by day and after dark. */
   most: [14, 18],
   /** How often more wander in from the fog, by day and after dark, in seconds on average, and how many at once. */
-  strayEvery: { suburbs: [80, 34], highStreet: [64, 30] },
+  strayEvery: { suburbs: [80, 34], highStreet: [64, 30], estate: [68, 30] },
   together: [1, 3],
   /** A noise that carries further than this might bring more. */
   loud: 9,
@@ -323,7 +324,7 @@ export const FIGHT = {
 
 /** Keeping them out. How many blows it takes one of them to get through each kind of thing. They land one about every second. */
 export const SIEGE = {
-  doors: { front: 62, back: 52, inside: 32, gate: 26, shed: 26, greenhouse: 18 },
+  doors: { front: 62, back: 52, inside: 32, gate: 26, shed: 26, greenhouse: 18, shutter: 95 },
   /** How many times longer a locked one lasts, and how hurt one is once you've forced it yourself. */
   locked: 1.4,
   /** What something against a door has to weigh to hold it, in kilograms, with whatever's in it. */
@@ -461,6 +462,21 @@ export const HIGH_STREET = {
   /** How often there's a bench over the road, and a postbox. */
   bench: 0.6,
   postbox: 0.45,
+} as const;
+
+/** An industrial estate, in metres. */
+export const ESTATE = {
+  units: 3,
+  /** Between one building and the next, where you can walk round to the back. */
+  passage: [1.7, 2.3],
+  /** From the pavement to the front of them, which is long enough to back the van up to a shutter and get round it. */
+  forecourt: [7.2, 8.2],
+  behind: [3.8, 4.6],
+  /** The narrowest way in off the road. */
+  wayIn: 5,
+  /** How often there's a fence with a gate in it across one of the gaps, and somebody's car left at the front. */
+  fenced: 0.6,
+  parked: 0.7,
 } as const;
 
 /** Toys and ornaments in people's houses, as chances for each house unless it says. */
@@ -785,6 +801,8 @@ export const CHEST_FILL = {
 /** Angles in radians. */
 export const DOORS = {
   speed: 3.6,
+  /** And a shutter going up or down, on the same scale. */
+  rolls: 1.5,
   widest: 1.68,
   /** With less room than this it won't open that way. */
   least: 0.95,
@@ -901,7 +919,7 @@ export const FUEL = {
   /** And in the can in the back of it. */
   spare: 5,
   /** Each way. */
-  drive: { suburbs: 2.5, highStreet: 3.5 },
+  drive: { suburbs: 2.5, highStreet: 3.5, estate: 4.5 },
   /** Pouring and siphoning, a second. */
   pours: 1.5,
   /** What's in a can somebody left, in the tank of a parked car, and in a generator. */

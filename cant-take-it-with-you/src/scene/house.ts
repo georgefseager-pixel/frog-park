@@ -24,7 +24,7 @@ import {
 import { shiny } from '../art/build';
 import { once, putAway } from '../art/paint';
 import { inMetres, wood } from '../art/surfaces';
-import { around, BATH, COUNTER, doorOf, HEIGHT, houseOf, hungIn, inGarden, isOuthouse, LAVATORY, lavatoryBowl, outhousesOf, SIDES, skirtings, stairsIn, STOREY, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Lump, type Plan, type RoomPlan } from '../house/plan';
+import { around, BATH, COUNTER, doorOf, HEIGHT, highOf, houseOf, hungIn, inGarden, isOuthouse, LAVATORY, lavatoryBowl, numberOf, outhousesOf, SIDES, skirtings, stairsIn, STOREY, tallIn, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Lump, type Plan, type RoomPlan } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, mapInMetres, matt, paintwork, wall, type Spot } from './kit';
@@ -32,12 +32,14 @@ import { Battered, type Pane } from './battered';
 import { forgetCars } from './cars';
 import { castersOf } from './casters';
 import { carpet, chainLink, gravel, iron, leaves, stripes, woodchip } from './outdoors';
+import { concrete, PAPERS as STEEL_PAPERS } from './steel';
 import { cornerShade, floorboards, lino, tiles, trellis, wallpaper } from './textures';
 import { flight, gallery } from './stairs';
 import { buildVan, type Van } from './van';
 import { against, glassFor, pole, windowFrame, type Glass } from './window';
 import { outhouseDoor } from './lumps';
 import { frontOf, shaded } from './shopfront';
+import { firmOf, palingGate, shutterFrame, shutterLeaf, strips, underRoof } from './works';
 import { buildSkin, buildYard } from './yard';
 
 const skirtingPaint = gloss('#d6d0be');
@@ -50,6 +52,7 @@ const papers = {
   stripe: stripes,
   plain: woodchip,
   tiled: () => once('tiles', tiles),
+  ...STEEL_PAPERS,
 } as Record<string, () => MeshStandardMaterial['map']>;
 function papered(room: RoomPlan): MeshStandardMaterial {
   const tiled = room.paper === 'tiled';
@@ -62,6 +65,7 @@ function papered(room: RoomPlan): MeshStandardMaterial {
 function flooring({ floor, floorTint }: RoomPlan): MeshStandardMaterial {
   const shaded = { color: floorTint ?? '#ffffff', aoMap: shade, aoMapIntensity: 1 };
   if (floor === 'carpet') return new MeshStandardMaterial({ map: carpet(), roughness: 1, ...shaded });
+  if (floor === 'concrete') return new MeshStandardMaterial({ map: concrete(), roughness: 0.72, ...shaded });
   if (floor === 'lino') return new MeshStandardMaterial({ map: once('lino', lino), roughness: 0.5, ...shaded });
   return new MeshStandardMaterial({ map: boards.map, bumpMap: boards.bump, bumpScale: 0.7, roughness: 0.58, ...shaded });
 }
@@ -98,6 +102,7 @@ function panelling(line: number, inwards: number, along: boolean, from: number, 
 function shell(plan: Plan, index: number, room: RoomPlan, paper: Material): { group: Group; ceiling: Group } {
   const group = new Group();
   const { x0, x1, z0, z1, thick } = room;
+  const HEIGHT = highOf(room);
   const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
   const plaster = new MeshStandardMaterial({ color: '#cfc9ba', aoMap: shade, aoMapIntensity: 1, roughness: 1 });
   const wide = x1 - x0 + thick.left + thick.right;
@@ -107,7 +112,9 @@ function shell(plan: Plan, index: number, room: RoomPlan, paper: Material): { gr
   const [below, above] = (['hall', 'landing'] as const).map((end) => (plan.stairs ?? []).filter((stair) => stair[end] === index).map(wellOf)) as [Extent[], Extent[]];
   const slabs = (holes: Extent[], y: number, material: Material) => around(whole, holes).map((piece) => box([piece.x1 - piece.x0, 0.1, piece.z1 - piece.z0], [(piece.x0 + piece.x1) / 2, y, (piece.z0 + piece.z1) / 2], material, room));
   const over = new Group();
-  over.add(...slabs(below, HEIGHT + 0.05, plaster));
+  const steel = room.floor === 'concrete';
+  if (steel) over.add(...underRoof(room, whole, new MeshStandardMaterial({ color: '#b9bab2', map: STEEL_PAPERS.ribbed(), aoMap: shade, aoMapIntensity: 1, roughness: 0.9 })).children);
+  else over.add(...slabs(below, HEIGHT + 0.05, plaster));
   over.children.forEach((slab) => (slab.castShadow = false));
   const ceiling = joined(over);
   group.add(...slabs(above, -0.05, flooring(room)));
@@ -135,6 +142,7 @@ function shell(plan: Plan, index: number, room: RoomPlan, paper: Material): { gr
     if (panelled(plan, index)) group.add(panelling(line, inwards, along, from, to));
   }
 
+  if (steel) return { group, ceiling };
   // Coving, a little proud of the wall.
   const coving = matt('#cdc7b7');
   const y = HEIGHT - 0.035;
@@ -220,9 +228,9 @@ function panesOf({ width, height, kind, shop }: DoorPlan): Pane[] {
 }
 
 /** A door, with its hinge at x = 0 and its foot on the floor. Front doors have small panes at the top, and back doors half of one big one. */
-function leaf(plan: DoorPlan, style: number, lump?: Lump, shopPaint?: string): Group {
+function leaf(plan: DoorPlan, style: number, lump?: Lump, shopPaint?: string, works = false): Group {
   const { width, height, kind, shop } = plan;
-  if (kind === 'gate') return gate(plan);
+  if (kind === 'gate') return works ? palingGate(plan) : gate(plan);
   if (isOuthouse(kind)) return outhouseDoor(plan, lump);
   const group = new Group();
   const front = kind === 'front';
@@ -412,8 +420,8 @@ function linoPatch(room: RoomPlan, from: number): Group {
   return group;
 }
 
-/** Bath across the back, and a lavatory. The basin is a counter. */
-function bathroom({ x0, x1, z1 }: RoomPlan): Group {
+/** Bath across the back. The basin is a counter. */
+function bathtub({ x0, x1, z1 }: RoomPlan): Group {
   const group = new Group();
   const china = shiny('#c4bfae', 0.18, 0, 0.55);
   const steel = shiny('#a3a29b', 0.3, 0.85, 0.9);
@@ -456,6 +464,13 @@ function bathroom({ x0, x1, z1 }: RoomPlan): Group {
     group.add(tap, box([0.09, 0.016, 0.016], [x1 - 0.08, high + 0.06, z1 - wide / 2 + side * 0.09], steel), box([0.012, 0.012, 0.05], [x1 - 0.05, high + 0.085, z1 - wide / 2 + side * 0.09], steel));
   }
 
+  return group;
+}
+
+function lavatory({ x1, z1 }: RoomPlan): Group {
+  const group = new Group();
+  const china = shiny('#c4bfae', 0.18, 0, 0.55);
+  const steel = shiny('#a3a29b', 0.3, 0.85, 0.9);
   const z = LAVATORY.z(z1);
   const spun = (outline: readonly (readonly [number, number])[], x: number, y: number, material: Material): Mesh => {
     const geometry = new LatheGeometry(outline.map(([r, h]) => new Vector2(r, h)), 28);
@@ -678,9 +693,10 @@ function build(plan: Plan): House {
     for (const { room: where, side, at, width } of plan.radiators) if (where === i) drawn.add(against(radiator(width), room, side, at));
     for (const each of plan.counters) if (each.room === i) drawn.add(against(counter(each), room, each.side, (each.from + each.to) / 2));
     if (chimney?.room === i) drawn.add(fireplace(paper, room, chimney));
-    if (bath === i) drawn.add(bathroom(room));
+    if (bath === i) drawn.add(lavatory(room), ...(plan.houses[houseOf(plan, i)]!.washroom ? [] : [bathtub(room)]));
     // One's enough for most rooms.
-    if (plan.name === 'street') for (const across of room.x1 - room.x0 > 7 ? [0.25, 0.75] : [0.5]) drawn.add(pendant(room, SHADES[Math.abs(i * 5 + Math.round(room.x0 * 3)) % SHADES.length]!, across));
+    if (plan.houses[houseOf(plan, i)]!.unit) drawn.add(strips(room));
+    else if (plan.name === 'street') for (const across of room.x1 - room.x0 > 7 ? [0.25, 0.75] : [0.5]) drawn.add(pendant(room, SHADES[Math.abs(i * 5 + Math.round(room.x0 * 3)) % SHADES.length]!, across));
     else for (const { room: where, from } of plan.counters) if (where === i) drawn.add(linoPatch(room, from - 0.25));
     for (const stair of plan.stairs ?? []) {
       if (stair.hall === i) drawn.add(flight(stair, room, paper));
@@ -706,8 +722,13 @@ function build(plan: Plan): House {
       made.position.y += y;
       shared.add(made);
     };
-    for (const { along, x, z, width, height, deep, kind, into, y } of plan.doors) {
+    for (const door of plan.doors) {
+      const { along, x, z, width, height, deep, kind, into, y } = door;
       if (inGarden(kind) || x < house.outer.x0 || x > house.outer.x1) continue;
+      if (kind === 'shutter') {
+        shared.add(shutterFrame(door, numberOf(plan, door), firmOf(house.unit!).doors, z < house.outer.z0 + 0.3));
+        continue;
+      }
       const faces = kind === 'inside' ? [-1, 1] : [along === 'x' ? into : -into];
       add(casing(along, along === 'x' ? z : x, along === 'x' ? x : z, width, height, deep, faces, false), y);
     }
@@ -725,9 +746,9 @@ function build(plan: Plan): House {
         shared.add(made);
       }
     };
-    lid(topOf(house));
-    if (topOf(house) > HEIGHT) {
-      lid(HEIGHT, stairsIn(plan, house).map(wellOf));
+    lid(topOf(house), plan.rooms.slice(from, to).flatMap(({ rooflights = [] }) => rooflights));
+    if ((house.storeys ?? 1) > 1) {
+      lid(HEIGHT, [...stairsIn(plan, house).map(wellOf), ...tallIn(plan, house)]);
       // And in the walls, level with the floorboards.
       for (const [a, b, c, d] of [[x0, x1, z0, z0 + 0.2], [x0, x1, z1 - 0.2, z1], [x0, x0 + 0.2, z0, z1], [x1 - 0.2, x1, z0, z1]] as const) {
         const made = box([b - a, STOREY - HEIGHT, d - c], [(a + b) / 2, (HEIGHT + STOREY) / 2, (c + d) / 2], unseen);
@@ -744,13 +765,22 @@ function build(plan: Plan): House {
   const doors = plan.doors.map((door) => {
     const h = plan.houses.findIndex(({ plot }) => door.x >= plot.x0 && door.x <= plot.x1);
     const shop = plan.houses[h]?.shop;
-    const hung = leaf(door, styles[h] ?? 0, outhousesOf(plan).find((lump) => plan.doors[doorOf(plan, lump)] === door), shop && (door.shop || shop.trade === 'pub') ? frontOf(shop).paint : undefined);
+    const unit = plan.houses[h]?.unit;
+    if (door.kind === 'shutter') return shutterLeaf(door, firmOf(unit!).doors, numberOf(plan, door) !== null);
+    const hung = leaf(door, styles[h] ?? 0, outhousesOf(plan).find((lump) => plan.doors[doorOf(plan, lump)] === door), shop && (door.shop || shop.trade === 'pub') ? frontOf(shop).paint : unit && door.kind === 'front' ? firmOf(unit).doors : undefined, !!unit);
     hung.rotation.order = 'YXZ';
     return hung;
   });
   const battered = plan.doors.map((door, i) => {
-    const marks = new Battered(door.width, door.height, panesOf(door));
+    const marks = new Battered(door.width, door.height, panesOf(door), door.kind === 'shutter');
     doors[i]!.add(marks.root);
+    const { roll } = doors[i]!.userData as { roll?: (share: number) => void };
+    if (roll) {
+      doors[i]!.userData.roll = (share: number) => {
+        roll(share);
+        marks.root.visible = share < 0.02;
+      };
+    }
     return marks;
   });
   const glass = windows.map((window, i) => glassFor(window, plan.rooms[window.room]!, 3 + i * 6));

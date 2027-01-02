@@ -13,6 +13,9 @@ import { clashes } from './flicker';
 
 const OPENS = TYPE_KEYS.filter((type) => typeOf(type).drawers);
 
+/** One of each thing to go in, and a sign by the gate. */
+const ESTATE = streetFrom(7, 'estate').plan;
+
 describe('surfaces in the same place, which flicker', () => {
   it.each(OPENS)('there are none in a %s, shut, open or pulled out', (type) => {
     const { model, variations } = typeOf(type);
@@ -49,7 +52,7 @@ describe('surfaces in the same place, which flicker', () => {
   });
 
   it.each(Object.keys(LUMPS) as (keyof typeof LUMPS)[])('there are none on the %s', (kind) => {
-    expect(clashes(drawLump({ kind, x: 0, z: 0, turn: 0, seed: 3 }, new MeshStandardMaterial()))).toEqual([]);
+    expect(clashes(drawLump({ kind, x: 0, z: 0, turn: 0, seed: 3 }, new MeshStandardMaterial(), ESTATE))).toEqual([]);
   });
 
   const PLACES = [[0, 'suburbs'], [7, 'suburbs'], [11, 'suburbs'], [23, 'suburbs'], [42, 'suburbs'], [3, 'highStreet'], [7, 'highStreet'], [12, 'highStreet'], [28, 'highStreet']] as const;

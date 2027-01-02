@@ -2,10 +2,11 @@
 import { BoxGeometry, BufferGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, type Material, Mesh, MeshStandardMaterial, PlaneGeometry, Shape, ShapeGeometry, TubeGeometry, Vector3 } from 'three';
 import { shiny } from '../art/build';
 import { wood } from '../art/surfaces';
-import { around, footOf, LUMPS, OUTHOUSES, outhouseWalls, YARD, type DoorPlan, type Lump } from '../house/plan';
+import { around, footOf, LUMPS, OUTHOUSES, outhouseWalls, YARD, type DoorPlan, type Lump, type Plan } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { drawCar } from './cars';
 import { box, brass, gloss, joined, matt, type Hole, type Spot } from './kit';
+import { board, container, forklift, lorry } from './machinery';
 import { iron } from './outdoors';
 import { shrub } from './plants';
 
@@ -627,7 +628,7 @@ function postbox(lump: Lump): Group {
 }
 
 /** Any of them. `shut` is for a shed from before you could go in one, with no door of its own. */
-export function drawLump(lump: Lump, green: Material, shut = false): Group {
+export function drawLump(lump: Lump, green: Material, plan: Plan, shut = false): Group {
   switch (lump.kind) {
     case 'shed':
       return shed(lump, shut);
@@ -662,6 +663,14 @@ export function drawLump(lump: Lump, green: Material, shut = false): Group {
       return bench(lump);
     case 'postbox':
       return postbox(lump);
+    case 'forklift':
+      return put(forklift(lump), lump);
+    case 'lorry':
+      return put(lorry(lump, ROAD_MIDDLE), lump);
+    case 'container':
+      return put(container(lump), lump);
+    case 'board':
+      return put(board(lump, plan), lump);
   }
 }
 /** Every street is laid out from the same line. */

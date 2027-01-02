@@ -5,7 +5,7 @@ import { type HousePlan, type Plan, type RoomPlan, type Trade, YARD } from '../h
 import { makeRng } from '../rng';
 import { box, brass, gloss, matt, panel, wall, type Spot } from './kit';
 
-type Front = {
+export type Front = {
   readonly name: string;
   /** Smaller, underneath. */
   readonly under: string;
@@ -61,7 +61,7 @@ export const FRONTS: Readonly<Record<Trade, readonly Front[]>> = {
 export const shaded = (paint: string): string => `#${new Color(paint).multiplyScalar(0.7).getHexString()}`;
 export const frontOf = ({ trade, look }: NonNullable<HousePlan['shop']>): Front => FRONTS[trade][look % FRONTS[trade].length]!;
 
-const FACES: Readonly<Record<Front['style'], (size: number) => string>> = {
+export const FACES: Readonly<Record<Front['style'], (size: number) => string>> = {
   serif: (size) => `bold ${size}px Georgia, "Times New Roman", serif`,
   plain: (size) => `bold ${size}px "Helvetica Neue", Helvetica, Arial, sans-serif`,
   script: (size) => `italic bold ${size}px Georgia, "Times New Roman", serif`,
@@ -76,7 +76,7 @@ function mine(texture: Texture, roughness = 0.6): MeshStandardMaterial {
 }
 
 /** Signwriting: the name, as big as will go, with a shadow to one side of every letter. */
-function signboard({ name, under, board, letters, style }: Front, wide: number, tall: number, seed: number): MeshStandardMaterial {
+export function signboard({ name, under, board, letters, style }: Front, wide: number, tall: number, seed: number): MeshStandardMaterial {
   return mine(single(paint(1024, Math.round((1024 * tall) / wide), (ctx) => {
     const { width, height } = ctx.canvas;
     const rng = makeRng(seed);

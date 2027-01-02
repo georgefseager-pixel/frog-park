@@ -3,7 +3,7 @@
  * the windows comes from a few lights that move from room to room as you do.
  */
 import { Color, DepthFormat, DepthTexture, DirectionalLight, Group, HemisphereLight, LessEqualCompare, LinearFilter, MathUtils, PointLight, RedFormat, SpotLight, UnsignedShortType, Vector3, WebGLRenderTarget } from 'three';
-import { HEIGHT, houseOf, linesOf, onVan, outhouseAt, parkedAt, plotAt, topOf, upright, VAN, vanBlock, waysOf, windowsOf, YARD, type Plan, type RoomPlan, type VanPose, type Way } from '../house/plan';
+import { HEIGHT, highOf, houseOf, linesOf, onVan, outhouseAt, parkedAt, plotAt, topOf, upright, VAN, vanBlock, waysOf, windowsOf, YARD, type Plan, type RoomPlan, type VanPose, type Way } from '../house/plan';
 import { setShine } from '../art/build';
 import { LIGHT, RENDER, WINDOWS } from '../tuning';
 import { Sky } from './sky';
@@ -49,6 +49,15 @@ function inFrom({ light: { side, at }, x0, x1, z0, z1, y: floor = 0 }: RoomPlan,
   const y = floor + high;
   const line = { front: z0 + out, back: z1 - out, left: x0 + out, right: x1 - out }[side];
   return upright(side) ? new Vector3(line, y, at) : new Vector3(at, y, line);
+}
+
+/** From the middle of the roof straight down, for somewhere with daylight coming in at the top. */
+function overhead(room: RoomPlan): Place {
+  const { x0, x1, z0, z1, y = 0 } = room;
+  const top = y + highOf(room) - 0.35;
+  const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  const half = Math.max(x1 - x0, z1 - z0) / 2;
+  return { from: new Vector3(x, top, z), to: new Vector3(x, y, z + 0.01), strength: 9 + half * half * 1.1, spread: Math.min(Math.atan2(half + 1.5, highOf(room) - 1), 1.25), near: 0.1, reach: 6 + half * 1.8 };
 }
 
 export class Daylight {
@@ -99,7 +108,11 @@ export class Daylight {
       // In a narrow room it hangs just inside, or it would shine round the ends of the walls.
       this.#places.set(
         i,
-        small
+        room.rooflights
+          ? overhead(room)
+          : deep > 8
+          ? { from: inFrom(room, -0.7, 2.3), to: inFrom(room, 6, 0.4), strength: 62, spread: 1.15, near: 1.35, reach: 17 }
+          : small
           ? { from: inFrom(room, 0.25, HEIGHT - 0.12), to: inFrom(room, Math.min(deep * 0.8, 3.2), 0.4), strength: 7, spread: 1.15, near: 0.08, reach: 7 }
           : { from: inFrom(room, -0.7, 2), to: inFrom(room, Math.min(4, deep), 0.4), strength: 26, spread: 1.05, near: 1.35, reach: 9 },
       );

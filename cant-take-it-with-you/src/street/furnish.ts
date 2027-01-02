@@ -12,13 +12,14 @@ import { standing } from './basins';
 import { boots } from './boots';
 import { clothes } from './clothes';
 import { Floor, GAP, FACES, outlineOf, type Rect, type Stood } from './floor';
-import type { RoomKind } from './layouts';
+import { sortOf, type RoomKind, type Sort } from './layouts';
 import { INTERESTS, someone, type Odds, type Owner } from './owners';
 import { stock } from './outhouses';
 import { hide } from './prizes';
 import { everyday } from './everyday';
 import { lately } from './lately';
 import { trade } from './trades';
+import { shutUp, works } from './works';
 
 /** Where something goes. Lengths are metres, angles degrees. */
 export type Spot =
@@ -99,7 +100,9 @@ const WORTH: Partial<Record<TypeKey, number>> = {
 export const worthOf = ({ type, variation }: Pick<Thing, 'type' | 'variation'>): number => (typeOf(type).variations[variation]?.off ? 0 : (WORTH[type] ?? 0));
 
 /** What sits about on tops, room by room, when nobody's anything in particular. */
-const ABOUT: Readonly<Record<RoomKind, Odds>> = {
+/** Rooms people lived in, and the ones at the back of shops. Anywhere else has its own ways. */
+type Lived = Exclude<Sort, 'depot' | 'showroom' | 'office' | 'locker'>;
+const ABOUT: Readonly<Record<Lived, Odds>> = {
   hall: { letter: 5, photo: 1.5, tableLamp: 2, vase: 1.5, glasses: 1.5, umbrella: 0.6, newspaper: 1 },
   passage: { vase: 1, photo: 1 },
   living: { photo: 4, vase: 3, book: 2, mug: 3, tableLamp: 2.4, glasses: 1.5, newspaper: 2, radio: 1, mantelClock: 0.6, plant: 2, cards: 0.7, globe: 0.35, recordPlayer: 0.5, record: 1, bear: 0.3, alarmClock: 0.2 },
@@ -116,7 +119,7 @@ const ABOUT: Readonly<Record<RoomKind, Odds>> = {
 };
 /** Small and shallow enough for a windowsill. */
 const SILLS: Odds = { photo: 2, figure: 1, jar: 0.6, toyCar: 1, alarmClock: 0.8, mug: 2, toiletRoll: 0.4, toyRobot: 0.3, seeds: 0.4 };
-const WALLS: Readonly<Record<RoomKind, Odds>> = {
+const WALLS: Readonly<Record<Lived, Odds>> = {
   hall: { picture: 4, mirror: 2.5, wallClock: 1.5 },
   passage: { picture: 4 },
   living: { picture: 6, mirror: 1, wallClock: 1, stagHead: 0.15 },
@@ -883,7 +886,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
   // On a first trip the nearest house is just as its owner left it.
   const nearest = plan.houses.reduce((best, { gate }, i) => (Math.abs(gate - plan.van) < Math.abs(plan.houses[best]!.gate - plan.van) ? i : best), 0);
 
-  plan.houses.forEach((_, index) => {
+  plan.houses.forEach(({ unit }, index) => {
     const house = new House(plan, kinds, index, rng, freshOn(trip));
     houses.push(house);
     const open = trip === 1 && index === nearest;
@@ -891,6 +894,10 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     const owner: Owner = open ? { ...known, since: 'nothing' } : known;
     owners.push(owner);
     house.builtIn();
+    if (unit) {
+      shutUp(plan, house, owner, open, { locked, angles, hurt, glass });
+      return;
+    }
     const given = owner.traits.find(({ keenness }) => keenness === 'room');
     for (const room of house.rooms) {
       const kind = kinds[room]!;
@@ -908,7 +915,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     }
     interests(house, owner);
     for (const room of house.rooms) {
-      const kind = kinds[room]!;
+      const kind = sortOf(kinds[room]!) as Lived;
       for (let i = { hall: whole(rng, [1, 2]), passage: whole(rng, [0, 2]), living: whole(rng, [1, 3]), kitchen: whole(rng, [0, 1]), bedroom: whole(rng, [0, 2]), spare: whole(rng, [0, 1]), bathroom: whole(rng, [0, 1]), dining: whole(rng, [1, 2]), store: 0, landing: whole(rng, [1, 2]), box: whole(rng, [0, 1]), shop: 0, stock: 0 }[kind]; i > 0; i--) house.hang(oneOf(rng, WALLS[kind]), room);
       for (let i = kind === 'living' ? whole(rng, [3, 6]) : 0; i > 0; i--) house.about(room, oneOf(rng, ABOUT[kind]));
     }
@@ -955,11 +962,16 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     });
   });
   const sheds = stock(plan, houses, seed);
+  // Nobody lived on an industrial estate, so it's fitted out first, and then whatever else turns up has somewhere to be.
+  const estate = !!plan.houses[0]!.unit;
+  if (estate) works(houses, owners, seed);
   const { cars } = hide(houses, sheds, plan, seed, trip, owned);
-  everyday(houses, owners, sheds, seed, owned, learning);
-  clothes(houses, owners, sheds, seed);
-  trade(houses, owners, seed);
-  lately(houses, owners, seed);
+  if (!estate) {
+    everyday(houses, owners, sheds, seed, owned, learning);
+    clothes(houses, owners, sheds, seed);
+    trade(houses, owners, seed);
+    lately(houses, owners, seed);
+  }
   // Padlocked, or left open by whoever had been through the house.
   const own = makeRng(seed ^ 0x7f4a7c15);
   plan.doors.forEach(({ kind, x }, i) => {

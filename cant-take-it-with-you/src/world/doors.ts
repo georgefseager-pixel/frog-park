@@ -5,7 +5,7 @@
  */
 import { Quaternion, Vector3 } from 'three';
 import { pose, type Posed } from '../art/shapes';
-import { isOuthouse, storeyOf, type DoorPlan } from '../house/plan';
+import { isOuthouse, isShutter, SHUTTER, storeyOf, type DoorPlan } from '../house/plan';
 import type { Block } from '../player/walk';
 import { DOORS, SIEGE } from '../tuning';
 import type { Solids } from './solids';
@@ -44,8 +44,8 @@ export type SavedDoors = {
 /** A door that isn't open, for anything trying to get through it. */
 export type Shut = { readonly index: number; readonly plan: DoorPlan; readonly locked: boolean; readonly blocked: boolean };
 
-/** Where a door's hinge is, how far round it's turned, and how far it has fallen over, for drawing it. */
-export type Hung = { readonly at: Vector3; readonly turn: number; readonly tilt: number };
+/** Where a door's hinge is, how far round it's turned, and how far it has fallen over, for drawing it. And for a shutter, how much of it has gone up. */
+export type Hung = { readonly at: Vector3; readonly turn: number; readonly tilt: number; readonly rise: number };
 
 const UP = new Vector3(0, 1, 0);
 /** What's stopping a door, when it's the lock. */
@@ -168,7 +168,8 @@ export class Doors {
     const name = this.#states[index]!.name;
     this.solids.prop(name, null);
     let clear = true;
-    for (let next = angle; Math.abs(next) > 0.15; next -= Math.sign(angle) * 0.12) {
+    // One that comes down has only what's under it to worry about.
+    for (let next = isShutter(plan) ? 0.16 : angle; Math.abs(next) > 0.15; next -= Math.sign(angle) * 0.12) {
       const { at, turn } = hang(plan, next);
       const facing = new Quaternion().setFromAxisAngle(UP, turn);
       const hit = this.solids.overlap(leaf, new Vector3(plan.width / 2 + 0.03, 0.014, 0).applyQuaternion(facing).add(at), facing, true);
@@ -193,8 +194,9 @@ export class Doors {
   }
 
   /** Which side of the wall an open one is standing on, as a direction along the axis you go through it by. */
-  leafSide(index: number): 1 | -1 {
+  leafSide(index: number): 1 | -1 | 0 {
     const { plan, angle } = this.#states[index]!;
+    if (isShutter(plan)) return 0;
     return (plan.into * (Math.sign(angle) || 1)) as 1 | -1;
   }
 
@@ -269,7 +271,7 @@ export class Doors {
         continue;
       }
       if (angle !== goal) {
-        const step = DOORS.speed * dt;
+        const step = (isShutter(state.plan) ? DOORS.rolls : DOORS.speed) * dt;
         state.angle = Math.abs(goal - angle) <= step ? goal : angle + Math.sign(goal - angle) * step;
         moved = true;
         if (state.angle === goal) this.#stand(state);
@@ -328,7 +330,7 @@ export class Doors {
     this.solids.prop(state.name, null);
     // Not in your face, unless the other way would leave it standing across a passage that nobody could then get down.
     // There's no room for a shed door to do anything but open outwards.
-    const ways = isOuthouse(plan.kind) ? [1] : off > 0 && off < plan.width + 0.05 && this.#clearBeyond(plan) ? [-1, 1] : [1, -1];
+    const ways = isOuthouse(plan.kind) || isShutter(plan) ? [1] : off > 0 && off < plan.width + 0.05 && this.#clearBeyond(plan) ? [-1, 1] : [1, -1];
     let what: string | null = null;
     let found = 0;
     for (const way of ways) {
@@ -355,7 +357,7 @@ export class Doors {
   /** Which way to step back, in metres a second, for anyone a door is being pulled towards. Null if they're clear of it. */
   stepBack(at: Place): { x: number; z: number } | null {
     for (const { plan, angle, goal } of this.#states) {
-      if (goal <= 0 || angle >= goal || storeyOf(plan.y ?? 0) !== storeyOf(at.y ?? 0)) continue;
+      if (goal <= 0 || angle >= goal || isShutter(plan) || storeyOf(plan.y ?? 0) !== storeyOf(at.y ?? 0)) continue;
       const { x, z, along, width, into } = plan;
       const [aside, off] = along === 'x' ? [at.x - x, (at.z - z) * into] : [at.z - z, (at.x - x) * into];
       if (off <= 0 || off > width + 0.12 || Math.abs(aside) > width / 2 + 0.2) continue;
@@ -366,6 +368,8 @@ export class Doors {
 
   /** How far one could open. Nothing's tried further than `most`. */
   #limit(plan: DoorPlan, way: number, hard = false, most: number = DOORS.widest): { angle: number; blocker: string | null } {
+    // Nothing can be in the way of going up.
+    if (isShutter(plan)) return { angle: DOORS.widest, blocker: null };
     const leaf = leafFor(plan);
     const step = 0.12;
     let angle = 0;
@@ -389,7 +393,7 @@ export class Doors {
   }
 
   #put({ plan, angle, name, fell }: State): void {
-    if (fell) return;
+    if (fell || (angle && isShutter(plan))) return;
     const { at, turn } = hang(plan, angle);
     this.solids.prop(
       name,
@@ -410,15 +414,16 @@ export class Doors {
     const { plan, angle, fell, over, shake, hurt, way } = this.#states[index]!;
     // It gives a bit more with every blow, rattles back, and once it's really going it doesn't sit straight any more.
     const gives = (0.03 + hurt * 0.085) * shake ** 0.7 * Math.max(Math.cos((1 - shake) * 9), -0.25);
-    const hung = hang(plan, angle === 0 && !fell ? way * (gives + Math.max(hurt - 0.45, 0) * 0.06) : angle);
-    if (!fell) return { ...hung, tilt: 0 };
+    const rise = isShutter(plan) ? angle / DOORS.widest : 0;
+    const hung = hang(plan, angle === 0 && !fell ? way * (gives + Math.max(hurt - 0.45, 0) * 0.06) * (isShutter(plan) ? 0.35 : 1) : isShutter(plan) ? 0 : angle);
+    if (!fell) return { ...hung, tilt: 0, rise };
     // Flat on its face on the side it fell to, and not quite straight.
     const away = fell * plan.into;
     const [dx, dz] = plan.along === 'x' ? [0, away] : [away, 0];
     hung.at.add(new Vector3(dx * 0.16 * over, 0.024 * over, dz * 0.16 * over));
     // Which way its own front faces decides which way is over.
     const faces = Math.sign(Math.sin(hung.turn) * dx + Math.cos(hung.turn) * dz);
-    return { at: hung.at, turn: hung.turn + 0.06 * over * fell, tilt: faces * over * (Math.PI / 2) };
+    return { at: hung.at, turn: hung.turn + 0.06 * over * fell, tilt: faces * over * (Math.PI / 2), rise };
   }
 
   /** What doors stop you walking through. One that's moving stops nobody. */
@@ -451,6 +456,7 @@ export class Doors {
     for (const state of this.#states) {
       if (!which(state)) continue;
       const { plan, angle } = state;
+      if (angle && isShutter(plan)) continue;
       const { at, turn } = hang(plan, angle);
       const corners = [
         [0.01, -THICK / 2],
@@ -468,11 +474,12 @@ export class Doors {
 }
 
 /** The hinge's place, and the turn that points a door built along x from its hinge the right way. */
-export function hang(plan: DoorPlan, angle: number): Omit<Hung, 'tilt'> {
+export function hang(plan: DoorPlan, angle: number): Pick<Hung, 'at' | 'turn'> {
   const { x, z, y = 0, along, width, hinge, into, deep } = plan;
   // Out from the wall, on the side it opens to. It crosses over when it has to go the other way.
-  const side = angle < 0 ? Math.max(-1, 1 + angle * 5) : 1;
-  const off = into * side * (deep / 2 - THICK / 2);
+  const side = angle < 0 && !isShutter(plan) ? Math.max(-1, 1 + angle * 5) : 1;
+  // A shutter comes down behind the opening, not in it.
+  const off = into * side * (isShutter(plan) ? deep / 2 + SHUTTER.off : deep / 2 - THICK / 2);
   const at = along === 'x' ? new Vector3(x + (hinge * width) / 2, y, z + off) : new Vector3(x + off, y, z + (hinge * width) / 2);
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   const [vx, vz] = along === 'x' ? [-hinge * cos, into * sin] : [into * sin, -hinge * cos];

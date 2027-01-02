@@ -1,11 +1,11 @@
 /** Shared by everything the house, the street and the van are built from. */
 import { BoxGeometry, BufferAttribute, BufferGeometry, type Color, Group, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { HEIGHT, upright, type RoomPlan, type Side } from '../house/plan';
+import { highOf, upright, type RoomPlan, type Side } from '../house/plan';
 
 export type Box = readonly [width: number, height: number, depth: number];
 export type Spot = readonly [x: number, y: number, z: number];
-type Extent = Pick<RoomPlan, 'x0' | 'x1' | 'z0' | 'z1' | 'y'>;
+type Extent = Pick<RoomPlan, 'x0' | 'x1' | 'z0' | 'z1' | 'y' | 'high'>;
 const ANYWHERE: Extent = { x0: 0, x1: 1, z0: 0, z1: 1 };
 
 /**
@@ -26,7 +26,7 @@ export function mapInMetres(geometry: BufferGeometry, at: Spot, room: Extent = A
     const nz = Math.abs(normal.getZ(i));
     const across = (x - room.x0) / (room.x1 - room.x0);
     const along = (z - room.z0) / (room.z1 - room.z0);
-    const up = (y - (room.y ?? 0)) / HEIGHT;
+    const up = (y - (room.y ?? 0)) / highOf(room);
     if (ny > nx && ny > nz) {
       metres.set([x, z], i * 2);
       whole.set([across, along], i * 2);

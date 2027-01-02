@@ -48,6 +48,35 @@ function splits(width: number, height: number, top: number, worst: number): Text
   );
 }
 
+/** Where it's been hit from the other side, and the slats have gone out of line. Stretched over whatever size of shutter it is. */
+function dents(worst: number): Texture {
+  return once(`dents-${worst}`, () =>
+    single(
+      paint(256, 256, (ctx) => {
+        const rng = makeRng(43);
+        for (let i = 0; i < worst * 4; i++) {
+          const [x, y, r] = [between(rng, 30, 226), between(rng, 96, 232), between(rng, 12, 20 + worst * 5)];
+          for (const [dx, dy, ink, size] of [[0, -r * 0.3, '12,12,10', 1], [0, r * 0.42, '246,246,236', 0.72]] as const) {
+            const round = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r * size);
+            round.addColorStop(0, `rgba(${ink},${0.24 + worst * 0.06})`);
+            round.addColorStop(1, `rgba(${ink},0)`);
+            ctx.fillStyle = round;
+            ctx.fillRect(x - r * 2, y - r * 2, r * 4, r * 4);
+          }
+          if (i % 3) continue;
+          // A crease along a slat.
+          ctx.strokeStyle = `rgba(20,20,17,${0.3 + worst * 0.1})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x - r * 1.5, y + between(rng, -3, 3));
+          ctx.quadraticCurveTo(x, y + between(rng, 3, 9), x + r * 1.5, y + between(rng, -3, 3));
+          ctx.stroke();
+        }
+      }),
+    ),
+  );
+}
+
 /** One crack, wandering no more than the grain does, with a pale edge where it has lifted. */
 function split(ctx: Ctx, rng: () => number, x: number, y: number, long: number, wide: number): void {
   const steps = 22;
@@ -117,6 +146,8 @@ export class Battered {
     readonly width: number,
     readonly height: number,
     panes: readonly Pane[],
+    /** Steel doesn't split. It gets knocked in. */
+    readonly steel = false,
   ) {
     this.#top = panes.length ? panes[0]!.y - panes[0]!.height / 2 - 0.02 : height;
     this.#panes = panes.flatMap((pane) =>
@@ -143,7 +174,7 @@ export class Battered {
     if (!this.#splits.length) {
       for (const side of [-1, 1]) {
         const mesh = new Mesh(new PlaneGeometry(this.width, this.height), new MeshStandardMaterial({ transparent: true, roughness: 1, depthWrite: false }));
-        mesh.position.set(this.width / 2, this.height / 2, side * 0.0214);
+        mesh.position.set(this.width / 2, this.height / 2, side * (this.steel ? 0.0135 : 0.0214));
         // The same cracks seen from behind, so they're the other way round.
         if (side < 0) {
           mesh.rotation.y = Math.PI;
@@ -159,7 +190,7 @@ export class Battered {
       mesh.visible = stage > 0;
       if (!stage) continue;
       const material = mesh.material as MeshStandardMaterial;
-      material.map = splits(this.width, this.height, this.#top, stage);
+      material.map = this.steel ? dents(stage) : splits(this.width, this.height, this.#top, stage);
       material.needsUpdate = true;
     }
   }

@@ -2,6 +2,7 @@
 import { doorFor, LUMPS, YARD, type DoorPlan, type Fence, type HousePlan, type Lump, type Plan, type Region, type RoomPlan, type StairPlan } from '../house/plan';
 import { makeRng, type Rng } from '../rng';
 import { STREETS } from '../tuning';
+import { estate } from './estate';
 import { highStreet } from './highstreet';
 import { about, build, type Built, type RoomKind } from './layouts';
 
@@ -42,11 +43,12 @@ export class Row {
     this.counters.push(...house.counters.map(shifted));
     this.radiators.push(...house.radiators.map(shifted));
     this.fitted.push(...house.fitted);
-    this.houses.push({ rooms: [first, this.rooms.length], outer, gate: house.gate, brick: house.brick, chimney: house.chimney && shifted(house.chimney), bathroom: house.bathroom + first, plot, storeys: house.storeys, ...more });
+    this.houses.push({ rooms: [first, this.rooms.length], outer, gate: house.gate, brick: house.brick, chimney: house.chimney && shifted(house.chimney), bathroom: house.bathroom === null ? null : house.bathroom + first, plot, storeys: house.storeys, ...(house.washroom && { washroom: true as const }), ...(house.eaves && { eaves: house.eaves }), ...more });
   }
 }
 
-export const streetFrom = (seed: number, region: Region = 'suburbs'): StreetPlan => (region === 'highStreet' ? highStreet(seed) : suburbs(seed));
+const STREETS_IN: Readonly<Record<Region, (seed: number) => StreetPlan>> = { suburbs: (seed) => suburbs(seed), highStreet: (seed) => highStreet(seed), estate: (seed) => estate(seed) };
+export const streetFrom = (seed: number, region: Region = 'suburbs'): StreetPlan => STREETS_IN[region](seed);
 
 function suburbs(seed: number): StreetPlan {
   const rng = makeRng(seed);
