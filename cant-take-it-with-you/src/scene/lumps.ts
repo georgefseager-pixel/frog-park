@@ -5,7 +5,7 @@ import { wood } from '../art/surfaces';
 import { around, footOf, LUMPS, OUTHOUSES, outhouseWalls, YARD, type DoorPlan, type Lump } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { drawCar } from './cars';
-import { box, gloss, joined, matt, type Hole, type Spot } from './kit';
+import { box, brass, gloss, joined, matt, type Hole, type Spot } from './kit';
 import { iron } from './outdoors';
 import { shrub } from './plants';
 
@@ -550,6 +550,81 @@ function tyres(lump: Lump): Group {
   return put(group, lump);
 }
 
+/** Beer crates and boxes of empties, stacked against a wall. */
+function crates(lump: Lump): Group {
+  const group = new Group();
+  const rng = makeRng(lump.seed + 17);
+  const plastics = [gloss('#8a3a2e'), gloss('#35506b'), gloss('#8d7434')];
+  const glass = [gloss('#4d3a22'), gloss('#3d5638')];
+  const [wide, tall, deep] = [0.43, 0.27, 0.33];
+  for (const [x, count] of [[-0.235, 2 + (lump.seed % 3)], [0.235, 1 + (lump.seed % 4)]] as const) {
+    for (let i = 0; i < Math.min(count, 4); i++) {
+      const one = new Group();
+      const paint = plastics[Math.floor(rng() * 3)]!;
+      one.add(box([wide, 0.02, deep], [0, 0.01, 0], paint));
+      for (const side of [-1, 1]) {
+        for (const [low, high] of [[0.02, 0.1], [0.17, tall]] as const) {
+          one.add(box([wide, high - low, 0.014], [0, (low + high) / 2, side * (deep / 2 - 0.007)], paint), box([0.014, high - low, deep - 0.028], [side * (wide / 2 - 0.007), (low + high) / 2, 0], paint));
+        }
+        for (const end of [-1, 1]) one.add(box([0.03, tall - 0.02, 0.03], [end * (wide / 2 - 0.016), tall / 2 + 0.01, side * (deep / 2 - 0.016)], paint));
+      }
+      // Only the top ones show what's in them.
+      if (i === Math.min(count, 4) - 1) {
+        for (let n = 0; n < 12; n++) {
+          if (rng() < 0.3) continue;
+          const [bx, bz] = [(-1.5 + (n % 4)) * 0.098, (-1 + Math.floor(n / 4)) * 0.098];
+          const made = glass[Math.floor(rng() * 2)]!;
+          const body = new Mesh(new CylinderGeometry(0.03, 0.03, 0.17, 10), made);
+          body.position.set(bx, 0.105, bz);
+          const neck = new Mesh(new CylinderGeometry(0.012, 0.026, 0.09, 10), made);
+          neck.position.set(bx, 0.235, bz);
+          one.add(body, neck);
+        }
+      }
+      one.position.set(x, i * tall, (rng() - 0.5) * 0.03);
+      one.rotation.y = (rng() - 0.5) * 0.08;
+      group.add(one);
+    }
+  }
+  return put(group, lump);
+}
+
+/** Slats on iron ends, looking at the road. */
+function bench(lump: Lump): Group {
+  const group = new Group();
+  const [iron, slat] = [gloss('#22302a'), wood('pine')];
+  for (const x of [-0.66, 0, 0.66]) {
+    group.add(box([0.05, 0.42, 0.05], [x, 0.21, -0.18], iron), box([0.05, 0.84, 0.05], [x, 0.42, 0.2], iron), box([0.05, 0.05, 0.44], [x, 0.4, 0], iron));
+    if (x) group.add(box([0.05, 0.05, 0.4], [x, 0.62, -0.01], iron), box([0.05, 0.22, 0.05], [x, 0.52, -0.18], iron));
+  }
+  for (let i = 0; i < 4; i++) group.add(box([1.6, 0.03, 0.085], [0, 0.44, -0.17 + i * 0.1], slat));
+  for (let i = 0; i < 3; i++) group.add(box([1.6, 0.085, 0.026], [0, 0.56 + i * 0.11, 0.163], slat));
+  // Not at the kerb so much as along it.
+  return put(group, lump);
+}
+
+/** A pillar box. The last collection was some time ago. */
+function postbox(lump: Lump): Group {
+  const group = new Group();
+  const [red, black] = [gloss('#a1322b'), gloss('#1d1c1b')];
+  const part = (low: number, high: number, bottom: number, top: number, paint: Material) => {
+    const mesh = new Mesh(new CylinderGeometry(top, bottom, high - low, 28), paint);
+    mesh.position.y = (low + high) / 2;
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  part(0, 0.16, 0.235, 0.235, black);
+  part(0.16, 1.3, 0.21, 0.21, red);
+  part(1.3, 1.34, 0.215, 0.25, red);
+  part(1.34, 1.4, 0.25, 0.25, red);
+  part(1.4, 1.5, 0.245, 0.1, red);
+  const face = lump.z > ROAD_MIDDLE ? 1 : -1;
+  group.add(box([0.25, 0.05, 0.05], [0, 1.18, face * 0.195], black), box([0.27, 0.025, 0.07], [0, 1.22, face * 0.2], red));
+  const notice = box([0.13, 0.17, 0.02], [0, 0.94, face * 0.205], matt('#d8d2bd'));
+  group.add(notice, box([0.16, 0.2, 0.014], [0, 0.94, face * 0.202], red), box([0.03, 0.03, 0.03], [0.1, 0.72, face * 0.2], brass));
+  return put(group, lump);
+}
+
 /** Any of them. `shut` is for a shed from before you could go in one, with no door of its own. */
 export function drawLump(lump: Lump, green: Material, shut = false): Group {
   switch (lump.kind) {
@@ -580,6 +655,12 @@ export function drawLump(lump: Lump, green: Material, shut = false): Group {
       return butt(lump);
     case 'tyres':
       return tyres(lump);
+    case 'crates':
+      return crates(lump);
+    case 'bench':
+      return bench(lump);
+    case 'postbox':
+      return postbox(lump);
   }
 }
 /** Every street is laid out from the same line. */

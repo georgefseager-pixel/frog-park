@@ -1482,8 +1482,8 @@ export class Game {
     const inside = this.#roomNow() >= 0;
     if (kind === 'wall') return { label: 'Wall', main: 'Climb over' };
     if (kind === 'door') {
-      const { kind: what } = plan.doors[index]!;
-      const label = { front: 'Front door', back: 'Back door', inside: 'Door', gate: 'Gate', shed: 'Shed', greenhouse: 'Greenhouse' }[what];
+      const { kind: what, shop } = plan.doors[index]!;
+      const label = shop ? 'Shop door' : { front: 'Front door', back: 'Back door', inside: 'Door', gate: 'Gate', shed: 'Shed', greenhouse: 'Greenhouse' }[what];
       if (doors.isOpen(index)) return { label, main: 'Shut' };
       const outer = what === 'front' || what === 'back';
       if (!doors.isLocked(index)) {
@@ -1492,9 +1492,11 @@ export class Game {
       }
       return { label: `${label} (Locked)`, main: outer && inside ? 'Unlock' : this.#carries('crowbar') ? 'Lever open' : 'Force open' };
     }
-    const { cover, climbs } = windows.plans[index]!;
+    const { cover, climbs, opens } = windows.plans[index]!;
     const broken = windows.isBroken(index);
-    const label = broken ? 'Window (Broken)' : 'Window';
+    const name = opens ? 'Window' : 'Shop window';
+    const label = broken ? `${name} (Broken)` : name;
+    if (!opens && !broken) return { label, main: inside && this.danger.chased ? 'Break through' : 'Break glass' };
     if (!inside) {
       if (windows.passable(index)) return { label, main: 'Climb in' };
       if (!climbs) return { label, main: null };

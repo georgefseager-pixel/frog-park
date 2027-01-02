@@ -36,6 +36,7 @@ import { flight, gallery } from './stairs';
 import { buildVan, type Van } from './van';
 import { against, glassFor, pole, windowFrame, type Glass } from './window';
 import { outhouseDoor } from './lumps';
+import { frontOf, shaded } from './shopfront';
 import { buildSkin, buildYard } from './yard';
 
 const skirtingPaint = gloss('#d6d0be');
@@ -180,36 +181,42 @@ function gate({ width, height }: DoorPlan): Group {
 }
 
 /** The glass in a door, measured from its hinge. */
-function panesOf({ width, height, kind }: DoorPlan): Pane[] {
+function panesOf({ width, height, kind, shop }: DoorPlan): Pane[] {
   if (kind !== 'front' && kind !== 'back') return [];
   const [wide, tall] = [width - 0.012, height - 0.012];
+  if (shop) return [{ x: wide / 2 + 0.006, y: (tall - 0.12 + 0.56) / 2, width: wide - 0.23, height: tall - 0.12 - 0.56 }];
   const [y, up] = kind === 'front' ? [tall - 0.33, 0.42] : [(tall + 0.84) / 2 + 0.02, tall - 1.12];
   return [-1, 1].map((side) => ({ x: wide / 2 + 0.006 + side * (wide / 4 - 0.005), y, width: wide / 2 - 0.16, height: up }));
 }
 
 /** A door, with its hinge at x = 0 and its foot on the floor. Front doors have small panes at the top, and back doors half of one big one. */
-function leaf(plan: DoorPlan, style: number, lump?: Lump): Group {
-  const { width, height, kind } = plan;
+function leaf(plan: DoorPlan, style: number, lump?: Lump, shopPaint?: string): Group {
+  const { width, height, kind, shop } = plan;
   if (kind === 'gate') return gate(plan);
   if (isOuthouse(kind)) return outhouseDoor(plan, lump);
   const group = new Group();
   const front = kind === 'front';
-  const paint = front ? gloss(FRONTS[style % FRONTS.length]![0]) : paintwork;
+  const own = front ? shopPaint : undefined;
+  const paint = own ? gloss(own) : front ? gloss(FRONTS[style % FRONTS.length]![0]) : paintwork;
   // Panels sit back in shade, so they're painted a touch darker.
   const middle = (width - 0.012) / 2 + 0.006;
   const wide = width - 0.012;
   const tall = height - 0.012;
-  const back = front ? gloss(FRONTS[style % FRONTS.length]![1]) : gloss('#cbc5b4');
+  const back = own ? gloss(shaded(own)) : front ? gloss(FRONTS[style % FRONTS.length]![1]) : gloss('#cbc5b4');
   group.add(box([wide - 0.006, tall - 0.006, 0.022], [middle, tall / 2 + 0.004, 0], back));
   const rail = (deep: number, y: number) => group.add(box([wide, deep, 0.04], [middle, y, 0], paint));
   rail(0.2, 0.104);
-  rail(0.17, 0.84);
+  rail(shop ? 0.14 : 0.17, shop ? 0.49 : 0.84);
   rail(0.11, tall - 0.05);
-  for (const x of [0.056, middle, width - 0.056]) group.add(box([0.1, tall, 0.04], [x, tall / 2 + 0.004, 0], paint));
+  for (const x of shop ? [0.056, width - 0.056] : [0.056, middle, width - 0.056]) group.add(box([0.1, tall, 0.04], [x, tall / 2 + 0.004, 0], paint));
   const panes = panesOf(plan);
-  const glass = shiny('#8f9a94', 0.16, 0, 0.8);
+  const glass = shop ? shiny('#4a504b', 0.12, 0, 0.5) : shiny('#8f9a94', 0.16, 0, 0.8);
   for (const { x, y, width: across, height: up } of panes) group.add(box([across, up, 0.026], [x, y, 0], glass));
-  if (front) {
+  // A bar to push, and the sign hung inside the glass, turned to the side you don't want.
+  if (shop) {
+    for (const side of [-1, 1]) group.add(box([0.6, 0.03, 0.02], [middle, 1.02, side * 0.045], brass));
+    group.add(box([0.27, 0.15, 0.006], [middle, 1.42, 0.017], matt('#d9d2bb')), box([0.27, 0.15, 0.006], [middle, 1.42, -0.017], matt('#d9d2bb')));
+  } else if (front) {
     rail(0.08, tall - 0.58);
     group.add(box([0.24, 0.05, 0.056], [middle, 0.84, 0], brass), box([0.05, 0.075, 0.056], [width - 0.056, 1.3, 0], brass));
   }
@@ -690,7 +697,9 @@ function build(plan: Plan): House {
 
   const styles = plan.houses.map(({ gate }, h) => (plan.name === 'home' ? 0 : Math.abs(Math.round(gate * 37)) + h));
   const doors = plan.doors.map((door) => {
-    const hung = leaf(door, styles[plan.houses.findIndex(({ plot }) => door.x >= plot.x0 && door.x <= plot.x1)] ?? 0, outhousesOf(plan).find((lump) => plan.doors[doorOf(plan, lump)] === door));
+    const h = plan.houses.findIndex(({ plot }) => door.x >= plot.x0 && door.x <= plot.x1);
+    const shop = plan.houses[h]?.shop;
+    const hung = leaf(door, styles[h] ?? 0, outhousesOf(plan).find((lump) => plan.doors[doorOf(plan, lump)] === door), shop && (door.shop || shop.trade === 'pub') ? frontOf(shop).paint : undefined);
     hung.rotation.order = 'YXZ';
     return hung;
   });

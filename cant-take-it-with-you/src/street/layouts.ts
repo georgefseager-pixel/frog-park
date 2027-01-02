@@ -5,10 +5,10 @@
 import { COUNTER, HEARTH, INNER, OUTER, STOREY, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Opening, type Placement, type Plan, type RoomPlan, type Side, type StairPlan } from '../house/plan';
 import { between, type Rng } from '../rng';
 
-export type RoomKind = 'hall' | 'passage' | 'living' | 'kitchen' | 'bedroom' | 'spare' | 'bathroom' | 'dining' | 'store' | 'landing' | 'box';
+export type RoomKind = 'hall' | 'passage' | 'living' | 'kitchen' | 'bedroom' | 'spare' | 'bathroom' | 'dining' | 'store' | 'landing' | 'box' | 'shop' | 'stock';
 
-type WindowSize = 'big' | 'wide' | 'kitchen' | 'small' | 'slit';
-type Sketch = {
+type WindowSize = 'big' | 'wide' | 'kitchen' | 'small' | 'slit' | 'plate' | 'narrowPlate' | 'pub';
+export type Sketch = {
   readonly rooms: readonly { readonly kind: RoomKind; readonly at: readonly [x0: number, x1: number, z0: number, z1: number]; readonly up?: true }[];
   /** Against an outside wall, with room to get past them. They go up from the hall to the landing. */
   readonly stairs?: Omit<StairPlan, 'hall' | 'landing'>;
@@ -19,21 +19,26 @@ type Sketch = {
   /** Doors to the garden, in back walls. The front door is always into the hall. */
   readonly backs: readonly (readonly [RoomKind, number])[];
   readonly front: number;
+  /** With a shop downstairs, its door, and the other one that goes up to the flat if that has its own. `front` is the shop's. */
+  readonly streets?: readonly (readonly [RoomKind, number, 'shop' | 'house'])[];
   readonly windows: readonly (readonly [RoomKind, Side, number, WindowSize])[];
   /** Windows only some of them have. */
   readonly extras: readonly (readonly [RoomKind, Side, number, WindowSize])[];
-  readonly chimney: { readonly room: RoomKind; readonly side: 'left' | 'right'; readonly z: number };
+  readonly chimney: { readonly room: RoomKind; readonly side: 'left' | 'right'; readonly z: number } | null;
   /** The worktop along the back of the kitchen, and which of its four units is the sink. */
   readonly worktop: { readonly from: number; readonly sink: 1 | 2 };
 };
 
-const SIZES: Readonly<Record<WindowSize, Pick<Opening, 'width' | 'bottom' | 'height'>>> = {
+const SIZES: Readonly<Record<WindowSize, Pick<Opening, 'width' | 'bottom' | 'height' | 'plate'>>> = {
   big: { width: 2, bottom: 0.82, height: 1.36 },
   wide: { width: 1.7, bottom: 0.9, height: 1.26 },
   kitchen: { width: 1.3, bottom: 1.08, height: 1.05 },
   // Nobody should run to a window and find it's too small to get out of.
   small: { width: 0.74, bottom: 1.1, height: 1 },
   slit: { width: 1.2, bottom: 1.02, height: 1.1 },
+  plate: { width: 2.9, bottom: 0.5, height: 1.74, plate: true },
+  narrowPlate: { width: 2.1, bottom: 0.5, height: 1.74, plate: true },
+  pub: { width: 2.2, bottom: 0.96, height: 1.26 },
 };
 
 export const LAYOUTS: readonly Sketch[] = [
@@ -259,13 +264,141 @@ export const LAYOUTS: readonly Sketch[] = [
   },
 ];
 
+/** With a shop downstairs, right on the pavement, and somewhere to live over it. */
+export const SHOPS: Readonly<Record<'single' | 'narrow' | 'pub', Sketch>> = {
+  // A good big shop, and a door beside it to the flat.
+  single: {
+    rooms: [
+      { kind: 'shop', at: [2.24, 7.9, 0, 6] },
+      { kind: 'hall', at: [0, 2.1, 0, 5.4] },
+      { kind: 'store', at: [0, 2.1, 5.54, 9] },
+      { kind: 'stock', at: [2.24, 7.9, 6.14, 9] },
+      { kind: 'landing', at: [0, 2.1, 0, 5.4], up: true },
+      { kind: 'living', at: [2.24, 7.9, 0, 4.3], up: true },
+      { kind: 'kitchen', at: [2.24, 5.2, 4.44, 9], up: true },
+      { kind: 'bedroom', at: [5.34, 7.9, 4.44, 9], up: true },
+      { kind: 'bathroom', at: [0, 2.1, 5.54, 9], up: true },
+    ],
+    stairs: { x0: 0, x1: 0.9, from: 1.25, to: 4.25, open: 1 },
+    doors: [
+      ['hall', 'store', 1.3],
+      ['store', 'stock', 7.3],
+      ['shop', 'stock', 7.2],
+      ['landing', 'living', 3.3],
+      ['landing', 'kitchen', 4.93],
+      ['landing', 'bathroom', 1.3],
+      ['living', 'bedroom', 7.3],
+    ],
+    gaps: [],
+    backs: [['stock', 3.1]],
+    front: 6.95,
+    streets: [['shop', 6.95, 'shop'], ['hall', 1.45, 'house']],
+    windows: [
+      ['shop', 'front', 4.3, 'plate'],
+      ['stock', 'back', 5.6, 'kitchen'],
+      ['store', 'back', 1.05, 'small'],
+      ['landing', 'front', 1.1, 'slit'],
+      ['living', 'front', 3.7, 'wide'],
+      ['living', 'front', 6.4, 'wide'],
+      ['kitchen', 'back', 3.72, 'kitchen'],
+      ['bedroom', 'back', 6.62, 'wide'],
+      ['bathroom', 'back', 1.05, 'small'],
+    ],
+    extras: [],
+    chimney: { room: 'living', side: 'right', z: 2.15 },
+    worktop: { from: 2.3, sink: 1 },
+  },
+  // A small one, kept by whoever lived there, with their kitchen behind it.
+  narrow: {
+    rooms: [
+      { kind: 'shop', at: [2.24, 6.9, 0, 5.6] },
+      { kind: 'hall', at: [0, 2.1, 0, 5.4] },
+      { kind: 'kitchen', at: [2.24, 6.9, 5.74, 9.2] },
+      { kind: 'store', at: [0, 2.1, 5.54, 9.2] },
+      { kind: 'landing', at: [0, 2.1, 0, 5.4], up: true },
+      { kind: 'living', at: [2.24, 6.9, 0, 4.5], up: true },
+      { kind: 'bedroom', at: [2.24, 6.9, 4.64, 9.2], up: true },
+      { kind: 'bathroom', at: [0, 2.1, 5.54, 9.2], up: true },
+    ],
+    stairs: { x0: 0, x1: 0.9, from: 1.25, to: 4.25, open: 1 },
+    doors: [
+      ['hall', 'store', 1.3],
+      ['hall', 'shop', 4.9],
+      ['shop', 'kitchen', 6.3],
+      ['store', 'kitchen', 6.6],
+      ['landing', 'living', 3.3],
+      ['landing', 'bedroom', 4.97],
+      ['landing', 'bathroom', 1.3],
+    ],
+    gaps: [],
+    backs: [['kitchen', 2.8]],
+    front: 6.1,
+    streets: [['shop', 6.1, 'shop'], ['hall', 1.45, 'house']],
+    windows: [
+      ['shop', 'front', 3.9, 'narrowPlate'],
+      ['kitchen', 'back', 4.98, 'kitchen'],
+      ['store', 'back', 1.05, 'small'],
+      ['landing', 'front', 1.1, 'slit'],
+      ['living', 'front', 4.57, 'big'],
+      ['bedroom', 'back', 4.57, 'wide'],
+      ['bathroom', 'back', 1.05, 'small'],
+    ],
+    extras: [],
+    chimney: { room: 'living', side: 'right', z: 2.2 },
+    worktop: { from: 3.95, sink: 1 },
+  },
+  // One wide room with a fire, the cellar and a kitchen behind it, and rooms upstairs for the landlord and anyone who couldn’t get home.
+  pub: {
+    rooms: [
+      { kind: 'shop', at: [0, 10, 0, 6.2] },
+      { kind: 'hall', at: [0, 2.1, 6.34, 10.8] },
+      { kind: 'kitchen', at: [2.24, 6.3, 6.34, 10.8] },
+      { kind: 'stock', at: [6.44, 10, 6.34, 10.8] },
+      { kind: 'landing', at: [0, 2.1, 5.3, 10.8], up: true },
+      { kind: 'passage', at: [2.24, 10, 5.3, 6.4], up: true },
+      { kind: 'living', at: [0, 4.9, 0, 5.16], up: true },
+      { kind: 'spare', at: [5.04, 10, 0, 5.16], up: true },
+      { kind: 'bedroom', at: [2.24, 7.76, 6.54, 10.8], up: true },
+      { kind: 'bathroom', at: [7.9, 10, 6.54, 10.8], up: true },
+    ],
+    stairs: { x0: 0, x1: 0.9, from: 9.5, to: 6.6, open: 1 },
+    doors: [
+      ['shop', 'hall', 1.5],
+      ['shop', 'kitchen', 3],
+      ['shop', 'stock', 9.2],
+      ['landing', 'living', 1.3],
+      ['passage', 'spare', 8.6],
+      ['passage', 'bedroom', 4.6],
+      ['passage', 'bathroom', 8.9],
+    ],
+    gaps: [['landing', 'passage', 5.85]],
+    backs: [['hall', 1.52], ['stock', 7.2]],
+    front: 5,
+    streets: [['shop', 5, 'house']],
+    windows: [
+      ['shop', 'front', 2.3, 'pub'],
+      ['shop', 'front', 7.7, 'pub'],
+      ['kitchen', 'back', 4.5, 'kitchen'],
+      ['stock', 'back', 8.9, 'small'],
+      ['passage', 'right', 5.85, 'small'],
+      ['living', 'front', 2.45, 'wide'],
+      ['spare', 'front', 7.5, 'wide'],
+      ['bedroom', 'back', 5, 'wide'],
+      ['bathroom', 'back', 8.95, 'small'],
+    ],
+    extras: [],
+    chimney: { room: 'shop', side: 'left', z: 3.1 },
+    worktop: { from: 3.4, sink: 2 },
+  },
+};
+
 /** How often each comes up: bungalows once each, and the ones with an upstairs so that nearly half of houses have one. */
 const DECK: readonly Sketch[] = [...LAYOUTS, LAYOUTS[4]!];
 
 /** The same plan the other way round. */
 function mirrored(sketch: Sketch): Sketch {
   const other = (side: Side): Side => (side === 'left' ? 'right' : side === 'right' ? 'left' : side);
-  const { rooms, stairs, doors, gaps, backs, windows, extras, chimney, worktop, front } = sketch;
+  const { rooms, stairs, doors, gaps, backs, windows, extras, chimney, worktop, front, streets } = sketch;
   // A door between rooms side by side is measured front to back, and that doesn't change.
   const across = ([a, b, at]: readonly [RoomKind, RoomKind, number]) => [a, b, sideBySide(sketch, a, b) ? at : -at] as const;
   const window = ([room, side, at, size]: Sketch['windows'][number]) => [room, other(side), side === 'front' || side === 'back' ? -at : at, size] as const;
@@ -276,9 +409,10 @@ function mirrored(sketch: Sketch): Sketch {
     gaps: gaps.map(across),
     backs: backs.map(([room, at]) => [room, -at]),
     front: -front,
+    ...(streets && { streets: streets.map(([room, at, what]) => [room, -at, what] as const) }),
     windows: windows.map(window),
     extras: extras.map(window),
-    chimney: { ...chimney, side: chimney.side === 'left' ? 'right' : 'left' },
+    chimney: chimney && { ...chimney, side: chimney.side === 'left' ? 'right' : 'left' },
     worktop: { from: -worktop.from - COUNTER.unit * 4, sink: worktop.sink === 1 ? 2 : 1 },
   };
 }
@@ -302,11 +436,15 @@ const PAPERS: Readonly<Record<RoomKind, readonly string[]>> = {
   store: ['plain'],
   landing: ['stripe', 'plain', 'trellis'],
   box: ['plain', 'sprig', 'stripe'],
+  shop: ['plain', 'stripe', 'plain'],
+  stock: ['plain'],
 };
 const TINTS = ['#ffffff', '#ffffff', '#e9e2cf', '#d8e0da', '#ecd9cf', '#d9dde6', '#e6e0c2', '#dfe6d2'];
 const CARPETS = ['#ffffff', '#c9d2dc', '#d9c7a8', '#b9c7ae', '#dcb9ae', '#cfcac0'];
 const CURTAINS = ['#6c4a3c', '#75808a', '#8a7f52', '#7c5560', '#5d6b58', '#8b7a5e', '#8c8378', '#54616f', '#96704a'];
 const BRICKS = ['red', 'brown', 'buff', 'grey'];
+/** Shops are painted brighter than houses. */
+const SHOP_TINTS = ['#f2e6c8', '#cfdcd6', '#e6cfc0', '#dcdfe6', '#e9dfc0', '#d2d8bf'];
 
 /** A house on its own, to be added to a street. Its rooms and doors are numbered from nought. */
 export type Built = {
@@ -326,9 +464,9 @@ export type Built = {
 };
 
 /** Draws up a house with its left-hand outside wall at `x` and its front one at `z`. */
-export function build(rng: Rng, x: number, z: number): Built {
+export function build(rng: Rng, x: number, z: number, deck: readonly Sketch[] = DECK): Built {
   const pick = <T>(list: readonly T[]): T => list[Math.floor(rng() * list.length)]!;
-  const drawn = pick(DECK);
+  const drawn = pick(deck);
   const sketch = rng() < 0.5 ? mirrored(drawn) : drawn;
   const all = sketch.rooms.map(({ at }) => at);
   const ends = { x0: Math.min(...all.map((a) => a[0])), x1: Math.max(...all.map((a) => a[1])), z1: Math.max(...all.map((a) => a[3])) };
@@ -367,9 +505,11 @@ export function build(rng: Rng, x: number, z: number): Built {
 
   // Flat against the wall across from the stairs, or it would shut off what's behind them.
   const chance = rng() < 0.5 ? 1 : -1;
-  const hinge = sketch.stairs ? (sketch.front < (sketch.stairs.x0 + sketch.stairs.x1) / 2 ? -1 : 1) : chance;
-  doors.push({ x: sketch.front + dx, z: z + OUTER / 2, along: 'x', width: 0.9, height: 2.06, hinge, into: 1, kind: 'front', deep: OUTER });
-  openings[indexOf('hall')]!.front.push(doorway(sketch.front + dx, 0.9, 2.06));
+  const past = (at: number) => (sketch.stairs ? (at < (sketch.stairs.x0 + sketch.stairs.x1) / 2 ? -1 : 1) : chance);
+  for (const [room, at, what] of sketch.streets ?? [['hall', sketch.front, 'house'] as const]) {
+    doors.push({ x: at + dx, z: z + OUTER / 2, along: 'x', width: 0.9, height: 2.06, hinge: what === 'shop' ? hingeFor(room, 'x', at) : past(at), into: 1, kind: 'front', deep: OUTER, ...(what === 'shop' && { shop: true }) });
+    openings[indexOf(room)]!.front.push(doorway(at + dx, 0.9, 2.06));
+  }
   const back = ends.z1 + dz + OUTER / 2;
   for (const [room, at] of sketch.backs) {
     doors.push({ x: at + dx, z: back, along: 'x', width: 0.84, height: 2.04, hinge: hingeFor(room, 'x', at), into: -1, kind: 'back', deep: OUTER });
@@ -383,13 +523,20 @@ export function build(rng: Rng, x: number, z: number): Built {
   }
   for (const each of openings) for (const list of Object.values(each)) list.sort((a, b) => a.at - b.at);
 
+  /** With no window, what light there is comes from the way out, if it has one of its own. */
+  const doorlight = (kind: RoomKind): RoomPlan['light'] => {
+    const own = sketch.streets?.find(([room]) => room === kind);
+    const back = sketch.streets && !own && sketch.backs.find(([room]) => room === kind);
+    return back ? { side: 'back', at: back[1] + dx } : { side: 'front', at: (own?.[1] ?? sketch.front) + dx };
+  };
   const lone = (kind: RoomKind) => pick(PAPERS[kind]);
   const carpet = pick(CARPETS);
   const rooms = sketch.rooms.map(({ kind, at: [x0, x1, z0, z1] }, i): RoomPlan => {
     const own = windows.filter(([room]) => room === kind);
     const main = own[0];
     const wet = kind === 'bathroom' || kind === 'kitchen' || kind === 'store';
-    const floor = wet ? 'lino' : kind === 'spare' && rng() < 0.5 ? 'boards' : kind !== 'spare' && rng() < 0.16 ? 'boards' : 'carpet';
+    const trading = kind === 'shop' || kind === 'stock';
+    const floor = trading ? (kind === 'stock' || rng() < 0.5 ? 'boards' : 'lino') : wet ? 'lino' : kind === 'spare' && rng() < 0.5 ? 'boards' : kind !== 'spare' && rng() < 0.16 ? 'boards' : 'carpet';
     return {
       name: kind,
       x0: x0 + dx,
@@ -403,11 +550,11 @@ export function build(rng: Rng, x: number, z: number): Built {
         right: x1 > ends.x1 - 0.01 ? OUTER : INNER,
       },
       openings: openings[i]!,
-      light: main ? { side: main[1], at: main[2] + (main[1] === 'front' || main[1] === 'back' ? dx : dz) } : { side: 'front', at: sketch.front + dx },
+      light: main ? { side: main[1], at: main[2] + (main[1] === 'front' || main[1] === 'back' ? dx : dz) } : doorlight(kind),
       paper: lone(kind),
       floor,
-      curtains: kind === 'bathroom' || kind === 'passage' || kind === 'hall' || kind === 'store' ? null : pick(CURTAINS),
-      tint: kind === 'bathroom' ? '#ffffff' : pick(TINTS),
+      curtains: kind === 'bathroom' || kind === 'passage' || kind === 'hall' || kind === 'store' || trading ? null : pick(CURTAINS),
+      tint: kind === 'bathroom' ? '#ffffff' : pick(trading ? SHOP_TINTS : TINTS),
       // One carpet all through, more often than not.
       floorTint: floor === 'carpet' ? (rng() < 0.7 ? carpet : pick(CARPETS)) : '#ffffff',
       ...(up.has(kind) ? { y: STOREY } : {}),
@@ -424,7 +571,6 @@ export function build(rng: Rng, x: number, z: number): Built {
   const others = rng() < 0.5 ? ['kitchenDrawers', 'kitchenCupboard', 'kitchenCupboard'] : ['kitchenCupboard', 'kitchenCupboard', 'kitchenDrawers'];
   const units = [...others.slice(0, sketch.worktop.sink), 'sinkUnit', ...others.slice(sketch.worktop.sink)];
   const basin = wash.z0 + 0.984;
-  const { side, room: hearth, z: fire } = sketch.chimney;
   const radiators = windows.flatMap(([room, where, at, size]) =>
     size === 'big' || size === 'wide' ? [{ room: indexOf(room), side: where, at: at + (where === 'front' || where === 'back' ? dx : dz), width: size === 'big' ? 1.4 : 1.2 }] : [],
   );
@@ -440,10 +586,10 @@ export function build(rng: Rng, x: number, z: number): Built {
     ],
     radiators,
     fitted: [
-      ...units.map((type, i) => ({ type, variation: look, x: unit(i), z: line, face: 180 })),
+      ...units.map((type, i) => ({ type, variation: look, x: unit(i), z: line, face: 180, ...(up.has('kitchen') ? { y: STOREY } : {}) })),
       { type: 'sinkUnit', variation: 1, x: wash.x0, z: basin, face: 90, ...(wash.y ? { y: wash.y } : {}) },
     ],
-    chimney: rng() < 0.72 ? { room: indexOf(hearth), side, z: fire + dz, ...HEARTH } : null,
+    chimney: rng() < 0.72 && sketch.chimney ? { room: indexOf(sketch.chimney.room), side: sketch.chimney.side, z: sketch.chimney.z + dz, ...HEARTH } : null,
     bathroom,
     outer: { x0: x, x1: ends.x1 + dx + OUTER, z0: z, z1: ends.z1 + dz + OUTER },
     gate: sketch.front + dx,

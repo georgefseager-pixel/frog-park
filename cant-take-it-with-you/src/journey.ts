@@ -2,7 +2,7 @@
  * One game: everything you own, where you are, and the going there and back. Nothing here draws.
  * Things live in one store wherever they are, so nothing is ever copied between places.
  */
-import { HOME, roomAt, STREET, type Plan } from './house/plan';
+import { HOME, roomAt, STREET, type Plan, type Region } from './house/plan';
 import { footprintOf, typeOf, type TypeKey } from './items/catalogue';
 import { inside, overlapping } from './items/packing';
 import { ItemStore, siteOf, type Item, type Placed, type Site } from './items/store';
@@ -75,6 +75,9 @@ export class Journey {
   #bare: boolean;
   /** Where things were out of doors when you came. They aren't yours to leave behind. */
   #found: Readonly<Record<string, readonly number[]>>;
+
+  /** Where you'll go next time you set off. */
+  bound: Region = 'suburbs';
 
   private constructor(home: Home | null, seed: number) {
     this.store = home ? ItemStore.load(home.store) : new ItemStore();
@@ -208,7 +211,7 @@ export class Journey {
   /** A street you've never seen. Sets how its doors and windows were left, and returns what's in it. */
   #explore(): readonly Thing[] {
     const seed = this.seed * 31 + this.#trips * 7919;
-    const { plan, kinds } = streetFrom(seed);
+    const { plan, kinds } = streetFrom(seed, this.bound);
     const { things, angles, locked, hurt, windows, cars, basins } = furnish(plan, kinds, seed, this.#trips, this.owned(), this.#learning());
     this.#street = plan;
     this.#doors.street = angles;

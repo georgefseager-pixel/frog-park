@@ -1,34 +1,57 @@
 /** A street nobody has seen before, from one number. Where everything stands and who lived there; nothing here draws. */
-import { doorFor, LUMPS, YARD, type DoorPlan, type Fence, type HousePlan, type Lump, type Plan, type RoomPlan, type StairPlan } from '../house/plan';
+import { doorFor, LUMPS, YARD, type DoorPlan, type Fence, type HousePlan, type Lump, type Plan, type Region, type RoomPlan, type StairPlan } from '../house/plan';
 import { makeRng, type Rng } from '../rng';
 import { STREETS } from '../tuning';
+import { highStreet } from './highstreet';
 import { about, build, type Built, type RoomKind } from './layouts';
 
 export type StreetPlan = { readonly plan: Plan; /** What each room is for. */ readonly kinds: readonly RoomKind[] };
 
 /** Where the front walls of the gardens run. It's the same in every street. */
-const WALL = -4.68;
+export const WALL = -4.68;
 /** A way round the side of a house this wide can be walked down. */
 const PASSAGE = [1.3, 1.75] as const;
 const SLOT = [0.35, 0.6] as const;
 /** With no way round on either side of the fence, one of them has to be wide enough to drop into from a window. */
 const SQUEEZE = 0.68;
 /** The near edge of the road, the far one, and the white line. */
-const ROAD = WALL - YARD.wall.thick - YARD.pavement - YARD.kerb;
+export const ROAD = WALL - YARD.wall.thick - YARD.pavement - YARD.kerb;
 const FAR = ROAD - YARD.roadWide;
-const MIDDLE = (ROAD + FAR) / 2;
-const GATE = { width: 0.86, height: 1.66, deep: 0.06 };
+export const MIDDLE = (ROAD + FAR) / 2;
+export const GATE = { width: 0.86, height: 1.66, deep: 0.06 };
 
-export function streetFrom(seed: number): StreetPlan {
+/** Buildings, as they're added to a street one after another, with everything numbered to go together. */
+export class Row {
+  readonly houses: HousePlan[] = [];
+  readonly rooms: RoomPlan[] = [];
+  readonly kinds: RoomKind[] = [];
+  readonly doors: DoorPlan[] = [];
+  readonly stairs: StairPlan[] = [];
+  readonly counters: Plan['counters'][number][] = [];
+  readonly radiators: Plan['radiators'][number][] = [];
+  readonly fitted: Plan['fitted'][number][] = [];
+
+  add(house: Built, plot: HousePlan['plot'], more: Partial<HousePlan> = {}): void {
+    const { outer } = house;
+    const first = this.rooms.length;
+    const shifted = <T extends { readonly room: number }>(each: T): T => ({ ...each, room: each.room + first });
+    this.rooms.push(...house.rooms);
+    this.kinds.push(...house.kinds);
+    this.doors.push(...house.doors);
+    this.stairs.push(...house.stairs.map((stair) => ({ ...stair, hall: stair.hall + first, landing: stair.landing + first })));
+    this.counters.push(...house.counters.map(shifted));
+    this.radiators.push(...house.radiators.map(shifted));
+    this.fitted.push(...house.fitted);
+    this.houses.push({ rooms: [first, this.rooms.length], outer, gate: house.gate, brick: house.brick, chimney: house.chimney && shifted(house.chimney), bathroom: house.bathroom + first, plot, storeys: house.storeys, ...more });
+  }
+}
+
+export const streetFrom = (seed: number, region: Region = 'suburbs'): StreetPlan => (region === 'highStreet' ? highStreet(seed) : suburbs(seed));
+
+function suburbs(seed: number): StreetPlan {
   const rng = makeRng(seed);
-  const houses: HousePlan[] = [];
-  const rooms: RoomPlan[] = [];
-  const kinds: RoomKind[] = [];
-  const doors: DoorPlan[] = [];
-  const stairs: StairPlan[] = [];
-  const counters: Plan['counters'][number][] = [];
-  const radiators: Plan['radiators'][number][] = [];
-  const fitted: Plan['fitted'][number][] = [];
+  const row = new Row();
+  const { houses, rooms, kinds, doors, stairs, counters, radiators, fitted } = row;
   const fences: Fence[] = [];
   const lumps: Lump[] = [];
   const gates: DoorPlan[] = [];
@@ -52,16 +75,7 @@ export function streetFrom(seed: number): StreetPlan {
     const house: Built = build(rng, x + before, front);
     const { outer } = house;
     const plot = { x0: x, x1: outer.x1 + after, z1: outer.z1 + about(rng, 5.5, 8) };
-    const first = rooms.length;
-    const shifted = <T extends { readonly room: number }>(each: T): T => ({ ...each, room: each.room + first });
-    rooms.push(...house.rooms);
-    kinds.push(...house.kinds);
-    doors.push(...house.doors);
-    stairs.push(...house.stairs.map((stair) => ({ ...stair, hall: stair.hall + first, landing: stair.landing + first })));
-    counters.push(...house.counters.map(shifted));
-    radiators.push(...house.radiators.map(shifted));
-    fitted.push(...house.fitted);
-    houses.push({ rooms: [first, rooms.length], outer, gate: house.gate, brick: house.brick, chimney: house.chimney && shifted(house.chimney), bathroom: house.bathroom + first, plot, storeys: house.storeys });
+    row.add(house, plot);
 
     // Fence panels either side of the house, level with its front, and sometimes a gate in them.
     for (const side of ['left', 'right'] as const) {
@@ -122,14 +136,19 @@ export function streetFrom(seed: number): StreetPlan {
   });
 
   doors.push(...gates, ...sheds);
-  const exit = rng() < 0.5 ? -1 : 1;
-  const [left, right] = exit < 0 ? [-STREETS.approach, x + STREETS.past] : [-STREETS.past, x + STREETS.approach];
-  // You come in on the left, as you would, with the way out behind you.
-  const end = exit < 0 ? left : right;
-  const start = { x: end - exit * 1.5, z: MIDDLE + exit * 1.45, yaw: exit < 0 ? -Math.PI / 2 : Math.PI / 2 };
+  const { exit, left, right, start } = endsOf(rng, x);
   lumps.push(...inTheRoad(rng, houses, { left, right, exit }));
   const { gate, outer } = houses[exit < 0 ? 0 : houses.length - 1]!;
   return { plan: { name: 'street', houses, rooms, doors, stairs, counters, radiators, fitted, fences, lumps, wall: WALL, van: start.x, left, right, exit, start, safe: [gate, 0.4, outer.z0 + 2] }, kinds };
+}
+
+/** Which end of a row this long is open, and where that puts you when you drive in. */
+export function endsOf(rng: Rng, long: number): Required<Pick<Plan, 'exit' | 'left' | 'right' | 'start'>> {
+  const exit = rng() < 0.5 ? -1 : 1;
+  const [left, right] = exit < 0 ? [-STREETS.approach, long + STREETS.past] : [-STREETS.past, long + STREETS.approach];
+  // You come in on the left, as you would, with the way out behind you.
+  const end = exit < 0 ? left : right;
+  return { exit, left, right, start: { x: end - exit * 1.5, z: MIDDLE + exit * 1.45, yaw: exit < 0 ? -Math.PI / 2 : Math.PI / 2 } };
 }
 
 /** Room at the front for a car, if there's enough of it to one side of the path, and somebody thought to have it paved. */
@@ -147,7 +166,7 @@ function driveFor(rng: Rng, plot: HousePlan['plot'], gate: number): readonly [nu
  * to get by with the van, either on the road or with two wheels on the pavement, and enough between one
  * thing and the next to get from one side to the other.
  */
-function inTheRoad(rng: Rng, houses: readonly HousePlan[], { left, right, exit }: { readonly left: number; readonly right: number; readonly exit: -1 | 1 }): Lump[] {
+export function inTheRoad(rng: Rng, houses: readonly HousePlan[], { left, right, exit }: { readonly left: number; readonly right: number; readonly exit: -1 | 1 }): Lump[] {
   const out: Lump[] = [];
   const seed = () => Math.floor(rng() * 1000);
   const near = (x: number, list: readonly number[], room: number) => list.some((each) => Math.abs(each - x) < room);

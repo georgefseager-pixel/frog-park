@@ -21,6 +21,7 @@ import { box, brass, gloss, joined, lit, matt, paintwork, panel, shadeOnly, wall
 import { barrier, drawLump, lampPost, wheelieBin } from './lumps';
 import { brick, roofTiles } from './outdoors';
 import { hedge, ivy, shrub, treeline, tree, tufts } from './plants';
+import { shopfront } from './shopfront';
 import { skyDome, stuffs, textured, type Stuffs } from './stuffs';
 
 /** Hipped roof on a house of this size, with its gutters. `y` is the top of the walls. */
@@ -56,6 +57,84 @@ export function roof(x0: number, x1: number, z0: number, z1: number, y: number, 
     group.add(box([b - a + 0.04, 0.07, 0.1], [(a + b) / 2, y + 0.07, z - way * 0.045], gloss('#4a4742')));
   }
   for (const [x, way] of [[a, 1], [b, -1]] as const) group.add(box([0.03, 0.17, d - c], [x + way * 0.02, y + 0.04, middle], paintwork));
+  return group;
+}
+
+/** A roof between two walls that go up past it, for a building in a row. The walls at the ends are the same brick as the rest. */
+function gabled({ x0, x1, z0, z1 }: HousePlan['outer'], y: number, tiles: Material, bricks: Material, stone: Material): Group {
+  const group = new Group();
+  const over = 0.3;
+  const run = (z1 - z0) / 2;
+  const middle = (z0 + z1) / 2;
+  const pitch = 0.62;
+  const foot = y + 0.1;
+  const top = foot + run * pitch;
+  const long = Math.hypot(run + over, (run + over) * pitch);
+  const [a, b] = [x0 + 0.1, x1 - 0.1];
+  for (const way of [-1, 1]) {
+    const z = middle + way * (run + over);
+    const low = foot - over * pitch;
+    const geometry = new BufferGeometry();
+    const corners = way < 0 ? [[b, low, z], [a, low, z], [a, top, middle], [b, top, middle]] : [[a, low, z], [b, low, z], [b, top, middle], [a, top, middle]];
+    const uvs = [[corners[0]![0]!, 0], [corners[1]![0]!, 0], [corners[2]![0]!, long], [corners[3]![0]!, long]];
+    const order = [0, 1, 2, 0, 2, 3];
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(order.flatMap((i) => corners[i]!)), 3));
+    geometry.setAttribute('uv', new BufferAttribute(new Float32Array(order.flatMap((i) => uvs[i]!)), 2));
+    geometry.computeVertexNormals();
+    const mesh = new Mesh(geometry, tiles);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    group.add(box([b - a, 0.16, 0.03], [(a + b) / 2, low - 0.04, z - way * 0.02], paintwork), box([b - a, 0.02, over], [(a + b) / 2, low - 0.11, z - (way * over) / 2], paintwork), box([b - a, 0.07, 0.1], [(a + b) / 2, low + 0.01, z + way * 0.045], gloss('#4a4742')));
+  }
+  const ridge = new Mesh(new CylinderGeometry(0.09, 0.09, b - a, 10, 1, true, 0, Math.PI), tiles);
+  ridge.rotation.set(0, 0, Math.PI / 2);
+  ridge.position.set((a + b) / 2, top - 0.02, middle);
+  group.add(ridge);
+  // The ends: a triangle of brick standing a little higher than the tiles, with stone along the top of it.
+  const rise = 0.24;
+  for (const [x, inner, way] of [[x0 - 0.004, x0 + 0.22, -1], [x1 + 0.004, x1 - 0.22, 1]] as const) {
+    const edge = [[z0 - 0.04, y], [z0 - 0.04, foot + rise], [middle, top + rise], [z1 + 0.04, foot + rise], [z1 + 0.04, y]] as const;
+    for (const [at, out] of [[x, way], [inner, -way]] as const) {
+      const geometry = new BufferGeometry();
+      const order = out > 0 ? [0, 1, 2, 0, 2, 3, 0, 3, 4] : [0, 2, 1, 0, 3, 2, 0, 4, 3];
+      geometry.setAttribute('position', new BufferAttribute(new Float32Array(order.flatMap((i) => [at, edge[i]![1], edge[i]![0]])), 3));
+      geometry.setAttribute('uv', new BufferAttribute(new Float32Array(order.flatMap((i) => [edge[i]![0], edge[i]![1]])), 2));
+      geometry.computeVertexNormals();
+      const mesh = new Mesh(geometry, bricks);
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+    for (const side of [-1, 1]) {
+      const coping = box([0.34, 0.07, Math.hypot(run + 0.06, run * pitch) + 0.05], [(x + inner) / 2, (foot + top) / 2 + rise + 0.03, middle + (side * (run + 0.06)) / 2], stone);
+      coping.rotation.x = side * Math.atan(pitch);
+      group.add(coping);
+      const z = side < 0 ? z0 - 0.04 : z1 + 0.04;
+      group.add(box([0.22, foot + rise - y + 0.5, 0.05], [(x + inner) / 2, (foot + rise + y - 0.5) / 2, z + side * 0.02], stone));
+    }
+  }
+  return group;
+}
+
+/** Or the wall goes up at the front too, and the roof's flat behind it, out of sight. */
+function parapet({ x0, x1, z0, z1 }: HousePlan['outer'], y: number, bricks: Material, stone: Material): Group {
+  const group = new Group();
+  const [tall, thick] = [0.85, 0.24];
+  const top = y + tall;
+  const middle = (z0 + z1) / 2;
+  group.add(
+    wall('front', z0 - 0.004, thick, { from: x0, to: x1, low: y - 0.1, high: top }, [], bricks),
+    wall('back', z1 + 0.004, thick, { from: x0, to: x1, low: y - 0.1, high: top }, [], bricks),
+    wall('left', x0 - 0.004, thick, { from: z0 + thick, to: z1 - thick, low: y - 0.1, high: top }, [], bricks),
+    wall('right', x1 + 0.004, thick, { from: z0 + thick, to: z1 - thick, low: y - 0.1, high: top }, [], bricks),
+    panel(x1 - x0 - 0.4, z1 - z0 - 0.4, [(x0 + x1) / 2, y + 0.2, middle], 'up', matt('#55534d')),
+    // Coping all the way round, and a deeper course across the front below it.
+    box([x1 - x0 + 0.06, 0.08, 0.34], [(x0 + x1) / 2, top + 0.04, z0 + 0.1], stone),
+    box([x1 - x0 + 0.06, 0.08, 0.34], [(x0 + x1) / 2, top + 0.04, z1 - 0.1], stone),
+    box([0.34, 0.08, z1 - z0 - 0.5], [x0 + 0.1, top + 0.04, middle], stone),
+    box([0.34, 0.08, z1 - z0 - 0.5], [x1 - 0.1, top + 0.04, middle], stone),
+    box([x1 - x0 + 0.04, 0.16, 0.14], [(x0 + x1) / 2, y + 0.1, z0 - 0.06], stone),
+    box([x1 - x0 + 0.02, 0.07, 0.08], [(x0 + x1) / 2, y - 0.03, z0 - 0.03], stone),
+  );
   return group;
 }
 
@@ -125,6 +204,66 @@ function paling({ along, at, from, to }: Fence, rng: Rng, { ply, stone }: Stuffs
   put((from + to) / 2, 0, long, 0.16, 0.05, 0.08, stone);
   for (const up of [0.42, high - 0.3]) put((from + to) / 2, 0.028, long, 0.07, 0.03, up, ply);
   return group;
+}
+
+/** The walls round a yard: brick, as high as a fence, with coping on them. */
+function yardWall({ along, at, from, to }: Fence, bricks: Material, stone: Material): Group {
+  const group = new Group();
+  const { high } = YARD.fence;
+  const long = to - from;
+  if (long < 0.03) return group;
+  const [thick, y] = [0.11, YARD.ground + high / 2];
+  const sized = (wide: number, tall: number, deep: number): [number, number, number] => (along === 'x' ? [wide, tall, deep] : [deep, tall, wide]);
+  const spot = (a: number, up: number): Spot => (along === 'x' ? [a, up, at] : [at, up, a]);
+  const middle = (from + to) / 2;
+  group.add(box(sized(long, high - 0.06, thick), spot(middle, y - 0.03), bricks), box(sized(long + 0.02, 0.06, thick + 0.07), spot(middle, YARD.ground + high - 0.03), stone));
+  const count = Math.floor(long / 2.6);
+  for (let i = 1; i <= count; i++) group.add(box(sized(0.24, high - 0.07, thick + 0.1), spot(from + (i * long) / (count + 1), y - 0.035), bricks));
+  return group;
+}
+
+/** Shops open straight on to the pavement, so there's only more of it. */
+function forecourt(root: Group, plan: Plan, { outer, plot }: HousePlan, { paving }: Stuffs): void {
+  const { pavement } = linesOf(plan);
+  root.add(panel(plot.x1 - plot.x0, outer.z0 - pavement, [(plot.x0 + plot.x1) / 2, YARD.ground, (outer.z0 + pavement) / 2], 'up', paving));
+}
+
+/** A yard, with the ways through to it, and the alley behind. */
+function backYard(root: Group, { outer, plot, yard }: HousePlan, rng: Rng, { paving, tarmac }: Stuffs): void {
+  const { ground } = YARD;
+  const { z1: line } = yard!;
+  const flat = (a: number, b: number, z0: number, z1: number, material: Material) => b - a > 0.005 && root.add(panel(b - a, z1 - z0, [(a + b) / 2, ground, (z0 + z1) / 2], 'up', material));
+  flat(plot.x0, outer.x0, outer.z0, line, paving);
+  flat(outer.x1, plot.x1, outer.z0, line, paving);
+  flat(outer.x0, outer.x1, outer.z1, line, paving);
+  flat(plot.x0, plot.x1, line, plot.z1, tarmac);
+  // It comes up wherever a wall meets the ground.
+  const strip = (x0: number, x1: number, z0: number, z1: number) => [x0, x1, z0, z1, Math.round(70 * (x1 - x0 + z1 - z0))] as const;
+  root.add(
+    tufts(rng, [
+      strip(outer.x0 + 0.14, outer.x1 - 0.14, line - 0.22, line - 0.07),
+      strip(outer.x0 + 0.14, outer.x0 + 0.26, outer.z1 + 0.1, line - 0.1),
+      strip(outer.x1 - 0.26, outer.x1 - 0.14, outer.z1 + 0.1, line - 0.1),
+      strip(plot.x0, plot.x1, plot.z1 - 0.24, plot.z1 - 0.06),
+      strip(plot.x0, plot.x1, line + 0.06, line + 0.18),
+    ]),
+  );
+  // Rainwater, down the back.
+  root.add(box([0.07, 5.2, 0.07], [outer.x0 + 0.34, 2.5, outer.z1 + 0.05], gloss('#4a4742')));
+}
+
+/** Boards round somewhere that was going to be something, higher than you can see over. */
+function hoarding(root: Group, a: number, b: number, z: number, seed: number): void {
+  const { ground } = YARD;
+  const [wide, tall] = [1.22, 2.3];
+  const count = Math.ceil((b - a) / wide);
+  const paint = [matt('#46606a'), matt('#4b6570'), matt('#425b64')];
+  const rng = makeRng(seed);
+  for (let i = 0; i < count; i++) {
+    const [p, q] = [a + i * wide, Math.min(a + (i + 1) * wide, b)];
+    root.add(box([q - p - 0.006, tall, 0.02], [(p + q) / 2, ground + tall / 2 + 0.03, z + (rng() - 0.5) * 0.008], paint[Math.floor(rng() * 3)]!));
+  }
+  root.add(box([b - a, tall, 0.01], [(a + b) / 2, ground + tall / 2, z + 0.02], paint[0]!), box([b - a, 0.05, 0.09], [(a + b) / 2, ground + tall + 0.05, z], paint[2]!), box([b - a, 0.1, 0.04], [(a + b) / 2, ground + 0.05, z - 0.02], paint[2]!));
 }
 
 /** A garden at the front: lawn, path, low wall with a gate standing open, a bed under the windows gone to seed. */
@@ -257,9 +396,12 @@ export function buildYard(plan: Plan): Yard {
   const front = Math.min(...houses.map(({ outer }) => outer.z0));
   const flat = (a: number, b: number, z0: number, z1: number, y: number, material: Material) => root.add(panel(b - a, z1 - z0, [(a + b) / 2, y, (z0 + z1) / 2], 'up', material));
 
+  const shops = !!first.shop;
   for (const house of houses) {
-    frontGarden(root, plan, house, rng, use);
-    backGarden(root, plan, house, rng, use);
+    if (house.shop) forecourt(root, plan, house, use);
+    else frontGarden(root, plan, house, rng, use);
+    if (house.yard) backYard(root, house, rng, use);
+    else backGarden(root, plan, house, rng, use);
   }
   for (const { kind, along, x, z, into } of plan.doors) {
     if (kind !== 'front' && kind !== 'back') continue;
@@ -291,6 +433,7 @@ export function buildYard(plan: Plan): Yard {
   plan.fences.forEach((fence) => {
     const { kind, at, from, to } = fence;
     if (kind === 'panels') root.add(paling(fence, rng, use));
+    else if (kind === 'wall') root.add(yardWall(fence, use.bricks(first.brick), stone));
     else root.add(hedge(at - YARD.hedge.thick / 2, at + YARD.hedge.thick / 2, from, to, YARD.hedge.high, green));
   });
   for (const lump of plan.lumps) root.add(drawLump(lump, green, isOuthouse(lump.kind) && doorOf(plan, lump) < 0));
@@ -305,6 +448,11 @@ export function buildYard(plan: Plan): Yard {
     const [a, b] = side < 0 ? [w0, x0] : [x1, w1];
     flat(a, b, wall, front + 0.1, ground, lawn);
     const [c, d] = side < 0 ? [w0, x0 - 0.75] : [x1 + 0.75, w1];
+    if (shops) {
+      hoarding(root, side < 0 ? w0 : x1, side < 0 ? x0 : w1, pavement + 0.1, 31 + side);
+      root.add(treeline(c, d, pavement + 2.4, pavement + 6, [3.6, 6], rng), treeline(c, d, front + 6, front + 11, [5, 7.5], rng), tufts(rng, [[side < 0 ? left - 6 : x1, side < 0 ? x0 : right + 6, pavement - 0.08, pavement + 0.06, 420]]));
+      continue;
+    }
     root.add(hedge(c, d, pavement + 0.02, pavement + 0.95, 2.1, green, { step: 0.21 }));
     root.add(treeline(c + 2, d - 1.5, pavement + 2.4, pavement + 6, [3.6, 6], rng));
     root.add(treeline(c, d - 3, front + 6, front + 11, [5, 7.5], rng));
@@ -346,7 +494,8 @@ export function buildYard(plan: Plan): Yard {
 }
 
 /** The outside of one house: brick on all four sides, with holes where the windows and doors are, sills, and a roof. */
-export function buildSkin(plan: Plan, { outer, rooms: [from, to], brick: kind, chimney: stack, storeys }: HousePlan): Group {
+export function buildSkin(plan: Plan, house: HousePlan): Group {
+  const { outer, rooms: [from, to], brick: kind, chimney: stack, storeys, shop } = house;
   const root = new Group();
   const bricks = textured(brick(kind));
   const lintel = matt('#a79f8b');
@@ -383,14 +532,19 @@ export function buildSkin(plan: Plan, { outer, rooms: [from, to], brick: kind, c
       if (what === 'window') root.add(box(sized(width + 0.16, 0.06, 0.17), at(middle, bottom - 0.0275, 0.03), lintel));
     }
   }
-  root.add(roof(outer.x0, outer.x1, outer.z0, outer.z1, eaves + 0.06, textured(roofTiles(), 0.9)));
+  const flat = !!shop && shop.look % 3 === 0;
+  if (flat) root.add(parapet(outer, eaves + 0.02, bricks, matt('#9b9482')));
+  else if (shop) root.add(gabled(outer, eaves + 0.02, textured(roofTiles(), 0.9), bricks, matt('#9b9482')));
+  else root.add(roof(outer.x0, outer.x1, outer.z0, outer.z1, eaves + 0.06, textured(roofTiles(), 0.9)));
   if (stack) {
     const room = plan.rooms[stack.room]!;
     root.add(chimney(stack.side === 'left' ? room.x0 + 0.16 : room.x1 - 0.16, eaves + 2.1, stack.z, eaves + 0.1, bricks));
   }
-  // House number.
-  const door = plan.doors.find(({ kind: what, x }) => what === 'front' && x > outer.x0 && x < outer.x1)!;
-  root.add(box([0.16, 0.1, 0.012], [door.x + door.width / 2 + 0.28, 1.62, outer.z0 - off - 0.006], brass));
+  if (shop) root.add(shopfront(plan, house));
+  // House number, on whichever side of the door there's wall.
+  const door = plan.doors.find(({ kind: what, shop: glazed, x }) => what === 'front' && !glazed && x > outer.x0 && x < outer.x1);
+  const side = door && shop && door.x < (outer.x0 + outer.x1) / 2 ? -1 : 1;
+  if (door && shop?.trade !== 'pub') root.add(box([0.16, 0.1, 0.012], [door.x + side * (door.width / 2 + 0.28), 1.62, outer.z0 - off - 0.006], brass));
   root.traverse((object) => (object.castShadow = false));
   return root;
 }

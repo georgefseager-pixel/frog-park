@@ -394,6 +394,44 @@ export const woodchip = (): Texture =>
     );
   });
 
+/** And through the front of a shop: shelves going back into the dark, with most of what was on them gone. */
+export const shopPane = (): Texture =>
+  once('pane-shop', () => {
+    const rng = makeRng(643);
+    return single(
+      paint(512, 300, (ctx) => {
+        const dim = ctx.createLinearGradient(0, 0, 0, 300);
+        dim.addColorStop(0, '#4d4c45');
+        dim.addColorStop(0.5, '#2b2b27');
+        dim.addColorStop(1, '#1b1b18');
+        ctx.fillStyle = dim;
+        ctx.fillRect(0, 0, 512, 300);
+        for (const [x, wide, top] of [[24, 120, 84], [196, 104, 104], [356, 132, 78]] as const) {
+          for (let y = top; y < 270; y += 42) {
+            ctx.fillStyle = 'rgba(150,140,118,0.34)';
+            ctx.fillRect(x, y, wide, 3);
+            for (let at = x + 4; at < x + wide - 12; at += between(rng, 8, 30)) {
+              const [w, h] = [between(rng, 5, 13), between(rng, 8, 26)];
+              ctx.fillStyle = `rgba(${Math.round(between(rng, 90, 170))},${Math.round(between(rng, 80, 140))},${Math.round(between(rng, 60, 120))},0.4)`;
+              ctx.fillRect(at, y - h, w, h);
+            }
+          }
+        }
+        // The sky in the glass, over the roofs opposite.
+        const glare = ctx.createLinearGradient(0, 0, 0, 150);
+        glare.addColorStop(0, 'rgba(222,212,186,0.5)');
+        glare.addColorStop(1, 'rgba(222,212,186,0.16)');
+        ctx.fillStyle = glare;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(512, 0);
+        ctx.lineTo(512, 92);
+        for (let x = 512; x >= 0; x -= 32) ctx.lineTo(x, 92 + between(rng, -14, 20));
+        ctx.fill();
+      }),
+    );
+  });
+
 /** A window from outside in the morning: the sky in the glass, a curtain each side, and not much else. */
 export const pane = (curtains: string): Texture =>
   once(`pane-${curtains}`, () => {

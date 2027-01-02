@@ -2,10 +2,10 @@
 import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, Group, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
 import { pictureOf } from '../art/paint';
 import { shiny } from '../art/build';
-import { GLASS, lightsOf, upright, type RoomPlan, type Side, type WindowPlan } from '../house/plan';
+import { GLASS, lightsOf, upright, type Opening, type RoomPlan, type Side, type WindowPlan } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
-import { box, brass, joined, lit, paintwork } from './kit';
-import { pane } from './outdoors';
+import { box, brass, gloss, joined, lit, paintwork } from './kit';
+import { pane, shopPane } from './outdoors';
 
 export const BAR = 0.055;
 /** Big windows have a row of small panes above the part that opens. */
@@ -27,12 +27,14 @@ export function against(group: Group, room: RoomPlan, side: Side, at: number): G
 const sashEnd = (side: Side): 1 | -1 => (side === 'front' || side === 'right' ? 1 : -1);
 
 /** Wooden casement, painted many times over. `opens` leaves out the part that does. */
-export function windowFrame({ opening: { width, bottom, height }, side, climbs }: WindowPlan): Group {
+export function windowFrame({ opening, side, climbs, opens }: WindowPlan): Group {
+  const { width, bottom, height } = opening;
   const group = new Group();
+  if (!opens) return shopFrame(group, width, bottom, height);
   const z = LINE;
   const top = bottom + height;
   const big = height > 1.2;
-  const lights = lightsOf(width);
+  const lights = lightsOf(opening);
   group.add(box([width, BAR, 0.09], [0, bottom + BAR / 2, z], paintwork), box([width, BAR, 0.09], [0, top - BAR / 2, z], paintwork));
   if (big) group.add(box([width, BAR, 0.08], [0, top - TRANSOM, z], paintwork));
   for (let i = 0; i <= lights; i++) {
@@ -40,7 +42,7 @@ export function windowFrame({ opening: { width, bottom, height }, side, climbs }
     group.add(box([BAR, height, 0.085], [-width / 2 + (i * width) / lights + inset, bottom + height / 2, z], paintwork));
   }
   const end = sashEnd(side);
-  const { w, h, middle } = casement(width, bottom, height);
+  const { w, h, middle } = casement(opening);
   for (const way of lights === 3 ? [-1, 1] : [end]) {
     if (climbs && way === end) continue;
     const leaf = frame(w, h, way);
@@ -51,11 +53,22 @@ export function windowFrame({ opening: { width, bottom, height }, side, climbs }
   return group;
 }
 
+/** One sheet of glass in a slim frame, with a deep sill behind it to put things on. */
+function shopFrame(group: Group, width: number, bottom: number, height: number): Group {
+  const bar = 0.05;
+  const dark = gloss('#3c3a36');
+  for (const y of [bottom + bar / 2, bottom + height - bar / 2]) group.add(box([width, bar, 0.08], [0, y, LINE], dark));
+  for (const x of [-1, 1]) group.add(box([bar, height, 0.08], [x * (width / 2 - bar / 2), bottom + height / 2, LINE], dark));
+  group.add(box([width + 0.13, 0.035, 0.3], [0, bottom - 0.012, -0.08], paintwork));
+  return group;
+}
+
 /** The size of the part that opens, and how high its middle is. */
-function casement(width: number, bottom: number, height: number): { w: number; h: number; middle: number } {
+function casement(opening: Opening): { w: number; h: number; middle: number } {
+  const { width, bottom, height } = opening;
   const top = height > 1.2 ? bottom + height - TRANSOM : bottom + height;
   const h = top - bottom - BAR * 1.5;
-  return { w: width / lightsOf(width) - BAR, h, middle: bottom + BAR + h / 2 };
+  return { w: width / lightsOf(opening) - BAR, h, middle: bottom + BAR + h / 2 };
 }
 
 /** Stands slightly proud, with a stay and a catch. `hinge` is which end it's hung from. */
@@ -215,13 +228,14 @@ export type Glass = {
 };
 
 export function glassFor(plan: WindowPlan, room: RoomPlan, seed: number): Glass {
-  const { opening, side, cover, climbs } = plan;
+  const { opening, side, cover } = plan;
+  const climbs = plan.climbs && plan.opens;
   const { at, width, bottom, height } = opening;
   const root = against(new Group(), room, side, at);
   const frosted = cover === 'frosted';
   const glass = frosted ? frosting : glazing();
   const end = sashEnd(side);
-  const { w, h, middle } = casement(width, bottom, height);
+  const { w, h, middle } = casement(opening);
 
   const fixed = new Group();
   const sheet = (x0: number, x1: number, y0: number, y1: number) => {
@@ -230,7 +244,7 @@ export function glassFor(plan: WindowPlan, room: RoomPlan, seed: number): Glass 
     mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, LINE);
     fixed.add(mesh);
   };
-  const inner = end * (width / 2 - width / lightsOf(width));
+  const inner = end * (width / 2 - width / lightsOf(opening));
   if (climbs) {
     sheet(Math.min(-end * (width / 2), inner), Math.max(-end * (width / 2), inner), bottom, bottom + height);
     if (height > 1.2) sheet(Math.min(inner, end * (width / 2)), Math.max(inner, end * (width / 2)), bottom + height - TRANSOM, bottom + height);
@@ -250,7 +264,7 @@ export function glassFor(plan: WindowPlan, room: RoomPlan, seed: number): Glass 
   }
 
   // What's painted on it from outside, when it isn't worth drawing the room.
-  const painted = new Mesh(new PlaneGeometry(width, height), lit(new MeshBasicMaterial({ map: pane(room.curtains ?? '#8b7a5e') })));
+  const painted = new Mesh(new PlaneGeometry(width, height), lit(new MeshBasicMaterial({ map: plan.opens ? pane(room.curtains ?? '#8b7a5e') : shopPane() })));
   painted.rotation.y = Math.PI;
   painted.position.set(0, bottom + height / 2, LINE - 0.004);
   if (!frosted) root.add(painted);

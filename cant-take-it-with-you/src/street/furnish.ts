@@ -107,6 +107,8 @@ const ABOUT: Readonly<Record<RoomKind, Odds>> = {
   store: { jar: 1.2, teaTowel: 1, wateringCan: 0.5, seeds: 0.3, mug: 1, jerrycan: 0.1 },
   landing: { photo: 2.5, vase: 2, tableLamp: 1.4, plant: 1.4, towel: 1, book: 1, glasses: 0.6 },
   box: { book: 1.8, photo: 1.5, radio: 0.5, bear: 0.7, toyCar: 0.6, figure: 1.2, globe: 0.5, vase: 1, tableLamp: 1, alarmClock: 0.6, cards: 0.5 },
+  shop: { letter: 2, newspaper: 2, mug: 2, glasses: 1 },
+  stock: { mug: 2, newspaper: 1, jar: 1 },
 };
 /** Small and shallow enough for a windowsill. */
 const SILLS: Odds = { photo: 2, figure: 1, jar: 0.6, toyCar: 1, alarmClock: 0.8, mug: 2, toiletRoll: 0.4, toyRobot: 0.3, seeds: 0.4 };
@@ -122,6 +124,8 @@ const WALLS: Readonly<Record<RoomKind, Odds>> = {
   store: { wallClock: 1 },
   landing: { picture: 5, mirror: 1, wallClock: 0.5 },
   box: { picture: 2, wallClock: 0.4, roadSign: 0.15 },
+  shop: { wallClock: 1, picture: 1 },
+  stock: { wallClock: 1 },
 };
 const HUNG_AT: Partial<Record<TypeKey, number>> = { wallClock: 1.8, mirror: 1.5, picture: 1.58, stagHead: 1.8, roadSign: 1.52, guitar: 1.35, coat: 1.4, flatCap: 1.62, trousers: 1.35, schoolBag: 1.2, hikingRucksack: 1.2 };
 
@@ -875,7 +879,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     interests(house, owner);
     for (const room of house.rooms) {
       const kind = kinds[room]!;
-      for (let i = { hall: whole(rng, [1, 2]), passage: whole(rng, [0, 2]), living: whole(rng, [1, 3]), kitchen: whole(rng, [0, 1]), bedroom: whole(rng, [0, 2]), spare: whole(rng, [0, 1]), bathroom: whole(rng, [0, 1]), dining: whole(rng, [1, 2]), store: 0, landing: whole(rng, [1, 2]), box: whole(rng, [0, 1]) }[kind]; i > 0; i--) house.hang(oneOf(rng, WALLS[kind]), room);
+      for (let i = { hall: whole(rng, [1, 2]), passage: whole(rng, [0, 2]), living: whole(rng, [1, 3]), kitchen: whole(rng, [0, 1]), bedroom: whole(rng, [0, 2]), spare: whole(rng, [0, 1]), bathroom: whole(rng, [0, 1]), dining: whole(rng, [1, 2]), store: 0, landing: whole(rng, [1, 2]), box: whole(rng, [0, 1]), shop: 0, stock: 0 }[kind]; i > 0; i--) house.hang(oneOf(rng, WALLS[kind]), room);
       for (let i = kind === 'living' ? whole(rng, [3, 6]) : 0; i > 0; i--) house.about(room, oneOf(rng, ABOUT[kind]));
     }
     sills(house);
@@ -890,7 +894,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
 
     // How it was left.
     const doorsOf = (kind: 'front' | 'back' | 'inside') => plan.doors.flatMap((door, i) => (door.kind === kind && houseOfDoor(plan, i) === index ? [i] : []));
-    const [front] = doorsOf('front');
+    const [front, ...others] = doorsOf('front');
     const backs = doorsOf('back');
     const inner = doorsOf('inside');
     const mess = owner.since === 'looted' || owner.since === 'rummaged';
@@ -903,9 +907,11 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
       if (house.chance(0.6)) locked.push(front!);
     } else if (!(mess && forced === null) && !open && house.chance(owner.since === 'hideout' ? 0.9 : LEFT.front)) locked.push(front!);
     for (const back of backs) if (house.chance(LEFT.back)) locked.push(back);
+    // The one that goes up to the flat.
+    for (const other of others) if (house.chance(LEFT.front)) locked.push(other);
     if (house.chance(LEFT.inside)) locked.push(house.pick(inner));
     for (const door of inner) if (!locked.includes(door) && house.chance(mess ? LEFT.ajar * 2 : LEFT.ajar)) angles[door] = 1.5;
-    windows.forEach(({ room, cover, climbs, y }, i) => {
+    windows.forEach(({ room, cover, climbs, opens, y }, i) => {
       if (!house.rooms.includes(room)) return;
       const kind = kinds[room]!;
       const sleeps = kind === 'bedroom' || kind === 'spare' || kind === 'box';
@@ -914,8 +920,8 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
         glass[i]! += 4;
         return;
       }
-      const shutOut = locked.includes(front!) && backs.every((back) => locked.includes(back));
-      if (climbs && !y && owner.since !== 'hideout' && house.chance(LEFT.window * (shutOut ? 2.5 : 1))) glass[i]! += 2;
+      const shutOut = [front!, ...others, ...backs].every((door) => locked.includes(door));
+      if (climbs && opens && !y && owner.since !== 'hideout' && house.chance(LEFT.window * (shutOut ? 2.5 : 1))) glass[i]! += 2;
     });
   });
   const sheds = stock(plan, houses, seed);
@@ -966,7 +972,8 @@ function sills(house: House): void {
 
 /** By the front door. */
 function porch(house: House): void {
-  const { gate, outer } = house.plan.houses[house.index]!;
+  const { gate, outer, shop } = house.plan.houses[house.index]!;
+  if (shop) return;
   const front = outer.z0;
   const room = house.of('hall');
   const side = house.chance(0.5) ? 1 : -1;

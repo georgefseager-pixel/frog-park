@@ -15,6 +15,8 @@ export type Opening = {
   readonly height: number;
   /** A window with nothing to draw across it. */
   readonly bare?: true;
+  /** The front of a shop: one big pane, and no part of it opens. */
+  readonly plate?: true;
 };
 export type Extent = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
 export type RoomPlan = {
@@ -73,6 +75,8 @@ export type DoorPlan = {
   readonly deep: number;
   /** How high the floor is there. */
   readonly y?: number;
+  /** The front door of a shop, which is mostly glass. */
+  readonly shop?: true;
 };
 
 /** Worktop along a wall, with a basin or sink in it. */
@@ -85,6 +89,13 @@ export type CounterPlan = {
   readonly sink: number;
   readonly kind: 'kitchen' | 'basin';
 };
+
+/** Where a street is. Ones from before you could choose don't say, and they're all in the suburbs. */
+export type Region = 'suburbs' | 'highStreet';
+/** What a shop was. */
+export type Trade = 'charity' | 'pub' | 'toys' | 'books' | 'music' | 'corner' | 'cafe';
+/** `look` picks out one of the names it could have over the door, and what goes with it. */
+export type ShopPlan = { readonly trade: Trade; readonly look: number };
 
 export type Placement = { readonly type: string; readonly variation: number; readonly x: number; readonly z: number; readonly face: number; readonly y?: number };
 
@@ -106,11 +117,15 @@ export type HousePlan = {
   readonly storeys?: number;
   /** Somewhere to put a car in front of it, from side to side, with a gap in the wall to get there. */
   readonly drive?: readonly [from: number, to: number];
+  /** With a shop downstairs. It's right on the pavement, and has a walled yard behind it. */
+  readonly shop?: ShopPlan;
+  /** The yard, if that isn't all the ground there is at the back. */
+  readonly yard?: Extent;
 };
 
 /** Something that runs along the ground and can't be got past. `at` is the line it follows. */
 export type Fence = {
-  readonly kind: 'panels' | 'hedge';
+  readonly kind: 'panels' | 'hedge' | 'wall';
   readonly along: 'x' | 'z';
   readonly at: number;
   readonly from: number;
@@ -118,7 +133,7 @@ export type Fence = {
 };
 
 /** Something standing about outside. */
-export type LumpKind = 'shed' | 'bins' | 'car' | 'greenhouse' | 'lamp' | 'skip' | 'works' | 'branch' | 'pallets' | 'drums' | 'poles' | 'butt' | 'tyres';
+export type LumpKind = 'shed' | 'bins' | 'car' | 'greenhouse' | 'lamp' | 'skip' | 'works' | 'branch' | 'pallets' | 'drums' | 'poles' | 'butt' | 'tyres' | 'crates' | 'bench' | 'postbox';
 export type Lump = { readonly kind: LumpKind; readonly x: number; readonly z: number; readonly turn: 0 | 1; readonly seed: number };
 
 /** Where the van is: the middle of its back edge, on the ground. At 0 it points away from the houses, the way you do. */
@@ -126,6 +141,7 @@ export type VanPose = { readonly x: number; readonly z: number; readonly yaw: nu
 
 export type Plan = {
   readonly name: 'home' | 'street';
+  readonly region?: Region;
   readonly houses: readonly HousePlan[];
   readonly rooms: readonly RoomPlan[];
   readonly doors: readonly DoorPlan[];
@@ -257,6 +273,9 @@ export const LUMPS: Readonly<Record<Lump['kind'], readonly [number, number, numb
   poles: [3.2, 0.5, 0.5],
   butt: [0.6, 1.1, 0.6],
   tyres: [0.7, 0.8, 0.7],
+  crates: [0.95, 1.1, 0.42],
+  bench: [1.6, 0.86, 0.5],
+  postbox: [0.5, 1.5, 0.5],
 };
 
 /**
@@ -677,6 +696,8 @@ export type WindowPlan = {
   readonly sash: readonly [number, number];
   /** Whether a person could get through it. Upstairs, only outwards, and it's a drop. */
   readonly climbs: boolean;
+  /** Whether any of it opens. The front of a shop has to be broken. */
+  readonly opens: boolean;
 };
 
 /** Every window there is. The order never changes, so they can be known by number. */
@@ -689,7 +710,7 @@ export function windowsOf({ rooms }: Plan): WindowPlan[] {
           const { at, width, bottom, height } = opening;
           const out = side === 'front' || side === 'left' ? -1 : 1;
           const line = { front: room.z0, back: room.z1, left: room.x0, right: room.x1 }[side] + out * 0.14;
-          const lights = lightsOf(width);
+          const lights = lightsOf(opening);
           const pane = width / lights;
           const frosted = room.paper === 'tiled';
           return {
@@ -704,6 +725,7 @@ export function windowsOf({ rooms }: Plan): WindowPlan[] {
             cover: frosted ? 'frosted' : room.curtains && !opening.bare ? 'curtains' : 'none',
             sash: lights === 1 ? [at - width / 2, at + width / 2] : [at + width / 2 - pane, at + width / 2],
             climbs: pane > 0.55 && height > 0.9 && bottom < 1.15,
+            opens: !opening.plate,
           };
         }),
     ),
@@ -711,7 +733,7 @@ export function windowsOf({ rooms }: Plan): WindowPlan[] {
 }
 
 /** How many panes wide a window is. */
-export const lightsOf = (width: number): number => (width > 1.5 ? 3 : width < 0.9 ? 1 : 2);
+export const lightsOf = ({ width, plate }: Pick<Opening, 'width' | 'plate'>): number => (plate ? 1 : width > 1.5 ? 3 : width < 0.9 ? 1 : 2);
 
 // Walls ----------------------------------------------------------------------------------
 
@@ -1016,6 +1038,7 @@ export function yardSolids(plan: Plan): Solid[] {
   const top = ground + YARD.wall.height;
   for (const house of houses) {
     const { gate } = house;
+    if (house.shop) continue;
     for (const [a, b] of wallsOf(house)) box('fixture', a, b, ground, top, pavement, wall);
     for (const side of [-1, 1]) box('fixture', gate + side * (post + 0.13) - 0.16, gate + side * (post + 0.13) + 0.16, ground, top + 0.16, pavement - 0.03, wall + 0.03);
   }
@@ -1026,9 +1049,10 @@ export function yardSolids(plan: Plan): Solid[] {
   }
   out.push(...lumpSolids(plan));
   // Neighbours' walls along the pavement, barriers across the road at each end, and the far side.
-  const beside = (side: -1 | 1) => ground + (plan.exit === side ? 1.95 : 1.02);
-  if (houses[0]!.plot.x0 > x0) box('fixture', x0, houses[0]!.plot.x0, ground, beside(-1), pavement, wall);
-  if (houses.at(-1)!.plot.x1 < x1) box('fixture', houses.at(-1)!.plot.x1, x1, ground, beside(1), pavement, wall);
+  const beside = (side: -1 | 1) => ground + (plan.exit === side || houses[0]!.shop ? 1.95 : 1.02);
+  const behind = houses[0]!.shop ? Math.max(...houses.map(({ outer }) => outer.z0)) : wall;
+  if (houses[0]!.plot.x0 > x0) box('fixture', x0, houses[0]!.plot.x0, ground, beside(-1), pavement, behind);
+  if (houses.at(-1)!.plot.x1 < x1) box('fixture', houses.at(-1)!.plot.x1, x1, ground, beside(1), pavement, behind);
   for (const [x, open] of [[left, plan.exit === -1], [right, plan.exit === 1]] as const) {
     // At the open end it all goes on into the fog, and only the van does.
     if (open) box('limit', x - 0.25, x + 0.25, low, 2.2, far - 1.7, pavement);
@@ -1039,7 +1063,8 @@ export function yardSolids(plan: Plan): Solid[] {
 }
 
 /** The front garden wall, in pieces: either side of the gate, and of the drive if there is one. */
-export function wallsOf({ plot, gate, drive }: HousePlan): (readonly [number, number])[] {
+export function wallsOf({ plot, gate, drive, shop }: HousePlan): (readonly [number, number])[] {
+  if (shop) return [];
   const post = YARD.gateWide / 2;
   const gaps = [[gate - post, gate + post] as const, ...(drive ? [drive] : [])].sort((a, b) => a[0] - b[0]);
   const edges = [plot.x0, ...gaps.flat(), plot.x1];

@@ -445,6 +445,20 @@ export const STREETS = {
   inRoad: 7,
 } as const;
 
+/** A row of shops, in metres. */
+export const HIGH_STREET = {
+  shops: 3,
+  /** From the pavement to the shopfronts. It's all paved. */
+  forecourt: 0.45,
+  /** How wide the ways through to the back are, how often there's one between two shops, and the gap between them where there isn't. */
+  passage: [1.45, 1.75],
+  between: 0.3,
+  party: 0.03,
+  /** How far back the yards go behind the deepest of them, and the alley behind that. */
+  yard: [3, 4],
+  alley: 1.75,
+} as const;
+
 /** The van, in metres, seconds and radians. */
 export const DRIVING = {
   /** Flat out, creeping along, and backwards. */

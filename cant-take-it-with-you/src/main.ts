@@ -4,6 +4,7 @@ import { preparePictures } from './art/paint';
 import { forgetAjar, forgetLooks } from './art/shapes';
 import { sendOff } from './art/slim';
 import { Game } from './game';
+import type { Region } from './house/plan';
 import { Journey } from './journey';
 import { Strain } from './lean';
 import { choose } from './life/chooser';
@@ -120,6 +121,7 @@ async function start() {
     const { tastes, smoker } = await choose();
     Object.assign(journey.self, { tastes, smoker });
   }
+  if (query.get('region')) journey.bound = query.get('region') as Region;
   if (query.has('street') && !home) journey.leave(journey.arrive(rapier));
 
   const sound = new Sound();
