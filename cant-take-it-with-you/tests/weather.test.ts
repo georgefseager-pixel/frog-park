@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import './canvas';
 import { HOME } from '../src/house/plan';
 import { TYPE_KEYS, typeOf } from '../src/items/catalogue';
@@ -159,24 +159,26 @@ describe('the day you’re out in', () => {
 
 describe('what it does to them', () => {
   /** Somebody standing on the pavement with their back to you, so far along. */
+  let place: ReturnType<typeof street>;
+  beforeAll(() => void (place = street(RAPIER, 7)), 30000);
+  afterAll(() => place.world.free());
   const near = (away: number, facing = false) => {
-    const { world, journey } = street(RAPIER, 7);
+    const { world, journey } = place;
     const { pavement } = linesOf(world.plan);
     const x = world.plan.houses[1]!.gate;
     const me = new Someone(world, journey, { x, z: pavement - 0.8 }, 3);
     const zombie = me.meet(x + away, pavement - 0.8, false, facing ? -Math.PI / 2 : Math.PI / 2);
     me.horde.step(STEP, { ...me.at, dark: false, busy: false, held: false });
     Object.assign(me.horde, { stray: () => {} });
-    return { me, zombie, free: () => world.free() };
+    return { me, zombie };
   };
 
   it('hides some of any noise in the rain, and nearly all of it under thunder', () => {
     for (const [weather, heard] of [[{}, [true, true]], [{ rain: 1 }, [false, true]], [{ rain: 1, thunder: true }, [false, false]], [{ fog: 1 }, [true, true]]] as const) {
       expect([8, 4].map((away) => {
-        const { me, zombie, free } = near(away);
+        const { me, zombie } = near(away);
         Object.assign(me.horde.weather, weather);
         me.horde.noise(me.at, 10);
-        free();
         return zombie.goal !== null;
       }), JSON.stringify(weather)).toEqual(heard);
     }
@@ -184,13 +186,12 @@ describe('what it does to them', () => {
 
   it('stops them seeing you from so far off in fog', () => {
     const sees = (away: number, fog: number, rain = 0) => {
-      const { me, zombie, free } = near(away, true);
+      const { me, zombie } = near(away, true);
       Object.assign(me.horde.weather, { fog, rain });
       for (let t = 0; t < 4 && !zombie.hunting; t += STEP) {
         Object.assign(zombie, { x: me.at.x + away, yaw: -Math.PI / 2 });
         me.horde.step(STEP, { ...me.at, dark: false, busy: false, held: false });
       }
-      free();
       return zombie.hunting;
     };
     const between = ZOMBIES.sight * 0.7;

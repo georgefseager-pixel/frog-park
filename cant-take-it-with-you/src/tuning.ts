@@ -1043,7 +1043,7 @@ export const DARTS = {
  */
 export const RAIN = {
   notBefore: 3,
-  chance: 0.1,
+  chance: 0.075,
   starts: [17.3, 22.5],
   stops: [7.4, 9.6],
   heavy: [0.55, 1],
