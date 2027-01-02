@@ -127,6 +127,8 @@ export class Zombie {
   /** How badly hurt it is: at 1, more or less, it stays down. And how unsteady, from the last few blows. */
   hurt = 0;
   dizzy = 0;
+  /** Seconds until it loses its footing, with the van leaning on it. Null when it isn't. */
+  leant: number | null = null;
   /** The last thing that hit it, and how many have. */
   blow: Blow | null = null;
   struck = 0;
@@ -281,6 +283,11 @@ export class Zombie {
     this.#become('dead', 0);
   }
 
+  /** Gone over by the van. It stays just where it was lying. */
+  crush(): void {
+    if (this.prone) this.#become('dead', 0);
+  }
+
   /** Hit while it's on the floor already: it only takes longer to get up. A boot doesn't even do that. */
   jolt(from: Spot, blow: Partial<Blow> = {}): void {
     if (!this.prone) return;
@@ -317,6 +324,7 @@ export class Zombie {
     this.time = this.span = time;
     if (mood !== 'thump' && mood !== 'beat') this.thumps = 0;
     if (mood !== 'thump' && mood !== 'clamber') this.gate = null;
+    if (mood !== 'stagger') this.leant = null;
   }
 
   #live(dt: number, around: Around): void {
@@ -463,7 +471,8 @@ export class Zombie {
         this.#face(seat, dt, 1.4);
         const far = awayFrom(this, at);
         if (far > 0.05) {
-          const go = Math.min(ZOMBIES.seek * dt, far) / far;
+          // It may have to keep up.
+          const go = Math.min(ZOMBIES.chase * this.#quick * dt, far) / far;
           this.#put(around.walk(this, { x: this.x + (at.x - this.x) * go, z: this.z + (at.z - this.z) * go }));
         }
         if ((this.time -= dt) > 0 || !close) return;

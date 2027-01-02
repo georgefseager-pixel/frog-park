@@ -404,17 +404,29 @@ export const DRIVING = {
 /** In and out of the compound, where it knows the way. Metres a second out and back in, and how gently it sets off and stops. */
 export const RAILS = { out: 4.6, back: 2.7, pulls: 1.9, brakes: 1.25, /** Where it starts from coming home, out in the lane. */ from: 4.5 } as const;
 
-/** The van against them. Above this speed they go down, and it keeps this much of its own. Below it, it stops dead. */
+/**
+ * The van against them. Getting to it is a way out, so nobody ever stops it dead, but it isn't a safe place to be.
+ * Above this speed they go straight down, and it keeps this much of its own. Then it goes over them, and they stay down.
+ */
 export const RAMMING = {
   floors: 2.3,
-  keeps: 0.62,
-  /** They'll beat on it if it's going no faster than this. How many blows a window takes, and how long until the next time one gets a hand in. */
-  beats: 0.7,
+  keeps: 0.78,
+  /** And this much for each axle that goes over one. */
+  rolls: 0.94,
+  /** Any slower and it leans on one until it goes over, in about this many seconds. How fast it goes meanwhile, and how much each one more in front of it slows that. */
+  gives: [0.35, 0.7],
+  pushes: 1.25,
+  each: 0.22,
+  /** They'll keep up with it and beat on it if it's going no faster than this: pushing through them, but not creeping along. How many blows a window takes, and how long until the next time one gets a hand in. */
+  beats: 1.35,
   /** From the side of the van to the middle of one of them, with its hands on the glass. */
   arm: 0.56,
   window: 9,
   grabs: 2.1,
 } as const;
+
+/** The van against furniture left in its way. What one this `heavy`, in kilograms, or any heavier, `costs` it in speed, and the seconds until the same one can be shoved again. */
+export const PLOUGHING = { heavy: 90, costs: 0.5, again: 0.3 } as const;
 
 /** Sitting in it. The driver is on the right. */
 export const CAB = {
@@ -496,6 +508,7 @@ export const BODY = {
   runSpeed: 3.1,
   /** Shifting something about a room that's too big to carry out of it. */
   shiftSpeed: 0.7,
+  shiftSpeedAtHome: 1.25,
   /** How far your hand reaches, from your eyes. */
   reach: 2.3,
   /** How far away you can put something down. */
@@ -510,6 +523,8 @@ export const LOAD = {
   halves: 62,
   /** What's made to be carried feels this share of what it weighs. */
   handled: 0.5,
+  /** And at home everything does. There's nothing to get away from, so no reason to make moving it hard work. */
+  atHome: 0.22,
   /** How fast you can run with something that weighs next to nothing, and what each kilogram takes off that. Past about 17 you can only walk. */
   run: 2.75,
   runLess: 0.078,

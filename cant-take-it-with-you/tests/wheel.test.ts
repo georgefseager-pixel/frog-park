@@ -11,7 +11,7 @@ import { makeRng } from '../src/rng';
 import type { House } from '../src/scene/house';
 import { buildVan } from '../src/scene/van';
 import { DRIVING, NOISE_METRES, RAMMING } from '../src/tuning';
-import { besideVan, Driver, partOf } from '../src/van/driver';
+import { besideVan, Driver, partOf, seatIn } from '../src/van/driver';
 import { Ride } from '../src/van/ride';
 import type { World } from '../src/world/world';
 import { Horde, type Told } from '../src/zombies/horde';
@@ -47,6 +47,12 @@ function open() {
     if (path.every(([x, z]) => world.vanWay.every((block) => outOf(block, x, z).away > 0.3))) return world;
     world.free();
   }
+}
+/** Whoever draws things is only ever told about them when they're somewhere. */
+function watched(world: World): void {
+  world.onMoved = (id) => {
+    if (world.store.has(id) && world.store.get(id).location.place === 'world') expect(world.solids.has(id) || world.loose.has(id), id).toBe(true);
+  };
 }
 const onward = ({ van }: World, far: number) => ({ ...onVan(van, 0, -far), yaw: van.yaw });
 /** Thumbs that do as they're told. */
@@ -109,15 +115,31 @@ describe('the van and them', () => {
       met = driver.step(STEP, { go, turn: 0 }).met.length;
       after = driver.speed;
     }
-    return { world, horde, zombie, met, before, after };
+    return { world, horde, zombie, met, before, after, driver };
+  }
+  /** And goes on. It's met once, and there's a bump for the front wheels and one for the back. */
+  function goOver({ driver, horde, zombie, world }: ReturnType<typeof into>, go: number) {
+    let [over, again] = [0, 0];
+    for (let t = 0; t < 12; t += STEP) {
+      const felt = driver.step(STEP, { go, turn: 0 });
+      over += felt.over;
+      again += felt.met.length;
+      expect(Math.abs(driver.speed), `${t}`).toBeGreaterThan(0.5);
+      horde.step(STEP, { ...seatIn(world.van), dark: false, busy: false, held: false, driving: driver.speed });
+      if (over === 2) break;
+    }
+    expect(over).toBe(2);
+    expect(again).toBe(0);
+    expect(zombie.alive).toBe(false);
   }
 
-  it('stops dead if it runs into one slowly, and knocks it down at speed, without killing it', () => {
+  it('pushes one over if it runs into it slowly, knocks it down at speed, and either way goes over it, and it stays down', () => {
     const slow = into(0.25, 1.2);
     expect(slow.met).toBe(1);
     expect(slow.before).toBeLessThan(RAMMING.floors);
-    expect(slow.after).toBe(0);
-    expect(slow.zombie.up).toBe(true);
+    expect(slow.after).toBeGreaterThan(0.5);
+    expect(slow.zombie.mood).toBe('stagger');
+    goOver(slow, 0.25);
     slow.world.free();
 
     const fast = into(1, 9);
@@ -126,9 +148,108 @@ describe('the van and them', () => {
     expect(fast.after).toBeGreaterThan(2);
     expect(fast.after).toBeLessThan(fast.before);
     expect(fast.zombie.mood).toBe('floored');
-    for (let t = 0; t < 14 && !fast.zombie.up; t += STEP) fast.horde.step(STEP, { x: 0, z: 0, dark: false, busy: false, held: false });
-    expect(fast.zombie.up).toBe(true);
+    goOver(fast, 1);
     fast.world.free();
+  });
+
+  it('gets you out of a crowd, forwards or backwards, but not for nothing', () => {
+    for (const go of [1, -1]) {
+      const world = open();
+      const { horde, count } = among(world);
+      const driver = new Driver(world, horde);
+      const from = world.van;
+      // Right up against it, all the way round.
+      const round = [[-0.8, -4.9], [0, -5], [0.8, -4.9], [-0.4, -5.6], [0.5, -5.6], [-0.7, 0.6], [0, 0.6], [0.7, 0.6], [-0.3, 1.2], [0.4, 1.2], [1.6, -3.4], [1.6, -2.7], [-1.6, -3.4], [-1.6, -2.7]] as const;
+      for (const [across, along] of round) {
+        const { x, z } = onVan(from, across, along);
+        Object.assign(put(horde, x, z), { alarm: 1, sure: true, mood: 'chase', goal: seatIn(from) });
+      }
+      const gone = () => Math.hypot(driver.drive.x - from.x, driver.drive.z - from.z);
+      driver.start();
+      let [time, stuck, before] = [0, 0, 0];
+      for (; time < 20 && gone() < 6; time += STEP) {
+        driver.step(STEP, { go, turn: 0 });
+        if (driver.running) stuck = Math.abs(driver.speed) < 0.3 ? stuck + STEP : 0;
+        expect(stuck, `${go} at ${gone().toFixed(1)}`).toBeLessThan(0.5);
+        if (gone() < 2) before = count.beats;
+        horde.step(STEP, { ...seatIn(world.van), dark: false, busy: false, held: false, driving: driver.speed });
+      }
+      expect(time, `${go}`).toBeLessThan(10);
+      expect(before, `${go}`).toBeGreaterThan(3);
+      expect(count.grabs).toBe(0);
+      // Whoever was in the way went under it, and the rest are still coming.
+      expect(horde.zombies.filter(({ alive }) => !alive).length, `${go}`).toBeGreaterThan(1);
+      expect(horde.zombies.filter(({ alive }) => alive).length, `${go}`).toBeGreaterThan(3);
+      world.free();
+    }
+  });
+
+  it('shoves furniture out of its way, whatever you’ve dropped and wherever, and leaves it beside the road', () => {
+    const world = open();
+    watched(world);
+    // Up the road a bit, and then right at the end of it, where there's a barrier to be squashed against.
+    const places = [onward(world, 7), world.van] as const;
+    for (const type of ['television', 'wardrobe', 'armchair', 'suitcase', 'sofa', 'floorLamp'] as const) {
+      for (const [place, go, along, turn] of [[0, -1, 0.55, 0], [0, -1, 1.5, 0.6], [0, 1, -5.2, 0.3], [0, 1, -12, 1.2], [1, -1, 0.55, 0]] as const) {
+        const say = `${type} ${place} ${go} ${along}`;
+        const from = places[place];
+        world.parkVan(from);
+        const { x, z } = onVan(from, 0.15, along);
+        const { id } = world.store.add(type, 0, { place: 'hands', rest: 0 });
+        world.toss(id, new Vector3(x, YARD.road + 0.02, z), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), from.yaw + turn), 0, new Vector3());
+        world.settleNow();
+        const was = world.boxOf(id).low.clone();
+        const driver = new Driver(world, null);
+        driver.run();
+        const gone = () => Math.hypot(driver.drive.x - from.x, driver.drive.z - from.z);
+        const far = go > 0 ? 14 : 5;
+        let [time, slowest] = [0, Infinity];
+        for (; time < 14 && gone() < far; time += STEP) {
+          driver.step(STEP, { go, turn: 0 });
+          world.step(STEP);
+          if (time > 0.6) slowest = Math.min(slowest, Math.abs(driver.speed));
+        }
+        expect(gone(), say).toBeGreaterThan(far - 0.1);
+        expect(slowest, say).toBeGreaterThan(0.6);
+        for (let t = 0; t < 2; t += STEP) {
+          driver.step(STEP, { go: 0, turn: 0 });
+          world.step(STEP);
+        }
+        world.settleNow();
+        const { low, high } = world.boxOf(id);
+        expect(low.y, say).toBeGreaterThan(YARD.road - 0.08);
+        expect(low.y, say).toBeLessThan(0.3);
+        expect(low.distanceTo(was), say).toBeGreaterThan(0.3);
+        expect(Math.hypot(low.x - was.x, low.z - was.z), say).toBeLessThan(20);
+        expect(outOf(vanBlock(world.van), (low.x + high.x) / 2, (low.z + high.z) / 2).away, say).toBeGreaterThan(0);
+        world.vanish(id);
+      }
+    }
+    world.free();
+  });
+
+  it('knocks small things aside too, and never loses one', () => {
+    const world = open();
+    watched(world);
+    const from = world.van;
+    const left = (['tin', 'book', 'bear', 'bottle', 'jumper'] as const).map((type, i) => {
+      const { x, z } = onVan(from, -0.8 + i * 0.4, -6 - i * 0.7);
+      const { id } = world.store.add(type, 0, { place: 'hands', rest: 0 });
+      world.toss(id, new Vector3(x, YARD.road + 0.05, z), new Quaternion(), 0, new Vector3());
+      return id;
+    });
+    world.settleNow();
+    const driver = new Driver(world, null);
+    driver.run();
+    let knocked = 0;
+    for (let t = 0; t < 4; t += STEP) {
+      knocked += driver.step(STEP, { go: 0.6, turn: 0 }).knocked;
+      world.step(STEP);
+    }
+    world.settleNow();
+    expect(knocked).toBeGreaterThan(2);
+    for (const id of left) expect(world.boxOf(id).low.y, id).toBeGreaterThan(YARD.road - 0.1);
+    world.free();
   });
 
   it('is beaten on while you sit in it, and they can’t get hold of you', () => {

@@ -697,6 +697,15 @@ export class Sound {
     this.#burst(to, { from: 380, to: 130, long: 0.18, loud: 0.5 + hard * 0.4, q: 0.7 });
   }
 
+  /** Something soft going under the wheels: a thump, and the springs. */
+  rolledOver(): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    this.#tone(to, { from: 78, to: 34, long: 0.2, loud: 0.95 });
+    this.#burst(to, { from: 260, to: 90, long: 0.16, loud: 0.55, q: 0.8 });
+    this.#burst(to, { at: 0.09, from: 1500, to: 900, long: 0.09, loud: 0.07, q: 6 });
+  }
+
   /** A hand on the outside of the van, heard from in it. */
   cabThump(): void {
     const to = this.#place(null, 1);

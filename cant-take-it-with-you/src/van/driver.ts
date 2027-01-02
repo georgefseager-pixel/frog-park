@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { onVan, VAN_OUT, type Plan, type VanPose } from '../house/plan';
 import { roomFor } from '../player/walk';
-import { BODY, CAB, DRIVING, NOISE_METRES, RAILS, RAMMING } from '../tuning';
+import { BODY, CAB, DRIVING, NOISE_METRES, PLOUGHING, RAILS, RAMMING } from '../tuning';
 import type { World } from '../world/world';
 import type { Horde } from '../zombies/horde';
 import type { Zombie } from '../zombies/mind';
@@ -17,6 +17,10 @@ export type Felt = {
   readonly met: readonly { readonly zombie: Zombie; readonly speed: number }[];
   /** Things knocked out of the way. */
   readonly knocked: number;
+  /** How many times a wheel has just gone over somebody. */
+  readonly over: number;
+  /** How hard it has just hit some furniture, from 0 to 1. */
+  readonly shoved: number;
   /** The engine has just caught. */
   readonly started: boolean;
 };
@@ -69,7 +73,14 @@ export class Driver {
   /** Stands still where it is, engine or no engine. */
   park(): void {
     this.drive.halt();
-    if (!this.world.vanParked) this.world.parkVan(this.drive.pose);
+    if (!this.world.vanParked) this.#stand();
+  }
+
+  /** It has come to rest. Anything that ended up under it is stood beside it. */
+  #stand(): void {
+    this.world.parkVan(this.drive.pose);
+    if (this.#shoved) this.world.clearVan();
+    this.#shoved = false;
   }
 
   /** Put somewhere else by something other than driving. */
@@ -90,24 +101,74 @@ export class Driver {
       this.#rumble(dt);
       // The wheel still turns, standing still.
       drive.step(dt, { go: 0, turn: going.turn }, []);
-      if (!world.vanParked) world.parkVan(drive.pose);
-      return { bump: 0, met: [], knocked: 0, started };
+      if (!world.vanParked) this.#stand();
+      return { bump: 0, met: [], over: 0, knocked: 0, shoved: 0, started };
     }
     const was = drive.speed;
     const { bump } = drive.step(dt, going, world.vanWay);
     if (drive.speed !== 0 || !world.vanParked) world.rollVan(drive.pose);
-    const met = this.horde?.meetVan(drive.pose, drive.speed || was) ?? [];
+    const { met, leaning, over } = this.horde?.meetVan(drive.pose, drive.speed || was, dt) ?? { met: [], leaning: 0, over: 0 };
     for (const { speed } of met) {
-      // Run into one slowly and it's like running into a post.
-      if (speed < RAMMING.floors) drive.halt();
-      else drive.speed *= RAMMING.keeps;
+      if (speed >= RAMMING.floors) this.#slowBy(RAMMING.keeps);
       this.#noise(speed < RAMMING.floors ? NOISE_METRES.thump : NOISE_METRES.hitWithVan);
     }
+    if (over) {
+      this.#slowBy(RAMMING.rolls ** over);
+      this.#noise(NOISE_METRES.thump);
+    }
+    // It never stops for them, but it has to push its way through a crowd.
+    if (leaning) drive.speed = Math.sign(drive.speed) * Math.min(Math.abs(drive.speed), RAMMING.pushes / (1 + RAMMING.each * (leaning - 1)));
     if (bump > 0.5) this.#noise(Math.min(NOISE_METRES.scrape + bump * 3, NOISE_METRES.crash));
     const knocked = this.#shove(dt, was);
+    const shoved = this.#plough(dt, was);
     this.#rumble(dt);
-    return { bump, met, knocked, started };
+    return { bump, met, over, knocked, shoved, started };
   }
+
+  /** Loses some of its speed to something, but never so much that it's stuck there. */
+  #slowBy(keeps: number): void {
+    const fast = Math.abs(this.drive.speed);
+    this.drive.speed = Math.sign(this.drive.speed) * Math.max(fast * keeps, Math.min(fast, RAMMING.pushes));
+  }
+
+  /** Furniture it has run into gets shoved off to one side, and the heavier it is the more that costs. Returns how hard it hit any. */
+  #plough(dt: number, speed: number): number {
+    const { world, drive } = this;
+    for (const [id, left] of this.#shoving) {
+      if (left > dt) this.#shoving.set(id, left - dt);
+      else this.#shoving.delete(id);
+    }
+    const fast = Math.abs(speed);
+    if (fast < 0.05) return 0;
+    const [cos, sin] = [Math.cos(drive.yaw), Math.sin(drive.yaw)];
+    let hard = 0;
+    for (const id of world.againstVan(0.03 + fast * dt)) {
+      if (world.unsquash(id)) {
+        this.#shoving.set(id, PLOUGHING.again);
+        continue;
+      }
+      if (this.#shoving.has(id)) continue;
+      const { low, high } = world.boxOf(id);
+      const [dx, dz] = [(low.x + high.x) / 2 - drive.x, (low.z + high.z) / 2 - drive.z];
+      const [across, along] = [dx * cos - dz * sin, dx * sin + dz * cos];
+      const ahead = speed > 0 ? along < VAN_OUT.front + 0.3 : along > VAN_OUT.back - 0.3;
+      const side = across < 0 ? -1 : 1;
+      // Ahead of the van and out to whichever side is nearer, or only out, if it's beside it.
+      const [on, out] = [ahead ? -Math.sign(speed) * (fast * 1.1 + 0.5) : 0, side * (1.1 + fast * 0.3)];
+      world.shove(id, new Vector3(out * cos + on * sin, 0.5 + Math.min(fast, 5) * 0.12, -out * sin + on * cos), new Vector3(0, -side * Math.sign(speed) * (0.6 + fast * 0.2), 0));
+      this.#shoving.set(id, PLOUGHING.again);
+      this.#shoved = true;
+      const weight = world.store.weightOf(id);
+      if (ahead) this.#slowBy(1 - Math.min(weight / PLOUGHING.heavy, 1) * PLOUGHING.costs);
+      hard = Math.max(hard, Math.min((0.25 + fast / 6) * (0.4 + weight / 60), 1));
+      this.#noise(Math.min(NOISE_METRES.scrape + fast * 2 + weight * 0.15, NOISE_METRES.crash));
+    }
+    return hard;
+  }
+  /** Furniture that's on its way already, and how long until it can be shoved again. */
+  readonly #shoving = new Map<string, number>();
+  /** Whether it has shoved any since it last stood still. */
+  #shoved = false;
 
   /** Takes itself along the drive at home to `z`, and stops just there. Returns how far there is still to go. */
   glide(dt: number, z: number, top: number): number {

@@ -637,7 +637,7 @@ export class Game {
     const { ride, sound, light } = this;
     const driving = this.#mode === 'drive' && this.#dying === null;
     const coming = ride.going === 'in';
-    const { bump, met, knocked, out } = ride.step(dt, driving ? this.#thumbs : null);
+    const { bump, met, over, knocked, shoved, out } = ride.step(dt, driving ? this.#thumbs : null);
     if (ride.seated) {
       Object.assign(this.#at, ride.seat, { y: 0 });
       this.#height = 0;
@@ -659,7 +659,15 @@ export class Game {
       sound.ranInto(MathUtils.clamp(speed / 7, 0, 1));
       this.#kick = Math.max(this.#kick, 0.5);
     }
-    if (knocked) this.view.shadowsStale = true;
+    if (over) {
+      sound.rolledOver();
+      this.#kick = Math.max(this.#kick, 0.45);
+    }
+    if (shoved) {
+      sound.crash(shoved * 0.5);
+      this.#kick = Math.max(this.#kick, shoved * 0.6);
+    }
+    if (knocked || shoved) this.view.shadowsStale = true;
     if (ride.seated && !ride.home && !ride.off && this.journey.trips <= 1 && this.ready && !this.#toldHow) {
       this.#toldHow = true;
       this.#buttons.tell('Left thumb drives. Right thumb looks round', 5);
@@ -849,7 +857,7 @@ export class Game {
     if (life.dead) this.#die();
     else {
       if (how === 'fall') this.#buttons.tell('You landed badly');
-      else if (life.wounds > wounds) this.#buttons.tell(how === 'glass' ? 'You’ve cut yourself' : 'You’re bleeding');
+      else if (life.wounds > wounds) this.#buttons.tell(how === 'glass' ? 'You’ve cut yourself. You need a bandage' : 'You’re bleeding. You need a bandage');
       this.outside.saveNow();
     }
   }
@@ -1518,8 +1526,9 @@ export class Game {
   /** How fast you go with furniture in your arms. */
   #load({ id, type }: Item): { readonly walk: number; readonly run: number; readonly feels: number } {
     const { wide, handle } = typeOf(type);
-    const load = pacesWith(this.store.weightOf(id), handle);
-    return wide ? { ...load, walk: BODY.shiftSpeed, run: 0 } : load;
+    const home = this.world.site === 'home';
+    const load = pacesWith(this.store.weightOf(id), handle, home);
+    return wide ? { ...load, walk: home ? BODY.shiftSpeedAtHome : BODY.shiftSpeed, run: 0 } : load;
   }
 
   take(id: string): void {
@@ -2074,7 +2083,7 @@ export class Game {
     this.#stride += gone * (running ? 3.6 : 4.4);
     if (Math.floor(this.#stride / Math.PI) !== steps) {
       const weight = item && load ? this.store.weightOf(item.id) : null;
-      this.sound.step(running, weight ?? 0);
+      this.sound.step(running, this.world.site === 'home' ? feels : (weight ?? 0));
       this.danger.noise(this.#at, stepNoise(speed, running, weight), 0.07);
     }
     const bounce = Math.min(speed / BODY.walkSpeed, 1.7) * BODY.bobHeight;

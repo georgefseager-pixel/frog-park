@@ -40,6 +40,11 @@ const NONE = { x: 0, y: 0, z: 0 };
 /** Things hit the house and each other. The player is only ever asked about. */
 const THINGS = (0x0001 << 16) | 0x0001;
 const PLAYER = (0x0002 << 16) | 0x0000;
+/** The van, and the furniture it's shoving along. Nothing else feels it. */
+const PLOUGH = (0x0004 << 16) | 0x0004;
+const PLOUGHED = (0x0005 << 16) | 0x0005;
+
+type Stood = { readonly at: Vector3; readonly turn: Quaternion };
 
 export class Solids {
   readonly #world: RAPIER.World;
@@ -53,6 +58,7 @@ export class Solids {
   #guards: { readonly collider: RAPIER.Collider; readonly part: Part }[] = [];
   /** Parts of the house that move, such as doors. */
   readonly #props = new Map<string, { readonly collider: RAPIER.Collider; readonly part: Part }>();
+  #plough: { readonly body: RAPIER.RigidBody; was: Stood; to: Stood } | null = null;
   #stale = true;
 
   constructor(
@@ -128,6 +134,36 @@ export class Solids {
     }
     if (box) this.#props.set(name, this.#turnedBox(box, at, turn, kind, name));
     this.#stale = true;
+  }
+
+  /** Something on the move that shoves furniture along with it, and where it has got to. Null once it has stopped. */
+  plough(box: Box | null, at = new Vector3(), turn = new Quaternion()): void {
+    if (!box) {
+      if (this.#plough) this.#world.removeRigidBody(this.#plough.body);
+      this.#plough = null;
+      return;
+    }
+    const to: Stood = { at: at.clone(), turn: turn.clone() };
+    if (this.#plough) {
+      this.#plough.to = to;
+      return;
+    }
+    const { rapier } = this;
+    const half = box.high.clone().sub(box.low).multiplyScalar(0.5);
+    const middle = box.low.clone().add(half);
+    const body = this.#world.createRigidBody(rapier.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x, at.y, at.z).setRotation(turn));
+    this.#world.createCollider(rapier.ColliderDesc.cuboid(half.x, half.y, half.z).setTranslation(middle.x, middle.y, middle.z).setFriction(0.1).setCollisionGroups(PLOUGH), body);
+    this.#plough = { body, was: to, to };
+  }
+
+  /** Sends something that's loose on its way in front of the plough, faster than it was going if need be. */
+  shove(id: string, velocity: Vector3, spin: Vector3): void {
+    const entry = this.#entries.get(id);
+    if (!entry?.moving) return;
+    for (let i = 0; i < entry.body.numColliders(); i++) entry.body.collider(i).setCollisionGroups(PLOUGHED);
+    entry.time = entry.still = 0;
+    entry.body.setLinvel(velocity, true);
+    entry.body.setAngvel(spin, true);
   }
 
   /** Lets go of all the physics, when leaving a place. */
@@ -238,6 +274,14 @@ export class Solids {
   /** Moves whatever's falling. Returns those that have come to rest, which stay where they are. */
   step(dt: number): string[] {
     this.#world.timestep = Math.min(Math.max(dt, 1 / 240), 1 / 45);
+    if (this.#plough) {
+      const { body, was, to } = this.#plough;
+      body.setTranslation(was.at, false);
+      body.setRotation(was.turn, false);
+      body.setNextKinematicTranslation(to.at);
+      body.setNextKinematicRotation(to.turn);
+      this.#plough.was = to;
+    }
     this.#world.step();
     this.#stale = false;
     const settled: string[] = [];

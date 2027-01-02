@@ -1,11 +1,11 @@
 /** Everyone in one place who isn't you: what they can hear, where they come from, and how they get about. */
 import { Vector3 } from 'three';
-import { GLASS, houseAt, houseBlocks, linesOf, lowWalls, onVan, OUTER, outhouseAt, plotAt, roomUnder, STOREY, storeyOf, vanBlock, VAN_OUT, YARD, type Plan, type VanPose } from '../house/plan';
+import { fromVan, GLASS, houseAt, houseBlocks, linesOf, lowWalls, onVan, OUTER, outhouseAt, plotAt, roomUnder, STOREY, storeyOf, vanBlock, VAN_OUT, YARD, type Plan, type VanPose } from '../house/plan';
 import type { Site } from '../items/store';
 import { floorAt, outOf, walkTo, type Block, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
 import { typeOf } from '../items/catalogue';
-import { NOISE_METRES, RAMMING, WAYS, ZOMBIES } from '../tuning';
+import { DRIVING, NOISE_METRES, RAMMING, WAYS, ZOMBIES } from '../tuning';
 import { besideVan, seatIn } from '../van/driver';
 import type { World } from '../world/world';
 import { awayFrom, Zombie, type Around, type Beating, type Blow, type Cry, type Over, type SavedZombie } from './mind';
@@ -553,10 +553,12 @@ export class Horde {
     return { seat: this.#seat, at: aside ? { ...onVan(van, Math.sign(across) * (VAN_OUT.half + RAMMING.arm), -3.15), y: 0 } : from, close: away < RAMMING.arm + 0.14 };
   }
 
-  /** The van has got to where some of them are. Says who it hit, and how hard. */
-  meetVan(van: VanPose, speed: number): { readonly zombie: Zombie; readonly speed: number }[] {
+  /** The van has got to where some of them are. Says who it hit, and how hard, how many it's leaning on, and how many times a wheel has gone over one. */
+  meetVan(van: VanPose, speed: number, dt: number): { readonly met: readonly { readonly zombie: Zombie; readonly speed: number }[]; readonly leaning: number; readonly over: number } {
     const met: { zombie: Zombie; speed: number }[] = [];
-    if (this.site === 'home') return met;
+    let leaning = 0;
+    if (this.site === 'home') return { met, leaning, over: 0 };
+    const over = this.#rollOver(van);
     const outline = vanBlock(van);
     const fast = Math.abs(speed);
     const way = { x: -Math.sin(van.yaw) * Math.sign(speed), z: -Math.cos(van.yaw) * Math.sign(speed) };
@@ -573,13 +575,50 @@ export class Horde {
       }
       const from = { x: zombie.x - way.x - nx * 0.4, z: zombie.z - way.z - nz * 0.4, y: zombie.y };
       const hard = Math.min(1.6 + fast * 0.75, 6);
-      if (fast >= RAMMING.floors) zombie.floor(from, hard, { side: this.rng() - 0.5, hard: 1 });
-      else zombie.knock(from, ZOMBIES.shoved, 1.5, { side: this.rng() - 0.5 });
-      this.told.cry(zombie, fast >= RAMMING.floors ? 'fall' : 'hurt');
-      met.push({ zombie, speed: fast });
+      if (fast >= RAMMING.floors) {
+        zombie.floor(from, hard, { side: this.rng() - 0.5, hard: 1 });
+        this.told.cry(zombie, 'fall');
+        met.push({ zombie, speed: fast });
+        continue;
+      }
+      // Too slow to knock one flying. It's pushed along until it loses its footing.
+      leaning++;
+      zombie.x += nx * (ZOMBIES.radius - away);
+      zombie.z += nz * (ZOMBIES.radius - away);
+      if (zombie.leant === null) {
+        const [least, most] = RAMMING.gives;
+        zombie.knock(from, ZOMBIES.shoved, 0.6, { side: this.rng() - 0.5 });
+        zombie.leant = least + this.rng() * (most - least);
+        this.told.cry(zombie, 'hurt');
+        met.push({ zombie, speed: fast });
+      } else if ((zombie.leant -= dt) <= 0) {
+        zombie.floor(from, 1.6, { side: this.rng() - 0.5 });
+        this.told.cry(zombie, 'fall');
+      }
     }
-    return met;
+    return { met, leaning, over };
   }
+
+  /** Anyone on the ground under the wheels doesn't get up again. It's a bump for each axle, whoever it was. */
+  #rollOver(van: VanPose): number {
+    const was = this.#rolled ?? van;
+    this.#rolled = van;
+    let bumps = 0;
+    if (Math.hypot(van.x - was.x, van.z - was.z) > 2) return bumps;
+    for (const zombie of this.zombies) {
+      if (zombie.up) continue;
+      const at = zombie.lies ?? zombie;
+      if (Math.abs(at.x - van.x) > 6 || Math.abs(at.z - van.z) > 6) continue;
+      const [now, before] = [fromVan(van, at), fromVan(was, at)];
+      if (Math.abs(now.across) > VAN_OUT.half) continue;
+      const wheels = [-DRIVING.axle, -DRIVING.axle - DRIVING.wheelbase].filter((axle) => now.along < axle !== before.along < axle).length;
+      if (!wheels) continue;
+      bumps += wheels;
+      if (zombie.alive) zombie.crush();
+    }
+    return bumps;
+  }
+  #rolled: VanPose | null = null;
 
   step(dt: number, given: Seen): void {
     const seated = typeof given.driving === 'number' && this.site !== 'home';

@@ -533,6 +533,12 @@ export function onVan({ x, z, yaw }: VanPose, across: number, along: number): { 
   return { x: x + across * cos + along * sin, z: z - across * sin + along * cos };
 }
 
+/** And the other way about: where a point is from the van's side of things. */
+export function fromVan({ x, z, yaw }: VanPose, at: { readonly x: number; readonly z: number }): { across: number; along: number } {
+  const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
+  return { across: (at.x - x) * cos - (at.z - z) * sin, along: (at.x - x) * sin + (at.z - z) * cos };
+}
+
 /** The ground it covers, and a bit more if you ask. */
 export function vanBlock(pose: VanPose, more = 0): Block {
   const { half, back, front } = VAN_OUT;

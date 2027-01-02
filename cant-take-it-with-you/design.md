@@ -59,6 +59,7 @@ The game is first person throughout, because decorating a home is only satisfyin
 | Drive | The same left thumb: push forward to go, a little for a crawl and all the way for flat out, sideways to steer, back to brake and then reverse. Let go to stop. The right thumb looks about |
 | Get in and out | Look at either side of the cab, and use the button. Start, Switch off and Get out are buttons once you’re in it |
 | Drop what you’re carrying | One large button, always visible while your hands are full |
+| Change clothes, or your bag (Phase 9) | A button at the top left |
 
 - Buttons name the action: Search, Take, Carry, Open. Show two or three at most.
 - Small items need generous aim assist. If a mug and the shelf behind it are both under the thumb, pick the mug.
@@ -83,8 +84,8 @@ Everything has a footprint on a grid, like Resident Evil’s inventory. Items ca
 
 | Space | Starting grid | Fits, for example |
 | --- | --- | --- |
-| Backpack | 6 × 5 | A bear, a crowbar, three tins, two bottles of water |
-| Hiking rucksack (found) | 7 × 6 | A gnome collection |
+| Small rucksack, which you start with | 6 × 5 | A bear, a crowbar, three tins, two bottles of water |
+| Better bags, when you find them | Up to 8 × 7. See Bags | A gnome collection |
 | Hatchback | 8 × 6 | An armchair, a chest of drawers and a few loose finds |
 | Van | 11 × 8 | A sofa, a wardrobe and a grandfather clock, with gaps to fill |
 | Horsebox | 10 × 6, one space reserved for a large animal | A horse and its bucket |
@@ -108,6 +109,27 @@ Starting footprints for common items:
 | Café espresso machine | 3 × 2 |
 
 If an item doesn’t fit where it’s dropped, try the rotated version before refusing.
+
+### Bags
+
+You start with a small rucksack. There are better ones out there, and each kind holds a different amount.
+
+| Bag | Grid | Where you might find one |
+| --- | --- | --- |
+| Small rucksack | 6 × 5 | It’s yours from the start |
+| School bag | 6 × 6 | A child’s bedroom, or hung up in a hall |
+| Sports holdall | 8 × 5 | The bottom of a wardrobe |
+| Hiking rucksack | 7 × 6 | The cupboard under the stairs, or a shed |
+| Big travelling rucksack | 8 × 7 | Hardly ever, in the house of someone who went places |
+
+- **They’re fairly rare.** Most trips turn up none, so finding a better one is an event. The biggest might take many trips.
+- **You wear one at a time,** and swap it for another when you find one. It works the same way as changing clothes.
+- **Your things come across with you,** laid out just as they were. If they won’t all go in the new one, take something out first.
+- **The old one is still a thing.** Leave it where the new one was, or take it home to hang up or keep things in. It can’t go inside the bag you’re wearing.
+- **You’re told what you’re getting** before you swap, such as “Hiking rucksack. Holds more.”
+- **Each looks like what it is,** and comes in a few colours and made-up makes.
+
+The sizes are a starting point, to be settled by playing.
 
 ### Hauling
 
@@ -143,10 +165,11 @@ You drive the van yourself, from the driver’s seat, into every area and out ag
 - **The engine is one of the loudest things you own.** Creeping along is quieter than driving fast, and too low for them to follow: they only go to where they first heard it. At speed they can follow it all the way. Turning it off matters.
 - **The van is wherever you left it.** You load it there, and you have to get back to it. Which way it’s pointing and how much room there is behind it both matter when you’re in a hurry.
 - **Streets are built to be driven:** parked cars, things in the road, and at least one way in and out.
-- **It can’t get stuck for good.** From anywhere it will go, there’s a way to drive it out again. It bumps to a stop against anything solid, and pushes small things aside.
+- **It can’t get stuck for good.** From anywhere it will go, there’s a way to drive it out again. It bumps to a stop against walls, parked cars and the like. Anything loose, such as a television you’ve dropped behind it, gets shoved out of the way. Heavier things slow it down more, and it all makes a noise.
 - **Reversing is done by the mirror,** which gets bigger while you’re going backwards.
-- **Sitting in it isn’t safe.** They come to the noise, and beat on it once it’s stopped and they see you in there. The side windows crack, then go, and then they can reach you. Driving off is the answer.
-- **Hitting one knocks it down,** and doesn’t kill it. Slowly, it’s like hitting a post: the van stops dead. There’s no gore.
+- **Reaching it should feel like a lucky escape.** However many are round it, they never stop it dead, so you’re never sat there with nothing you can do.
+- **It isn’t a safe place to be, though.** They come to the noise, and beat on it while it’s standing still or pushing through a crowd. The side windows crack, then go, and then they can reach you. Driving off is the answer.
+- **It runs them over.** Hit one at speed and it goes straight down. Slower, and the van leans on it until it loses its footing. Either way the van goes over it with a bump, and it doesn’t get up again. Each one slows you down and makes a noise, and there’s no gore.
 - **If it looks like a house, you can go in it.** Nothing at the edge of a street is there only for show. What’s beyond is hedges, trees, walls and sky.
 - **The drive there and back is part of the trip.** You see the van on the road and the time going by, never a blank screen that looks as if the game has stopped.
 - **Leaving means driving out,** the way you came in.
@@ -187,6 +210,7 @@ You should never walk into a room already knowing what’s there. The owner make
   - **It matters once you’re inside.** You can walk straight in, and so can anything else: there’s no shutting yourself in behind a door that isn’t there.
   - **Most homes haven’t been touched,** and the nearest one on a first trip never has. They should look lived in.
 - **Sheds and greenhouses can be searched too.** They’re at the bottom of some gardens, with a bench and whatever was left on it. Some have next to nothing in them. Others have tools, camping things, a can of fuel or even a generator. Some sheds are padlocked, and forcing one open is loud. A shut shed is somewhere to hide and a greenhouse isn’t, and there’s only ever one way out.
+- **Car boots can be searched as well.** Most are locked, and need levering open with a crowbar. It takes a while, it’s noisy, and you’re out in the street with your back to everyone. Now and then somebody left one open. Inside is what people keep in the car: tools, a blanket, a can of fuel, shopping that never got unpacked, a suitcase for a holiday they didn’t get to. Plenty are empty, and you can’t tell until it’s up.
 
 **Let things fall as they may.** Don’t stage big moments or guarantee a special find on each street. Some trips will be extraordinary and some won’t, and the odds alone decide.
 
@@ -206,7 +230,7 @@ Practical items keep you alive and let you do things. Fun items are there becaus
 | --- | --- | --- |
 | Supplies | Tins, fresh food that’s probably gone off, water, bandages, fuel, batteries, coffee beans | Used up, by you or by your things |
 | Comforts | Toilet rolls, toothbrush, toothpaste, soap, pillows, blankets, cigarettes | Make life at home comfortable; some get used up |
-| Tools | Crowbar, cricket bat, tin opener, toolbox, hiking rucksack | Quieter entry, defence, repairs, more space |
+| Tools | Crowbar, cricket bat, tin opener, toolbox, better bags | Quieter entry, defence, repairs, more space |
 | Equipment | Generator, camping stove, water butt, wood burner, planters, seeds | Opens up something new to do at home |
 | Appliances | Fridge, toaster, espresso machine, lamps | Work when powered: keep food fresh, cook, brew, light a room |
 | Furniture | Sofa, bookcase, grandfather clock | Adds surfaces and storage |
@@ -243,7 +267,7 @@ The project owner would be disappointed not to see these. There should be lots m
 | Garden gnomes | Many variations |
 | Fun mugs | With pictures and words on |
 | Tea towels | Interesting ones |
-| Clothes | With good designs and graphics |
+| Clothes | With good designs and graphics, to wear or to keep. See Changing clothes |
 | Lampshades | Varied, and separate from the lamp: take one and put it up at home |
 | Pet things | Collars, mouse cages, fish tanks, beds and bowls. See Animals |
 | Houseplants and seeds | Dead plants in all sorts of pots, and packets of seeds. See Growing houseplants |
@@ -301,6 +325,18 @@ This is the model for the kind of extra the game should be full of: two things y
 - **Nothing explains it up front.** Look at a dead plant with seeds in the house, and the button says what you can do.
 
 **Keep adding things like this.** Learning to play something is another. They’re small, they use what’s already in the houses, and each one gives you something new to look for.
+
+### Catching rain
+
+Now and then it rains. Anything you’ve left outdoors in your own yard that can hold water will have filled up.
+
+- **Anything that looks as if it would hold water does:** a saucepan, a bucket, a washing-up bowl, a vase, a mug, an old bath. Each holds as much as it looks like it should, so a mug is a couple of sips and a water butt is days of it.
+- **It has to be out in the open.** Nothing fills indoors or under a roof.
+- **It doesn’t rain often,** so you can’t live on it. It’s a lucky morning, and a reason to have put the saucepans out.
+- **You see and hear it.** Rain on the roof and down the windows, wet ground, and water lying in whatever you left out.
+- **The rundown says so:** “It rained in the night. Two saucepans and the bucket filled up.”
+- **It’s the same water as any other.** Drink it, make coffee with it, or give it to the plants.
+- **Nothing tells you to do it.** The first time it rains on a bucket you left out by accident, you’ll work it out.
 
 ### Learning to play something
 
@@ -361,6 +397,7 @@ The house stands in its own ground, with a chain-link fence all the way round an
 - **It’s been made safe, by someone in a hurry:** fence panels, scaffold poles, pallets and sheets of corrugated iron, a padlock and chain. More makeshift yard than castle.
 - **The van has its own spot** at the end of the drive, inside the gate. It goes out through the gate and back in by itself.
 - **No zombies, ever.** None at the fence, none wandering past, none in the distance, and none to be heard.
+- **Everything’s lighter here.** Furniture is much easier to shift than it is out on a trip, and you can run with nearly all of it. There’s no risk, so there’s no reason to make arranging your home hard work.
 - **Noise doesn’t matter here.** Run the generator, play records all night, take a wardrobe to pieces. Being as loud as you like is part of what makes it home.
 - **It should be a relief to get back.** The gate shuts behind the van, and the sound changes: birds, wind, your own front door.
 
@@ -436,6 +473,24 @@ When you start a new game, you choose what your character likes: a favourite and
 - **The rundown shows it,** such as “Read *The Cold Nursery*. Hated it.”
 - **It changes what you bring home.** A shelf of crime novels should be a find for one player and easy to leave for another.
 
+### Changing clothes
+
+You’re always wearing something, and you can change it for anything you find. A button at the top left shows what you’ve got on.
+
+- **Swapping is quick.** Pick up something to wear and you can put it on there and then. What you were wearing goes where the new one came from.
+- **Most clothes are the same as each other** as far as the rules go. You wear the blue jumper because you like the blue jumper.
+- **Clothes can get ripped.** When a zombie gets you, it may tear your jumper, and you can see that it’s torn. Until you change it you’re easier to hurt, so a spare is worth having.
+- **A few make a small difference,** and the game says what before you put them on, in a few words:
+
+| Wearing | Does | It says |
+| --- | --- | --- |
+| A leather jacket | Takes some of the harm out of an attack | Tougher |
+| Slippers | Make your steps quieter | Quieter |
+| A diving helmet | Takes a lot of the harm out of an attack, but can be heard a long way off | Much tougher. Much louder |
+
+- **Small, apart from the odd daft one.** Nobody should have to dress for battle. The diving helmet is meant to be a rare and ridiculous find, with a real price to wearing it.
+- **Anything you aren’t wearing is still a thing.** It can be folded, hung up, put in a drawer or left on the floor.
+
 ### Smoking
 
 When you start a new game, you can also choose for your character to be a smoker. It’s off unless you turn it on.
@@ -476,6 +531,7 @@ Only food and water are compulsory. Comfort and boredom make the rest worth havi
 | A camping stove | Gas canisters | Hot meals from tins and dried food |
 | A dead houseplant | Seeds, and a little water each day | A plant of your own, and then a windowsill of them |
 | Planters | Seeds, compost, water | A slow supply of fresh food |
+| A bucket, a saucepan, a water butt | Leaving outdoors, and a bit of rain | Free water, now and then |
 | Hens or a cat | Feed | Eggs, or simply a cat |
 | Too many gnomes | Another bookcase | A bigger space problem |
 
@@ -502,6 +558,7 @@ Survival exists to push the player out of the door. Playing carefully should wor
 ### Needs
 
 - Food and water fall steadily. At zero, health drains slowly enough to allow one more trip.
+- An open wound bleeds, which drains health until you bandage it but never kills you by itself. The screen says “Bleeding”, with a drop for each wound.
 - Fuel limits how far you can go, so distant regions cost more. It also runs your generator.
 - Comfort and boredom depend on your home. See Days at home.
 - You get home in the late afternoon however quick you were, with the evening to put things away, eat and potter about.
@@ -532,6 +589,7 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 | Dropping something | 3 to 4 m for a chair, 14 m or more for something heavy |
 | Forcing a door by hand | 25 m |
 | Forcing a door with a crowbar | 7 m |
+| Levering open a car boot | 12 m |
 | Opening a window, or climbing through one | 4 to 5 m |
 | Shoving or swinging | 4 m, and 7 m when it lands |
 | Stomping on one that’s down | 6 m |
@@ -540,7 +598,7 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 | A door coming down | 17 m |
 | Starting the van | 30 m |
 | Driving | 9 m with the engine ticking over, 11 m at a crawl, 35 m or more at speed |
-| Running into something | 8 m for a scrape, 24 m for a zombie, 30 m for a crash |
+| Running into something | 8 m for a scrape, 24 m for a zombie, 30 m for a crash. Furniture is in between, and louder the heavier it is |
 | Getting in or out of the van | 5 to 6 m |
 | Running a generator | 20 m, for as long as it’s on. Only out on a trip: at home, noise does nothing |
 | Playing a radio or a record | 11 m, for as long as it’s on. Only out on a trip, too |
@@ -708,14 +766,15 @@ Phases 0 to 6 are built. Build one phase at a time, and play it on a real phone 
 
 ### Phase 8: Days at home
 
-- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Little touches, such as eating off a plate. Growing houseplants, from a dead one and some seeds. Instruments, and learning to play them from books. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help. Choosing whether they smoke, and cigarettes.
+- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Little touches, such as eating off a plate. Growing houseplants, from a dead one and some seeds. Instruments, and learning to play them from books. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help. Choosing whether they smoke, and cigarettes. Rain, every so often, and things left out in the yard filling up with it.
 - **Leave out:** anything that makes comfort or boredom a way to die.
 - **Done when:** the rundown matches what’s really in the home, at least 30 kinds of item affect it, and a well-filled home is clearly happier than a bare one.
 - **Play test:** does the rundown make you want to go and find something?
 
 ### Phase 9: More to want
 
-- **Build:** the other regions and their buildings, animals and the things they use, planters, the toy catalogue, more vehicles, and well over 60 item types, with everything under Must-have finds. Split this into one published update per region.
+- **Build:** the other regions and their buildings, animals and the things they use, planters, the toy catalogue, more vehicles, and well over 60 item types, with everything under Must-have finds. Split this into one published update for clothes, bags and car boots, which comes first, then one per region.
+- **Build, clothes, bags and car boots:** wearing what you find, and swapping it with what you’ve got on. Jumpers that get ripped, the few clothes that make a difference, and better bags to find. Parked cars with boots to break into.
 - **Leave out:** new systems that aren’t in this doc.
 - **Done when:** each region has its own buildings and at least five items you rarely find elsewhere, and nothing under Must-have finds is missing.
 - **Play test:** do two players end up with completely different homes?
@@ -756,7 +815,7 @@ None of these block Phases 0 to 3.
 
 | Question | Options | Suggested default |
 | --- | --- | --- |
-| What happens if you drive into a zombie? | Nothing, it’s knocked down, or it damages the van | Knocked down and not killed. It’s loud, it stops you dead at low speed, and there’s no gore |
+| What happens if you drive into a zombie? | Nothing, it’s knocked down, or it damages the van | Decided: the van runs it over, and it stays down. It’s loud, it slows you, and there’s no gore |
 | Can you move house? | One home for life, or move and leave behind what won’t fit | One home for life |
 | How many floors do houses have? | Bungalows only, or two storeys | Bungalows first; add upstairs in Phase 6 |
 | Do bites infect you? | Yes, as in Project Zomboid, or injuries only | Injuries only, so death stays fair |

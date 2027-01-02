@@ -45,7 +45,7 @@ export class Gauges {
   readonly #hurt = find('#hurt');
   readonly #sense = find('#sense');
   readonly #each: Record<Name, { readonly box: HTMLElement; readonly level: SVGElement }>;
-  readonly #wounds: HTMLElement;
+  readonly #wounds = find('#wounds');
   readonly #breath = find('#breath');
   #puff = '';
   #now = '';
@@ -61,9 +61,6 @@ export class Gauges {
       return made;
     };
     this.#each = { Food: make('Food'), Water: make('Water'), Health: make('Health') };
-    this.#wounds = document.createElement('span');
-    this.#wounds.className = 'wounds';
-    this.#each.Health.box.append(this.#wounds);
     this.#sense.replaceChildren(...Array.from({ length: 3 }, () => document.createElement('i')));
   }
 
@@ -97,7 +94,10 @@ export class Gauges {
       box.classList.toggle('empty', level < LIFE.empty);
       box.setAttribute('aria-label', `${name} ${Math.round(level * 100)}%`);
     }
-    if (this.#wounds.childElementCount !== wounds) this.#wounds.replaceChildren(...Array.from({ length: wounds }, () => document.createElement('i')));
+    this.#wounds.hidden = !wounds;
+    // A drop for each, and the word for it.
+    const drop = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SHAPES.Water}"/></svg>`;
+    if (wounds) this.#wounds.innerHTML = `${drop.repeat(wounds)}Bleeding`;
   }
 
   /** How much breath you've got left, once you've used any. */

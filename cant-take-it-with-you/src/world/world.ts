@@ -11,6 +11,7 @@ import { floorAt, outlineOf, outOf, roomFor, type Block, type Ground } from '../
 import type { Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
 import { BODY, DRIVING, SIEGE, WORK } from '../tuning';
+import { apart } from '../van/drive';
 import { Falling, pack, PATCH, patchOf, press, unpack } from './fabric';
 import { Doors, type ByStorey, type SavedDoors } from './doors';
 import { Solids, type Box, type Rapier } from './solids';
@@ -238,7 +239,8 @@ export class World {
     this.#before.delete(id);
     this.#grounds = null;
     this.#disturb(box.low, box.high);
-    this.onMoved(id);
+    // If it's only being put somewhere else, there's nowhere to say it is until it gets there.
+    if (to.place !== 'world') this.onMoved(id);
   }
 
   /** Takes furniture apart into boxes, which are left where it stood, or as near as there's room. None if there isn't any. */
@@ -539,6 +541,9 @@ export class World {
     for (let i = 0; i < 900 && this.anyMoving; i++) this.step(1 / 60);
   }
 
+  /** Whatever has been squeezed out of the world once already. */
+  readonly #lost = new Set<string>();
+
   #cameToRest(id: string): void {
     const at = new Vector3();
     const turn = new Quaternion();
@@ -553,8 +558,15 @@ export class World {
       // It only looked as if it might fall. Leave it exactly as it was put.
       if (at.distanceTo(new Vector3(...was.at)) < 0.004 && turned < 0.012) to = was;
     }
-    if (at.y < -1) {
-      // Squeezed out of the world somehow. Never lose a thing: bring it back in.
+    if (at.y < YARD.road - 0.25) {
+      // Squeezed out of the world somehow. Never lose a thing: bring it back in, or if it was the van that did it, put it down beside that.
+      const [x, , z] = now.at;
+      const pushed = !this.#lost.has(id) && roomAt(this.plan, x, z) < 0 && Math.hypot(x - this.#van.x, z - this.#van.z) < 9;
+      this.#lost.add(id);
+      if (pushed) {
+        this.#standBeside(id, turn);
+        return;
+      }
       to = { ...now, at: this.plan.safe, turn: [0, 0, 0, 1] };
       this.store.move({ [id]: to });
       this.solids.add(id, this.posedFor(item, to.rest), new Vector3(...to.at), new Quaternion(), { velocity: STILL.clone(), spin: STILL });
@@ -660,6 +672,7 @@ export class World {
 
   /** Leaves the van somewhere. It's in the way there, like anything else. */
   parkVan(at: VanPose = this.#van): void {
+    this.solids.plough(null);
     this.#van = at;
     this.#vanOn = vanBlock(at);
     this.#grounds = null;
@@ -677,6 +690,9 @@ export class World {
       this.solids.prop('van', null);
     }
     this.#van = at;
+    const { half, front, back } = VAN_OUT;
+    // It goes down into the road, so that nothing's ever pushed down under it.
+    this.solids.plough({ low: new Vector3(-half, -1, front), high: new Vector3(half, VAN.high, back) }, new Vector3(at.x, YARD.road, at.z), new Quaternion().setFromAxisAngle(UP, at.yaw));
   }
 
   /** The gate at home. Anywhere else, there isn't one. */
@@ -690,10 +706,36 @@ export class World {
     this.solids.prop('gate', shut ? { low: new Vector3(x0, YARD.ground, fence.z0 - thick / 2), high: new Vector3(x1, YARD.ground + high, fence.z0 + thick / 2) } : null, new Vector3(), new Quaternion(), 'rail');
   }
 
-  /** Everything the van can't go through: walls, fences, what's in the road, and any furniture you've left about. */
+  /** Everything the van can't go through: walls, fences, and what's in the road. Anything you've left about gets shoved out of the way. */
   get vanWay(): readonly Block[] {
-    const { footprints } = this;
-    return [...this.#forWheels, ...this.doors.blocks[0], ...footprints[0].filter((block) => block !== this.#vanOn), ...(this.#gateShut ? [this.#gateShut] : [])];
+    return [...this.#forWheels, ...this.doors.blocks[0], ...(this.#gateShut ? [this.#gateShut] : [])];
+  }
+
+  /** Furniture left out of doors that it's up against, or will be within `more` metres. */
+  againstVan(more: number, at: VanPose = this.#van): string[] {
+    const outline = vanBlock(at, more);
+    const found: string[] = [];
+    for (const id of this.solids.ids()) {
+      const { kind, walkOn } = typeOf(this.store.get(id).type);
+      if (kind !== 'furniture' || walkOn) continue;
+      const { low, high } = this.solids.box(id);
+      const [x, z] = [(low.x + high.x) / 2, (low.z + high.z) / 2];
+      if (Math.abs(x - at.x) > 7 || Math.abs(z - at.z) > 7 || low.y > 1.2 || roomAt(this.plan, x, z) >= 0) continue;
+      const known = this.#outlines.get(id);
+      const shape = (!this.solids.isMoving(id) && known?.of === this.store.get(id).location && known.shape) || rectangle(low.x, high.x, low.z, high.z);
+      if (apart(outline, shape)) found.push(id);
+    }
+    return found;
+  }
+
+  /** Shoves a piece of furniture out from in front of the van, whether it was standing still or already on its way. */
+  shove(id: string, way: Vector3, spin: Vector3): void {
+    if (!this.solids.isMoving(id)) {
+      const { at, turn, rest } = this.#placed(id);
+      this.remove(id, this.store.get(id).location);
+      this.toss(id, new Vector3(...at), new Quaternion(...turn), rest, way, spin);
+    }
+    this.solids.shove(id, way, spin);
   }
 
   /** Small things it's about to go over, lying out of doors. */
@@ -752,6 +794,40 @@ export class World {
   /** Whatever's standing where the van is, or only what's on top of it, gets stood beside it, on whichever side it's nearer to. */
   clearVan(places: readonly VanPose[] = [this.#van], onTop = false): void {
     for (const van of places) this.#clearFrom(van, onTop);
+  }
+
+  /** Something the van has squashed up against a wall, with nowhere to go, is put down beside it. False if it isn't squashed. */
+  unsquash(id: string): boolean {
+    const van = this.#van;
+    const { low, high } = this.boxOf(id);
+    const middle = low.clone().add(high).multiplyScalar(0.5);
+    if (outOf(vanBlock(van), middle.x, middle.z).away > (Math.min(high.x - low.x, high.z - low.z) / 2) * 0.6) return false;
+    const turn = new Quaternion(...this.#placed(id).turn);
+    if (this.solids.isMoving(id)) this.solids.where(id, new Vector3(), turn);
+    this.#standBeside(id, turn);
+    return true;
+  }
+
+  /** Puts something down beside the van, on the nearer side if there's room there. */
+  #standBeside(id: string, turn: Quaternion): void {
+    const van = this.#van;
+    const at = new Vector3();
+    this.solids.where(id, at, new Quaternion());
+    const { low, high } = this.boxOf(id);
+    const middle = low.clone().add(high).multiplyScalar(0.5);
+    const posed = this.solids.posedOf(id);
+    const { rest } = this.#placed(id);
+    const reach = Math.hypot(high.x - low.x, high.z - low.z) / 2;
+    const across = (middle.x - van.x) * Math.cos(van.yaw) - (middle.z - van.z) * Math.sin(van.yaw);
+    const near = across < 0 ? -1 : 1;
+    const spots = [near, -near].flatMap((side) =>
+      [-1.2, -2.2, -3.2].map((along) => {
+        const to = onVan(van, side * (VAN_OUT.half + reach + 0.1), along);
+        return new Vector3(at.x + to.x - middle.x, at.y + YARD.ground - low.y + 0.04, at.z + to.z - middle.z);
+      }),
+    );
+    this.remove(id, this.store.get(id).location);
+    this.toss(id, spots.find((spot) => !this.solids.overlap(posed, spot, turn, false)) ?? spots[0]!, turn, rest, STILL);
   }
 
   #clearFrom(van: VanPose, onTop: boolean): void {

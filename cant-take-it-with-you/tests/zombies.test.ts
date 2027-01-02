@@ -2,7 +2,7 @@ import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { linesOf, plotAt } from '../src/house/plan';
+import { linesOf, onVan, plotAt, VAN_OUT } from '../src/house/plan';
 import { typeOf } from '../src/items/catalogue';
 import { pacesWith, walkTo } from '../src/player/walk';
 import { makeRng } from '../src/rng';
@@ -187,6 +187,16 @@ describe('chasing', () => {
       expect(run, type).toBeGreaterThan(BODY.walkSpeed * 1.35);
       expect(run, type).toBeLessThan(BODY.runSpeed);
       expect(chase(walk, 12, 1).grabs, type).toBe(0);
+    }
+  });
+
+  it('is no reason to make furniture heavy at home, where there aren’t any', () => {
+    for (const type of ['chest', 'television', 'sofa'] as const) {
+      const kilograms = typeOf(type).weight + 8;
+      const [out, home] = [pacesWith(kilograms), pacesWith(kilograms, false, true)];
+      expect(home.walk, type).toBeGreaterThan(BODY.walkSpeed * 0.85);
+      expect(home.run, type).toBeGreaterThan(home.walk);
+      expect(home.feels, type).toBeLessThan(out.feels / 3);
     }
   });
 
@@ -603,6 +613,45 @@ describe('the street', () => {
     expect(reflected()).toEqual([false, false]);
     step(null);
     expect(reflected()).toEqual([true, false]);
+    world.free();
+  });
+
+  it('drops anyone the van hits down in front of it, and never has them come up through the floor', () => {
+    const { world } = street(RAPIER);
+    const { horde: h } = horde(world);
+    h.zombies.length = 0;
+    const { van } = world;
+    const at = onVan(van, 0.3, VAN_OUT.front - 0.3);
+    const zombie = put(h, at.x, at.z);
+    const camera = new PerspectiveCamera(75, 1, 0.1, 60);
+    const eye = onVan(van, 0.35, -2.9);
+    camera.position.set(eye.x, 1.6, eye.z);
+    camera.rotation.y = van.yaw;
+    camera.updateMatrixWorld();
+    const crowd = new Crowd();
+    const step = (mirror: PerspectiveCamera | null) => crowd.step(1 / 60, camera, mirror, h, () => true, () => {}, () => {});
+    step(camera);
+    const [figure] = crowd.root.children;
+    const high = figure!.position.y;
+    // The van's come on over where it was.
+    world.rollVan({ ...van, ...onVan(van, 0, -0.9) });
+    zombie.floor({ ...eye, y: 0 }, 3);
+    let last = high;
+    let frames = 0;
+    for (; frames < 60 && figure!.visible; frames++) {
+      step(camera);
+      if (!figure!.visible) break;
+      // Down all the way, and in front of it, not inside.
+      expect(figure!.position.y).toBeLessThanOrEqual(last + 0.02);
+      last = figure!.position.y;
+    }
+    expect(frames).toBeGreaterThan(10);
+    expect(frames).toBeLessThan(30);
+    expect(last).toBeLessThan(high - 1);
+    // It's lying where it fell, for anyone who gets out to look, and behind the van once that's gone over it.
+    step(null);
+    expect(figure!.visible).toBe(true);
+    expect(figure!.position.y).toBeGreaterThan(high - 0.1);
     world.free();
   });
 

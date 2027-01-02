@@ -117,23 +117,6 @@ body {
   animation: throb 1.5s ease-in-out infinite;
 }
 
-/* One for each open wound. */
-#gauges .wounds {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  display: flex;
-  gap: 2px;
-}
-
-#gauges .wounds i {
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid #1c1a17;
-  border-radius: 50%;
-  background: #d9482f;
-}
-
 @keyframes throb {
   50% {
     transform: scale(1.14);
@@ -175,6 +158,36 @@ body {
   font-weight: 600;
   line-height: 1.3;
   text-shadow: 0 0 5px rgb(18 15 12 / 0.9), 0 0 2px rgb(18 15 12 / 0.9);
+}
+
+/* A drop for each open wound, and what that means. */
+#wounds {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  width: max-content;
+  margin: 6px 0 0;
+  padding: 4px 10px 4px 7px;
+  border-radius: 13px;
+  background: rgb(92 20 12 / 0.86);
+  color: #fbe3da;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+#wounds[hidden] {
+  display: none;
+}
+
+#wounds svg {
+  width: 14px;
+  height: 14px;
+  fill: #ff6f55;
+}
+
+#wounds svg:last-of-type {
+  margin-right: 4px;
 }
 
 /* Round the edges when you're hurt: a flash, and then however bad it still is. */

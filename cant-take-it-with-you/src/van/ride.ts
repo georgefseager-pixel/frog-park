@@ -217,7 +217,7 @@ export class Ride {
     const { fence } = this.world.plan;
     if (thumbs) this.#glance(dt, thumbs);
     let out = false;
-    let felt: Felt = { bump: 0, met: [], knocked: 0, started: false };
+    let felt: Felt = { bump: 0, met: [], over: 0, knocked: 0, shoved: 0, started: false };
     if (this.#rails && driver.running) {
       const own = parkedAt(this.world.plan);
       const outward = this.#rails === 'out';
@@ -307,7 +307,7 @@ export class Ride {
   }
 
   /** It sits on tired springs: squatting, diving, and leaning out of corners. */
-  #bounce(dt: number, { bump, met }: Felt): void {
+  #bounce(dt: number, { bump, met, over, shoved }: Felt): void {
     const sits = this.#sits;
     const { drive } = this.driver;
     const to = this.world.vanSits;
@@ -315,6 +315,13 @@ export class Ride {
     const aside = (this.speed * this.speed * Math.tan(drive.wheels)) / DRIVING.wheelbase;
     this.#was = this.speed;
     if (bump) sits.dPitch -= Math.min(bump, 6) * 0.09 * Math.sign(pull || 1) * -1;
+    if (shoved) sits.dPitch += shoved * 0.16;
+    if (over) {
+      // Up over it and down again.
+      sits.y += 0.055;
+      sits.dPitch += 0.16 * Math.sign(this.speed || 1);
+      sits.dRoll += (Math.random() < 0.5 ? -1 : 1) * 0.34;
+    }
     for (const { speed } of met) {
       sits.dPitch += 0.05 + speed * 0.02;
       sits.dRoll += (Math.random() - 0.5) * 0.24;
