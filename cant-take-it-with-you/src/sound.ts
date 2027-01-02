@@ -203,7 +203,7 @@ export class Sound {
   }
 
   /** Where you are, for which side things come from. `birds` is how much there is to sing about. */
-  listen(dt: number, at: Spot, yaw: number, indoors: boolean, health: number, birds = 0): void {
+  listen(dt: number, at: Spot, yaw: number, indoors: boolean, health: number, birds = 0, rain = 0): void {
     this.#ear = { x: at.x, z: at.z, yaw };
     this.#indoors = indoors;
     if (!this.#ready) return;
@@ -212,6 +212,7 @@ export class Sound {
     const gust = 0.5 + 0.5 * Math.sin(this.#gust * 0.31) * Math.sin(this.#gust * 0.13 + 1);
     this.#wind!.gain.gain.setTargetAtTime((indoors ? 0.045 : 0.15) * (0.45 + gust), currentTime, 0.9);
     this.#wind!.filter.frequency.setTargetAtTime((indoors ? 150 : 250) + gust * 190, currentTime, 1.2);
+    this.#pelt(dt, rain, indoors);
     if (birds > 0 && (this.#song -= dt) < 0) {
       this.#song = 7 + Math.random() * 13;
       this.#bird(birds * (indoors ? 0.45 : 1));
@@ -223,6 +224,41 @@ export class Sound {
       this.#tone(this.#out, { from: 62, to: 40, long: 0.13, loud });
       this.#tone(this.#out, { from: 54, to: 36, long: 0.12, loud: loud * 0.7, at: 0.19 });
     }
+  }
+
+  #rain: { readonly hiss: GainNode; readonly drum: GainNode } | null = null;
+  #drip = 0;
+  /** All round you out of doors, and on the roof and the windows indoors. */
+  #pelt(dt: number, much: number, indoors: boolean): void {
+    if (!this.#rain && much < 0.01) return;
+    const context = this.#context!;
+    const { currentTime } = context;
+    if (!this.#rain) {
+      const layer = (kind: BiquadFilterType, hertz: number, q: number, rate: number) => {
+        const source = context.createBufferSource();
+        source.buffer = this.#noise;
+        source.loop = true;
+        source.playbackRate.value = rate;
+        const filter = context.createBiquadFilter();
+        filter.type = kind;
+        filter.frequency.value = hertz;
+        filter.Q.value = q;
+        const gain = context.createGain();
+        gain.gain.value = 0;
+        source.connect(filter).connect(gain).connect(this.#out);
+        source.start(0, Math.random());
+        return gain;
+      };
+      this.#rain = { hiss: layer('bandpass', 4200, 0.35, 0.93), drum: layer('bandpass', 620, 0.5, 0.71) };
+    }
+    const { hiss, drum } = this.#rain;
+    hiss.gain.setTargetAtTime(much * (indoors ? 0.022 : 0.13), currentTime, 0.7);
+    drum.gain.setTargetAtTime(much * (indoors ? 0.17 : 0.09), currentTime, 0.7);
+    // Off the gutter, one at a time.
+    if (much < 0.05 || (this.#drip -= dt) > 0) return;
+    this.#drip = 0.12 + Math.random() * (indoors ? 0.7 : 0.35);
+    const pitch = 700 + Math.random() * 1500;
+    this.#tone(this.#out, { long: 0.045, loud: (0.012 + Math.random() * 0.022) * (indoors ? 0.8 : 1.3), from: pitch, to: pitch * 1.7, attack: 0.004 });
   }
 
   /** Puts a sound somewhere. Quieter and duller with distance, and through walls. */
@@ -326,6 +362,22 @@ export class Sound {
       this.#tone(to, { at: when, long: 0.085, loud: 0.17, from: pitch * (0.85 + Math.random() * 0.3), to: pitch * 1.5, attack: 0.015 });
       this.#burst(to, { at: when, long: 0.1, loud: 0.1, from: 1500, to: 2400, q: 0.9, attack: 0.03 });
     }
+  }
+
+  /** Water going everywhere. */
+  spill(at: Spot, lots: number): void {
+    const to = this.#place(at, 12);
+    if (!to) return;
+    const long = 0.35 + lots * 0.5;
+    this.#burst(to, { long, loud: 0.2 + lots * 0.15, from: 2600, to: 700, q: 0.6, attack: 0.02 });
+    for (let i = 0; i < 7; i++) this.#tone(to, { at: 0.1 + Math.random() * long, long: 0.05, loud: 0.06, from: 420 + Math.random() * 700, to: 900 + Math.random() * 900, attack: 0.006 });
+  }
+
+  /** Dry soil, and a paper packet. */
+  rustle(at: Spot): void {
+    const to = this.#place(at, 7);
+    if (!to) return;
+    for (let i = 0; i < 4; i++) this.#burst(to, { at: i * 0.07 + Math.random() * 0.04, long: 0.07, loud: 0.07, from: 3400 + Math.random() * 1800, to: 1900, q: 1.1, attack: 0.012 });
   }
 
   /** Something in a pan. */

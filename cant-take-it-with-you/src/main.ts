@@ -45,7 +45,7 @@ type Start = { readonly home: Home | null; readonly shelf: Shelf | null; readonl
 
 /** Finds the home to open. `?test=500`, `?test=power`, `?seed=7` and `?street` are for trying things out, and never touch a saved home. */
 async function findHome(): Promise<Start> {
-  if (query.get('test') === 'power') return { home: null, shelf: null, note: 'Test home. Nothing here is saved.' };
+  if (query.get('test') === 'power' || query.get('test') === 'rain') return { home: null, shelf: null, note: 'Test home. Nothing here is saved.' };
   if (query.has('test')) {
     const home = homeFromText(await (await fetch(testHome)).text());
     return { home, shelf: null, note: 'Test home. Nothing here is saved.' };
@@ -125,9 +125,10 @@ async function start() {
   /** Puts up the place you're in, with you in it. It's a lot of work, so there's a breath taken between one part and the next. */
   const arrive = async (breathe: () => Promise<void> = () => wait(0)): Promise<Game> => {
     const world = journey.arrive(rapier);
-    if (query.get('test') === 'power' && journey.trips === 0 && !set) {
+    if (journey.trips === 0 && !set) {
       set = true;
-      (await import('./world/test-power')).setOutMachines(journey, world);
+      if (query.get('test') === 'power') (await import('./world/test-power')).setOutMachines(journey, world);
+      if (query.get('test') === 'rain') (await import('./world/test-rain')).setOutVessels(journey, world);
     }
     await breathe();
     const house = buildHouse(world.plan);
@@ -490,6 +491,9 @@ async function start() {
     painted(sky.tint);
     background.copy(haze).multiply(sky.tint);
     fog.color.copy(background);
+    // You can't see so far in the rain.
+    fog.far = HAZE.far * (1 - 0.45 * game.raining);
+    fog.near = HAZE.near * (1 - 0.8 * game.raining);
     game.reflect((cab) => cab.reflect(renderer, scene));
     const down = game.lookingDown;
     if (down) scene.background = dark;

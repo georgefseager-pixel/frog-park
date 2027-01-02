@@ -3,6 +3,7 @@ import { CylinderGeometry, Group, Mesh, type MeshStandardMaterial, Quaternion, V
 import { restingPose, solidOf } from '../art/shapes';
 import { footprintOf, packable, restsOf, typeOf } from '../items/catalogue';
 import type { Item } from '../items/store';
+import { contentsOf } from '../items/vessels';
 import { Look } from '../rummage/look';
 import { DRAWER, STOW } from '../tuning';
 
@@ -23,12 +24,13 @@ export type Cargo = {
 /** Things lean in from the edges of their squares by this much, in metres. */
 const MARGIN = 0.012;
 
-export function cargoFor({ id, type, variation }: Pick<Item, 'id' | 'type' | 'variation'>, square: number): Cargo {
+export function cargoFor(item: Pick<Item, 'id' | 'type' | 'variation' | 'level' | 'growing'>, square: number): Cargo {
+  const { id, type, variation } = item;
   const object = new Group();
   const { onBack, under } = typeOf(type);
   const footprint = footprintOf(type, false);
   if (packable(type)) {
-    const look = new Look(id, type, variation);
+    const look = new Look(id, type, variation, contentsOf(item));
     if (look.body.cloth) look.body.points!.set(look.body.cloth.folded);
     look.sync(null);
     object.add(look.object);
@@ -64,7 +66,7 @@ export function cargoFor({ id, type, variation }: Pick<Item, 'id' | 'type' | 'va
   const size = high.clone().sub(low);
   const scale = Math.min(1, wide / size.x, deep / size.z);
   const inner = new Group();
-  for (const { geometry, material } of solidOf(type, variation, restsOf(type)[0]!.model).meshes) {
+  for (const { geometry, material } of solidOf(type, variation, restsOf(type)[0]!.model, contentsOf(item)).meshes) {
     const mesh = new Mesh(geometry, material);
     mesh.castShadow = mesh.receiveShadow = true;
     inner.add(mesh);

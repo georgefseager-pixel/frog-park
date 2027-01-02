@@ -220,11 +220,13 @@ export class Daylight {
     beam.shadow.needsUpdate = true;
   }
 
+  #cloud = 0;
   /** Moves the day along. */
-  at(hour: number): void {
-    if (Math.abs(hour - this.#hour) < 0.01) return;
+  at(hour: number, cloud = 0): void {
+    if (Math.abs(hour - this.#hour) < 0.01 && Math.abs(cloud - this.#cloud) < 0.01) return;
     this.#hour = hour;
-    this.sky.at(hour);
+    this.#cloud = cloud;
+    this.sky.at(hour, cloud);
     this.#shine();
   }
 

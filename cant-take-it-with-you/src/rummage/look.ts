@@ -105,10 +105,11 @@ export class Look {
   readonly body: Body;
   #cloth: Mesh | null = null;
 
-  constructor(id: string, type: TypeKey, variation: number) {
+  /** `state` is how it looks for what's in it. */
+  constructor(id: string, type: TypeKey, variation: number, state: readonly number[] = []) {
     const { model, cloth, variations } = typeOf(type);
     if (!cloth) {
-      const solid = solidOf(type, variation);
+      const solid = solidOf(type, variation, undefined, state);
       this.object = new Group();
       for (const { geometry, material } of solid.meshes) {
         const mesh = new Mesh(geometry, material);

@@ -18,6 +18,7 @@ import { litres, type Offer, type Tank } from './handling';
 import { carAt, HEIGHT, isUpstairs, linesOf, onVan, OUTHOUSES, outhouseAt, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
 import { packable, typeOf, useOf, type ToolKey, type TypeKey } from './items/catalogue';
 import { drawerOf, siteOf, type Item, type ItemStore } from './items/store';
+import { cupsIn, isVessel, wouldSpill } from './items/vessels';
 import type { Harm, Life } from './life/body';
 import { spendNight, type Night, type Overnight } from './life/night';
 import { Gauges } from './life/gauges';
@@ -28,14 +29,17 @@ import { Rummage, type Thrown } from './rummage/rummage';
 import type { Journey } from './journey';
 import { Powered } from './powered';
 import type { Person } from './save';
+import { Basins } from './scene/basins';
 import { Chips } from './scene/chips';
+import { Rain } from './scene/rain';
 import { Steam } from './scene/steam';
+import { setWet } from './scene/stuffs';
 import { Daylight } from './scene/daylight';
 import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
 import { Tinker, type Work } from './tinker';
-import { BATTERED, BODY, CAB, DRAWER, DOORS, FIGHT, FUEL, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WINDOWS, WORK, VAULT } from './tuning';
+import { BATTERED, BODY, CAB, DRAWER, DOORS, FIGHT, FUEL, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WATERING, WINDOWS, WORK, VAULT } from './tuning';
 import { Buttons, PlayPads, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
 import { SCREENS } from './art/machines';
@@ -228,6 +232,14 @@ export class Game {
   #atVan: 'back' | 'cab' | null = null;
   /** The van's tank, or a parked car's, if you're beside it. */
   #tank: Tank | null = null;
+  /** A sink, a bath or a lavatory with some water in it. */
+  #basin: number | null = null;
+  readonly #basins: Basins;
+  readonly #rain: Rain;
+  /** Hours since the rain was last let into things, and whether you've been told about it. */
+  #soaked = 0;
+  /** How hard it's raining, from 0 to 1. */
+  raining = 0;
   /** Seconds spent looking back at what you're leaving. */
   #parting = 0;
   /** How far into the van's own view you are. */
@@ -274,7 +286,11 @@ export class Game {
     this.#room = this.#roomNow();
     this.#ways = waysOf(world.plan);
     this.light = new Daylight(world.plan, this.#room, this.#at, journey.life.hour, outside.lean);
+    this.#rain = new Rain(world.plan);
+    house.root.add(this.#rain.root);
+    this.#weather(0);
     this.view = new WorldView(world);
+    this.#basins = new Basins(house, (basin) => journey.inBasin(basin));
     world.onMoved = (id) => {
       this.view.moved(id);
       this.#listenTo(id);
@@ -308,6 +324,8 @@ export class Game {
       useUp: (id) => this.#useUp(id),
       play: (id) => this.#sitDown(id),
       saveNow: () => outside.saveNow(),
+      drawn: (basin) => this.#basins.fill(basin, journey.inBasin(basin)),
+      cool: (id) => this.#cool(id),
     });
     this.#pads = new PlayPads(this.#gone.signal);
     scene.add(this.powered.live.root, house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root, this.danger.leg.root, this.#chips.root, this.#steam.root);
@@ -336,6 +354,7 @@ export class Game {
       moved: () => (this.view.shadowsStale = true),
     });
     world.store.onChange = () => outside.changed();
+    world.store.onSpill = (id) => this.#spilt(id);
     this.#hangDoors();
     this.resize();
     this.#listen();
@@ -389,6 +408,9 @@ export class Game {
     this.#gone.abort();
     this.danger.free();
     this.store.onChange = () => {};
+    this.store.onSpill = () => {};
+    this.#basins.free();
+    this.#rain.free();
     this.#stopLive();
     this.rummage.free();
     this.stow.free();
@@ -506,7 +528,7 @@ export class Game {
     this.view.update(this.camera, this.canvas.clientHeight, this.#drawn);
     this.#watchRoom(dt);
     this.#say();
-    this.sound.listen(dt, this.#at, this.ride.seated ? this.ride.pose.yaw : this.#yaw, this.#roomNow() >= 0 || outhouseAt(this.world.plan, this.#at.x, this.#at.z, this.#at.y) === 'shed', this.life.health, this.#birds);
+    this.sound.listen(dt, this.#at, this.ride.seated ? this.ride.pose.yaw : this.#yaw, this.#roomNow() >= 0 || outhouseAt(this.world.plan, this.#at.x, this.#at.z, this.#at.y) === 'shed', this.life.health, this.#birds, this.raining);
     this.#gauges.show(dt, this.life, this.#mode === 'walk' || this.#mode === 'drive' || this.#mode === 'leave' ? 'walking' : 'searching', this.danger.sensed, this.danger.breath);
   }
 
@@ -617,6 +639,81 @@ export class Game {
     this.#tinker.do(offer.deed, this.#at);
   }
 
+  /** A sink, a bath or a lavatory within reach, if there's anything in it. */
+  #basinAhead(): number | null {
+    if (this.world.site === 'home') return null;
+    const from = this.camera.position;
+    const way = this.camera.getWorldDirection(new Vector3());
+    const hit = this.world.solids.ray(from, way, BODY.reach);
+    return hit && !hit.id && hit.kind === 'fixture' ? this.#basins.at(hit.at) : null;
+  }
+
+  /** What whatever's in your hands would go into, or come out of. */
+  get #ontoWords(): string {
+    if (this.#target) return this.#labelFor(this.#target);
+    return this.#tank !== null ? this.#tankWords(this.#tank) : this.#basin !== null ? this.powered.handling.basinWords(this.#basin) : this.#vanWords;
+  }
+
+  /** Something full of water has been put in a bag, or has gone over. */
+  #spilt(id: string): void {
+    this.sound.spill(this.#at, 0.5);
+    this.#buttons.tell('The water’s gone everywhere', 4);
+    this.#redraw(id);
+  }
+
+  /** It looks different now, wherever it is. */
+  #redraw(id: string): void {
+    this.rummage.redraw(id);
+    this.stow.redraw(id);
+    const { place } = this.store.get(id).location;
+    if (place === 'world') this.view.moved(id);
+    else if (place === 'hands') this.hands.redraw();
+  }
+
+  /** Something in your hands that could be emptied out where you stand. */
+  #poursOut(item: Item): boolean {
+    return wouldSpill(item) || (!!typeOf(item.type).leaves && !!typeOf(item.type).variations[item.variation]?.off);
+  }
+
+  #pourOut({ id, type }: Item): void {
+    this.sound.spill(this.#at, 0.4);
+    if (typeOf(type).leaves) this.store.empty(id);
+    else this.store.mark(id, { level: { water: 0 } });
+    this.#redraw(id);
+    this.outside.saveNow();
+  }
+
+  /** Water in the front of the van, until it stops steaming. What's bent stays bent. */
+  #cool(id: string): void {
+    const { driver } = this.ride;
+    const each = (1 - BATTERED.tells) / BATTERED.cools;
+    const cups = Math.min((driver.battered - BATTERED.tells) / each, this.store.levelOf(id, 'water'));
+    if (cups <= 0) return;
+    const rate = Math.min(WATERING.pours, cups / 1.2);
+    this.#start({
+      words: 'Topping it up',
+      seconds: cups / rate,
+      ids: [],
+      every: 0.34,
+      beat: (share) => this.sound.pour(this.#at, share),
+      during: (dt) => {
+        const some = Math.min(rate * dt, this.store.levelOf(id, 'water'), Math.max((driver.battered - BATTERED.tells) / each, 0));
+        this.store.mark(id, { level: { water: Math.max(this.store.levelOf(id, 'water') - some, 0) } }, true);
+        driver.battered -= some * each;
+        this.powered.look(id);
+        return some > 1e-5;
+      },
+      finish: () => {
+        if (driver.worn > 0.02) this.#buttons.tell('It could do with some more', 4);
+        else {
+          driver.battered = Math.min(driver.battered, BATTERED.tells);
+          this.#buttons.tell('That’s stopped it steaming', 4);
+        }
+      },
+      after: () => this.outside.saveNow(),
+    });
+  }
+
   /** What it's called, and how it's getting on. */
   #labelFor(id: string): string {
     const words = wordsFor(this.store.get(id));
@@ -640,7 +737,7 @@ export class Game {
 
   /** They sing at home, by day, and nowhere else. */
   get #birds(): number {
-    return this.world.site === 'home' && !this.life.dark ? 1 : 0;
+    return this.world.site === 'home' && !this.life.dark && !this.raining ? 1 : 0;
   }
 
   // The van -----------------------------------------------------------------------------
@@ -853,7 +950,7 @@ export class Game {
     }
     if (this.ride.off) return;
     life.step(dt);
-    this.light.at(life.hour);
+    this.#weather(dt);
     this.outside.walked();
     this.#jolt *= Math.exp(-5.5 * dt);
     this.#kick *= Math.exp(-9 * dt);
@@ -864,6 +961,22 @@ export class Game {
     else if (life.dark && !this.#told.dark) this.#buttons.tell('It’s getting dark');
     this.#told = { food, water, dark: life.dark };
     if (life.dead) this.#die();
+  }
+
+  /** What it's doing outside, which fills up whatever you've left out in it. */
+  #weather(dt: number): void {
+    const { journey, life } = this;
+    const { weather } = journey;
+    const much = weather.raining(life.hours);
+    this.light.at(life.hour, weather.cloud(life.hours));
+    setWet(weather.wet(life.hours));
+    this.#rain.step(dt, much, this.camera.position, this.light.sky.skyShare);
+    if (much > 0.1 && this.raining <= 0.1 && dt) this.#buttons.tell('It’s raining');
+    this.raining = much;
+    this.#soaked += dt / LIFE.secondsPerHour;
+    if (!much || this.#soaked < 0.05) return;
+    this.#soaked = 0;
+    for (const id of journey.soak()) this.powered.look(id);
   }
 
   /** One of them has hold of you. Whatever you were doing, you aren't any more. */
@@ -939,8 +1052,17 @@ export class Game {
   #use(id: string): void {
     const use = useOf(this.store.get(id));
     if (!use || !this.life.wants(use)) return;
-    this.#useUp(id);
-    this.life.use(use);
+    const item = this.store.get(id);
+    if (isVessel(item.type)) {
+      // No more than you need, and the rest stays where it is.
+      const cups = Math.min(cupsIn(item), Math.ceil((1 - this.life.water) / LIFE.cup));
+      this.store.mark(id, { level: { water: cupsIn(item) - cups } });
+      this.life.use({ verb: 'Drink', water: cups * LIFE.cup });
+      this.#redraw(id);
+    } else {
+      this.#useUp(id);
+      this.life.use(use);
+    }
     this.sound.use(use.verb);
     this.#touched = this.#target = null;
     this.view.light(null);
@@ -973,7 +1095,12 @@ export class Game {
 
   /** It's been eaten, or otherwise isn't any more. */
   #useUp(id: string): void {
-    const { location } = this.store.get(id);
+    const { location, type } = this.store.get(id);
+    if (typeOf(type).leaves) {
+      this.store.empty(id);
+      this.#redraw(id);
+      return;
+    }
     if (location.place === 'world') this.world.useUp(id);
     else {
       this.rummage.lose(id);
@@ -1016,15 +1143,19 @@ export class Game {
     const bed = this.#sleepingOn && this.store.has(this.#sleepingOn) ? typeOf(this.store.get(this.#sleepingOn).type).name.toLowerCase() : 'floor';
     const night = spendNight(this.store, this.life, bed, this.#atNight());
     for (const id of night.used) this.#useUp(id);
+    for (const { id, cups } of night.sips) {
+      this.store.mark(id, { level: { water: Math.max(this.store.levelOf(id, 'water') - cups, 0) } }, true);
+      this.#redraw(id);
+    }
     if (night.stove) this.journey.works.use(night.stove, 'gas', 1);
     for (const { id, nights } of night.aged) this.store.keep(id, nights);
     for (const { id, variation } of night.turned) {
       this.store.turn(id, variation);
-      this.rummage.redraw(id);
-      if (this.store.get(id).location.place === 'world') this.view.moved(id);
+      this.#redraw(id);
     }
+    for (const id of this.journey.soak()) this.#redraw(id);
     this.danger.horde.clear();
-    this.light.at(this.life.hour);
+    this.#weather(0);
     this.view.shadowsStale = true;
     return night;
   }
@@ -1071,6 +1202,7 @@ export class Game {
     this.#buttons.hush();
     this.view.light(null);
     this.light.at(LAST.hour);
+    this.#rain.step(0, 0, this.camera.position, 1);
     this.#views = lastViews(this.world);
     return this.#views.length;
   }
@@ -1205,7 +1337,9 @@ export class Game {
     }
     if (hands.item && !weapon) {
       if (press === 'main') this.#letGo();
+      else if (press === 'tip' && this.#poursOut(hands.item)) this.#pourOut(hands.item);
       else if (press === 'tip') hands.tip();
+      else if (press === 'other' && this.#offered?.main && this.#offered.main.deed.does !== 'heat') this.#letGo();
       else if (press === 'other' && this.#useOf(hands.item)) this.#use(hands.item.id);
       else if (press === 'other' && this.#offered?.main) this.#letGo();
       else if (press === 'other') {
@@ -1216,7 +1350,11 @@ export class Game {
     }
     const id = this.#target;
     if (!id) {
-      if (this.#gap) this.#workGap(this.#gap, press);
+      if (this.#basin !== null && press === (weapon ? 'other' : 'main')) {
+        const main = this.powered.handling.basin(this.#basin, null)?.main;
+        if (main) this.#do(main);
+      } else if (this.#basin !== null && !weapon) return;
+      else if (this.#gap) this.#workGap(this.#gap, press);
       else if (this.#tank !== null && !weapon) {
         const { main } = this.powered.handling.tank(this.#tank, null);
         if (main && press === 'main') this.#do(main);
@@ -2252,10 +2390,16 @@ export class Game {
         const hit = this.#atVan === 'back' ? null : pick(this.world, this.camera, clientWidth / 2, clientHeight / 2, clientWidth, clientHeight);
         this.#aimAt(hit && !this.world.isMoving(hit.id) && handling.with(hit.id, held) ? hit.id : null);
         this.#tank = this.#target || !typeOf(held.type).holds?.fuel ? null : this.#tankAhead();
+        this.#basin = this.#target || !isVessel(held.type) ? null : this.#basinAhead();
         this.#gap = this.#atVan || this.world.doors.obliging ? null : this.#doorAhead();
       }
       if (this.#target && this.store.has(this.#target)) this.#offered = handling.with(this.#target, held);
       else if (this.#tank !== null) this.#offered = handling.tank(this.#tank, held);
+      else if (this.#basin !== null) this.#offered = handling.basin(this.#basin, held);
+      else if (this.#atVan === 'cab') {
+        const main = handling.cooling(held, this.ride.driver.worn);
+        if (main) this.#offered = { main, tip: null };
+      }
       return;
     }
     if (this.#chosen) {
@@ -2272,10 +2416,13 @@ export class Game {
     this.#sinceLook = 0;
     const { clientWidth, clientHeight } = this.canvas;
     const hit = pick(this.world, this.camera, clientWidth / 2, clientHeight / 2, clientWidth, clientHeight);
-    this.#aimAt(hit && !this.world.isMoving(hit.id) ? hit.id : null);
+    const found = hit && !this.world.isMoving(hit.id) ? hit.id : null;
+    // Looking into a sink isn't looking at the cupboard it's in.
+    this.#basin = this.danger.chased || (found && !typeOf(this.store.get(found).type).fixed) ? null : this.#basinAhead();
+    this.#aimAt(this.#basin === null ? found : null);
     // With one on its way, the door matters more than what's in front of it, or what you can see past it.
     if (this.#target && this.danger.chased && this.#doorAhead()) this.#aimAt(null);
-    this.#gap = this.#target ? null : this.#gapAhead();
+    this.#gap = this.#target || this.#basin !== null ? null : this.#gapAhead();
     this.#tank = this.#target || this.#gap || this.#weapon ? null : this.#tankAhead();
   }
 
@@ -2347,7 +2494,8 @@ export class Game {
     this.#buttons.zone(zone, this.#overOut === true);
     if (this.#searching) {
       const named = (this.#touched && this.store.has(this.#touched) && this.store.get(this.#touched)) || (this.#mode === 'bag' ? this.store.inHands() : null);
-      const words = named ? wordsFor(named) : null;
+      // Said before you've done it, rather than after.
+      const words = named ? `${wordsFor(named)}${wouldSpill(named) ? '. It’ll spill in here' : ''}` : null;
       this.#buttons.show({ close: zone ? null : 'Close', words, use: zone ? null : this.#useOf(named) });
       return;
     }
@@ -2403,15 +2551,16 @@ export class Game {
       const offered = this.#offered;
       if (offered?.main || offered?.tip) {
         // What you're holding, and what it would go into.
-        const onto = this.#target ? this.#labelFor(this.#target) : this.#tankWords(this.#tank!);
+        const onto = this.#ontoWords;
+        const { fuel, water } = typeOf(hands.item.type).holds ?? {};
         this.#buttons.show({
-          label: typeOf(hands.item.type).holds?.fuel ? `${wordsFor(hands.item)}, ${onto}` : onto,
+          label: fuel || water ? `${wordsFor(hands.item)}, ${onto}` : onto,
           main: offered.main?.says ?? hands.action,
           big: true,
           urgent,
           tip: offered.tip?.says ?? null,
           door: this.#doorWord,
-          other: this.#useOf(hands.item) ?? (offered.main ? hands.action : null),
+          other: (offered.main && offered.main.deed.does !== 'heat' ? null : this.#useOf(hands.item)) ?? (offered.main ? hands.action : null),
           bag: small ? 'Pack' : null,
         });
         return;
@@ -2423,7 +2572,7 @@ export class Game {
         urgent,
         door: this.#doorWord,
         turn: true,
-        tip: hands.tipLabel,
+        tip: this.#poursOut(hands.item) ? 'Pour out' : hands.tipLabel,
         other: this.#useOf(hands.item) ?? this.#heldUse(hands.item)?.says ?? null,
         bag: small ? 'Pack' : null,
       });
@@ -2442,6 +2591,12 @@ export class Game {
     const lift = target && typeOf(target.type).wide ? 'Shift' : 'Carry';
     const wired = !!target && this.#wiredIn(target.id);
     const bed = !!target && this.#bed(target.id);
+    if (!target && this.#basin !== null) {
+      const { handling } = this.powered;
+      const drink = handling.basin(this.#basin, null)?.main?.says ?? null;
+      this.#buttons.show({ label: handling.basinWords(this.#basin), ...(weapon ? { main: 'Put down', other: drink } : { main: drink }), bag, ...fight });
+      return;
+    }
     if (!target && this.#gap) {
       this.#buttons.show({ ...this.#gapWords(this.#gap), bag, ...fight });
       return;

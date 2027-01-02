@@ -2,6 +2,7 @@
 import { FIGHT, GRIDS, type GridSize } from '../tuning';
 import { footprintOf, packable, typeOf, type Part, type Stuff, type TypeKey } from './catalogue';
 import { isFree, type Packed, type Spot } from './packing';
+import { wouldSpill, type Growing } from './vessels';
 
 export type Space = keyof typeof GRIDS;
 /** Spaces you wear. The rest are vehicles, which take furniture too. */
@@ -56,17 +57,28 @@ export type Item = {
   readonly worn?: number;
   /** Nobody's getting into it without a crowbar. */
   readonly locked?: true;
+  /** Pots only: what's been planted in it. Without it, whatever it was has died. */
+  readonly growing?: Growing;
 };
 
 /** Whether a weapon has had most of its life. */
 export const isWorn = ({ type, worn = 0 }: Pick<Item, 'type' | 'worn'>): boolean => worn >= (typeOf(type).weapon?.lasts ?? Infinity) * FIGHT.shows;
 
 /** What can be written on something as it's used. */
-export type Mark = { readonly [K in 'level' | 'on' | 'plug' | 'best' | 'variation' | 'worn' | 'locked']?: Item[K] | null };
+export type Mark = { readonly [K in 'level' | 'on' | 'plug' | 'best' | 'variation' | 'worn' | 'locked' | 'growing']?: Item[K] | null };
 
 /** It's only been knocked or shuffled along a bit, which doesn't pull a plug out. */
 const nudged = (from: Location, to: Location): boolean =>
   from.place === 'world' && to.place === 'world' && siteOf(from) === siteOf(to) && Math.hypot(...from.at.map((v, i) => v - to.at[i]!)) < 0.6;
+
+/** Whether something's the right way up to keep water in. Everything that's open stands on its base as it's first put down. */
+function level(to: Location): boolean {
+  if (to.place === 'hands') return to.rest === 0;
+  if (to.place === 'grid') return !WORN.includes(to.space);
+  if (to.place === 'container') return false;
+  const [x, , z] = to.turn;
+  return to.rest === 0 && 1 - 2 * (x * x + z * z) > 0.9;
+}
 
 /** Something that's about to exist. */
 export type NewItem = Omit<Item, 'id'>;
@@ -77,6 +89,8 @@ export class ItemStore {
 
   /** Called after any change, so saving never has to be remembered. */
   onChange: () => void = () => {};
+  /** Called when water has gone everywhere, and said where it was. */
+  onSpill: (id: string) => void = () => {};
 
   add(type: TypeKey, variation: number, location: Location): Item {
     const id = `${type}-${this.#next++}`;
@@ -201,6 +215,13 @@ export class ItemStore {
     this.onChange();
   }
 
+  /** It's been drunk, and here's the empty. */
+  empty(id: string): void {
+    const { nights: _, level: __, ...item } = this.get(id);
+    this.#items.set(id, { ...item, type: typeOf(item.type).leaves!, variation: 0 });
+    this.onChange();
+  }
+
   /** In kilograms, with everything that's in it. */
   weightOf(id: string): number {
     const { type, part } = this.get(id);
@@ -249,6 +270,11 @@ export class ItemStore {
       throw error;
     }
     for (const { id, type, location } of before) if (typeOf(type).works?.gives && !nudged(location, moves[id]!)) this.#unplugFrom(id);
+    for (const item of before) {
+      if (!wouldSpill(item) || level(moves[item.id]!)) continue;
+      this.mark(item.id, { level: { water: 0 } }, true);
+      this.onSpill(item.id);
+    }
     this.onChange();
   }
 

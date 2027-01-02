@@ -138,6 +138,14 @@ export class Stow {
     }
   }
 
+  /** What's in it has changed, so it's made again. */
+  redraw(id: string): void {
+    const was = this.#things.get(id);
+    if (!was) return;
+    this.#drop(was);
+    this.refresh();
+  }
+
   #make(id: string): Thing {
     const thing: Thing = { ...cargoFor(this.store.get(id), S), at: new Vector3(), angle: 0, size: S, shake: 0 };
     this.#things.set(id, thing);

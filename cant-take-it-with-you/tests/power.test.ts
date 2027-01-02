@@ -45,6 +45,8 @@ function atHome(full = true) {
     useUp: (id) => world.vanish(id),
     play: (id) => played.push(id),
     saveNow: () => {},
+    drawn: () => {},
+    cool: () => {},
   });
   const first = (type: TypeKey, n = 0) => store.all().filter((item) => item.type === type)[n]!.id;
   const add = (type: TypeKey, variation = 0) => store.add(type, variation, { place: 'hands', rest: 0 }).id;
@@ -126,7 +128,7 @@ describe('what the buttons offer', () => {
         const offer = handling.with(id, held);
         if (!offer) continue;
         const { slots = [], holds = {}, works } = typeOf(store.get(id).type);
-        const goes = slots.some(({ takes }) => takes === type) || (typeOf(type).fills && holds[typeOf(type).fills!.stuff]) || (holds.fuel && typeOf(type).holds?.fuel) || works?.does === 'cook';
+        const goes = slots.some(({ takes }) => takes === type) || (typeOf(type).fills && holds[typeOf(type).fills!.stuff]) || (holds.fuel && typeOf(type).holds?.fuel) || works?.does === 'cook' || (holds.water && typeOf(type).holds?.water) || (store.get(id).type === 'plant' && type === 'seeds');
         expect(goes, `${type} with ${store.get(id).type}`).toBeTruthy();
       }
       store.discard(held.id);
@@ -282,7 +284,9 @@ describe('cooking', () => {
     for (const type of ['bottle', 'beans'] as const) {
       const id = add(type);
       press(handling.with(machine, store.get(id))!.main);
-      expect(store.has(id)).toBe(false);
+      // The beans are gone, and the bottle's empty.
+      expect(store.has(id) ? wordsFor(store.get(id)) : null).toBe(type === 'bottle' ? 'Bottle (Empty)' : null);
+      if (store.has(id)) store.discard(id);
     }
     expect(life.lively).toBe(1);
     const water = store.levelOf(machine, 'water');

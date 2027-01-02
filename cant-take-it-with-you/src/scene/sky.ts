@@ -46,17 +46,30 @@ export class Sky {
   dust = 1;
   readonly #other = new Color();
 
-  constructor(hour: number) {
-    this.at(hour);
+  constructor(hour: number, cloud = 0) {
+    this.at(hour, cloud);
   }
 
-  /** Sets it to an hour of the day. */
-  at(hour: number): this {
+  /** Sets it to an hour of the day, with so much cloud, from 0 to 1. */
+  at(hour: number, cloud = 0): this {
     const next = Math.max(STOPS.findIndex(([when]) => when > hour), 1);
     const [[from, a], [to, b]] = [STOPS[next - 1]!, STOPS[next]!];
     const t = MathUtils.smoothstep(hour, from, to);
     for (const name of ['sun', 'sky', 'above', 'below', 'tint'] as const) this[name].set(a[name]).lerp(this.#other.set(b[name]), t);
     for (const name of ['sunShare', 'skyShare', 'glow', 'dust'] as const) this[name] = MathUtils.lerp(a[name], b[name], t);
+    if (!cloud) return this;
+    // Flat and grey, with hardly a shadow.
+    this.sunShare *= 1 - cloud * 0.86;
+    this.skyShare *= 1 - cloud * 0.22;
+    this.glow *= 1 - cloud * 0.08;
+    this.dust *= 1 - cloud;
+    for (const name of ['sky', 'above', 'tint'] as const) {
+      const colour = this[name];
+      const grey = (colour.r + colour.g + colour.b) / 3;
+      colour.lerp(this.#other.setRGB(grey * 0.94, grey, grey * 1.05), cloud * 0.8);
+    }
+    // The picture's a warm one, so it takes some blue to make it look like rain.
+    this.tint.multiply(this.#other.setRGB(1 - cloud * 0.42, 1 - cloud * 0.33, 1 - cloud * 0.2));
     return this;
   }
 }

@@ -175,6 +175,8 @@ export function hide(houses: readonly House[], sheds: Sheds, plan: Plan, seed: n
   }
   for (const can of hiding.all('jerrycan')) can.level = { fuel: Math.round(hiding.between(FUEL.can) * 10) / 10 };
   const cars = plan.lumps.flatMap(({ kind }, i) => (kind === 'car' ? [[i, hiding.chance(FINDS.dryCar) ? 0 : Math.round(hiding.between(FUEL.car) * 10) / 10] as const] : []));
+  // The van can be mended wherever you are, if you look.
+  if (!hiding.all('spanner').length) for (const house of hiding.shuffled()) if (hiding.tuck(house, 'spanner')) break;
   return { cars: Object.fromEntries(cars) };
 }
 

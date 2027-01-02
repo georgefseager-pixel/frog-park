@@ -1,5 +1,5 @@
 /** What the outdoors is made of, one of each, so that everything in the same stuff is drawn together. */
-import { Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, type Texture } from 'three';
+import { type Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, type Texture } from 'three';
 import { wood } from '../art/surfaces';
 import { SUN } from './daylight';
 import { lit, matt } from './kit';
@@ -12,6 +12,20 @@ export function textured(map: Texture, roughness = 0.95): MeshStandardMaterial {
   const known = coverings.get(key) ?? new MeshStandardMaterial({ map, roughness });
   coverings.set(key, known);
   return known;
+}
+
+let wetness = 0;
+/** Rain on the ground: darker, and with a shine on it where there's any light. From 0 to 1. */
+export function setWet(share: number): void {
+  if (share === wetness || (share && Math.abs(share - wetness) < 0.02)) return;
+  wetness = share;
+  const { paving, tarmac: road, gravel: stones, lawn, tiles } = stuffs();
+  for (const [material, darker, smoother] of [[paving, 0.42, 0.5], [road, 0.45, 0.55], [stones, 0.34, 0.3], [lawn, 0.2, 0.15], [tiles, 0.3, 0.4]] as const) {
+    material.userData.dry ??= { colour: material.color.clone(), roughness: material.roughness };
+    const { colour, roughness } = material.userData.dry as { colour: Color; roughness: number };
+    material.color.copy(colour).multiplyScalar(1 - darker * share);
+    material.roughness = roughness * (1 - smoother * share);
+  }
 }
 
 /** One of each, so that everything in the same stuff is drawn together. */

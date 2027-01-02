@@ -4,8 +4,10 @@
  */
 import { nameOf, typeOf, useOf } from '../items/catalogue';
 import type { Item, ItemStore } from '../items/store';
+import { cupsIn, isVessel, wouldSpill } from '../items/vessels';
 import type { Stop } from '../items/workings';
 import { COOKING, LIFE } from '../tuning';
+import type { Rained } from '../journey';
 import type { Life, Use } from './body';
 
 export type Levels = { readonly food: number; readonly water: number; readonly health: number };
@@ -19,6 +21,8 @@ export type Night = {
   readonly wounds: number;
   /** Eaten and drunk. */
   readonly used: readonly string[];
+  /** And cups of water, out of whatever it was in. */
+  readonly sips: readonly { readonly id: string; readonly cups: number }[];
   /** What supper was heated on, which takes a meal's worth of gas. */
   readonly stove?: string;
   /** What's a day older, and how old, and what has turned. */
@@ -27,7 +31,7 @@ export type Night = {
 };
 
 /** What's been going on at home: which fridges stayed cold, what ran out, and whether there's anything to cook on and how many meals it has left. */
-export type Overnight = { readonly cold: ReadonlySet<string>; readonly stops: readonly Stop[]; readonly stove?: { readonly id: string; readonly left: number } };
+export type Overnight = { readonly cold: ReadonlySet<string>; readonly stops: readonly Stop[]; readonly stove?: { readonly id: string; readonly left: number }; readonly rain?: Rained | null };
 
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const count = (n: number) => NUMBERS[n] ?? String(n);
@@ -65,8 +69,16 @@ function helpings(items: readonly Item[]): string {
   return list([...kinds.values()].map(({ item, n }) => serving(item, n)));
 }
 
+/** "six cups of water and a carton of milk". */
+function drinks(had: Larder): string {
+  const cups = Math.max(Math.round(had.reduce((sum, { item, use }) => sum + (isVessel(item.type) ? use.water! / LIFE.cup : 0), 0)), 1);
+  const rest = had.flatMap(({ item }) => (isVessel(item.type) ? [] : [item]));
+  return list([...(rest.length < had.length ? [`${cups === 1 ? 'a cup' : `${count(cups)} cups`} of water`] : []), ...(rest.length ? [helpings(rest)] : [])]);
+}
+
 /** Everything at home that could be eaten or drunk: what's about the house first, then the van, then what you carry. */
-function larder(store: ItemStore): { item: Item; use: Use; far: number; keeps: number }[] {
+type Larder = { readonly item: Item; readonly use: Use; readonly far: number; readonly keeps: number }[];
+function larder(store: ItemStore): Larder {
   return store.all().flatMap((item) => {
     const use = useOf(item);
     if (!use || use.verb === 'Bandage') return [];
@@ -81,31 +93,64 @@ function larder(store: ItemStore): { item: Item; use: Use; far: number; keeps: n
  * Supper. Takes what's going off soonest, then whatever fills the gap best, until there'd be enough left
  * in the morning. Nobody opens a whole tin for the last mouthful.
  */
-function choose(from: ReturnType<typeof larder>, level: number, drop: number, what: 'food' | 'water'): typeof from {
-  const plate: typeof from = [];
-  const left = from.filter(({ use }) => (use.verb === 'Eat') === (what === 'food'));
+function eat(from: Larder, level: number, drop: number): Larder {
+  const plate: Larder = [];
+  const left = from.filter(({ use }) => use.verb === 'Eat');
   while (left.length && plate.length < LIFE.servings) {
     const need = LIFE.morning - (Math.min(level, 1) - drop);
-    const good = ({ use }: (typeof from)[number]) => Math.abs((use[what] ?? 0) - need);
+    const good = ({ use }: Larder[number]) => Math.abs((use.food ?? 0) - need);
     left.sort((a, b) => a.far - b.far || Math.min(a.keeps, 99) - Math.min(b.keeps, 99) || good(a) - good(b) || a.item.id.localeCompare(b.item.id));
-    const next = left.findIndex(({ use }) => need > (use[what] ?? 0) * LIFE.worthOpening);
+    const next = left.findIndex(({ use }) => need > (use.food ?? 0) * LIFE.worthOpening);
     if (next < 0) break;
     const [each] = left.splice(next, 1);
     plate.push(each!);
-    level += each!.use[what] ?? 0;
+    level += each!.use.food ?? 0;
   }
   return plate;
 }
 
+/** And something to drink. Water's had a cup at a time, out of whatever's standing open and then whatever's already been started, so the rest keeps. */
+function drink(from: Larder, level: number, drop: number): Larder {
+  const had: Larder = [];
+  const left = from.filter(({ use }) => use.verb === 'Drink');
+  const started = ({ item }: Larder[number]) => (!isVessel(item.type) ? 3 : wouldSpill(item) ? 0 : cupsIn(item) < typeOf(item.type).holds!.water!.most - 0.05 ? 1 : 2);
+  left.sort((a, b) => a.far - b.far || Math.min(a.keeps, 99) - Math.min(b.keeps, 99) || started(a) - started(b) || cupsIn(a.item) - cupsIn(b.item) || a.item.id.localeCompare(b.item.id));
+  for (const each of left) {
+    const need = LIFE.morning - (Math.min(level, 1) - drop);
+    const cups = isVessel(each.item.type) ? Math.min(cupsIn(each.item), Math.ceil(need / LIFE.cup - LIFE.worthOpening)) : 0;
+    if (isVessel(each.item.type) ? cups <= 0 : need <= (each.use.water ?? 0) * LIFE.worthOpening) continue;
+    const use = cups ? { ...each.use, water: cups * LIFE.cup } : each.use;
+    had.push({ ...each, use });
+    level += use.water ?? 0;
+  }
+  return had;
+}
+
+/** "the bucket and two saucepans". */
+function vesselsOf(items: readonly Item[]): string {
+  const found = new Map<string, number>();
+  for (const { type } of items) found.set(typeOf(type).name.toLowerCase(), (found.get(typeOf(type).name.toLowerCase()) ?? 0) + 1);
+  return list([...found].map(([name, n]) => (n === 1 ? `the ${name}` : `${count(n)} ${name}${/(s|x)$/.test(name) ? 'es' : 's'}`)));
+}
+const sentence = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}.`;
+
+/** What the rain got into. Nobody should have to go out and look. */
+function rainfall(store: ItemStore, { caught }: Rained): string {
+  const all = caught.map(({ id, cups }) => ({ item: store.get(id), full: cupsIn(store.get(id)) + cups > typeOf(store.get(id).type).holds!.water!.most * 0.94 }));
+  const [full, some] = [all.filter((each) => each.full), all.filter((each) => !each.full)].map((each) => vesselsOf(each.map(({ item }) => item)));
+  if (!all.length) return 'It rained in the night. There was nothing out to catch it.';
+  return `It rained in the night. ${sentence([full && `${full} filled up`, some && `${some} caught some`].filter(Boolean).join(', and '))}`;
+}
+
 /** Spends the night, in `life`. What happened to things in the house is for whoever asked to carry out. */
-export function spendNight(store: ItemStore, life: Life, bed: string, { cold, stops, stove }: Overnight = { cold: new Set(), stops: [] }): Night {
+export function spendNight(store: ItemStore, life: Life, bed: string, { cold, stops, stove, rain }: Overnight = { cold: new Set(), stops: [] }): Night {
   const { food, water, health } = life;
   const before = { food, water, health };
   const hours = life.untilMorning;
   // Anything that's better hot is had hot, if there's something to heat it on.
   const from = larder(store).map((each) => (stove && hots(each.item) ? { ...each, use: { ...each.use, food: (each.use.food ?? 0) * COOKING.hot } } : each));
   const drops = { food: (hours * LIFE.asleep) / LIFE.foodHours, water: (hours * LIFE.asleep) / LIFE.waterHours };
-  const plates = { food: choose(from, food, drops.food, 'food'), water: choose(from, water, drops.water, 'water') };
+  const plates = { food: eat(from, food, drops.food), water: drink(from, water, drops.water) };
   const used = [...plates.food, ...plates.water];
   const heated = stove ? plates.food.filter(({ item }) => hots(item)).map(({ item }) => item) : [];
 
@@ -121,7 +166,7 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
     const [did, still, nothing] = what === 'food' ? ['Ate', 'Still hungry.', 'Nothing to eat.'] : ['Drank', 'Still thirsty.', 'Nothing to drink.'];
     // An empty cupboard is always worth saying, even if you could do without tonight.
     if (!plate.length) return full[what] && from.some(({ use }) => (use.verb === 'Eat') === (what === 'food')) ? [] : [{ text: nothing!, bad: true }];
-    const text = `${did} ${helpings(plate.map(({ item }) => item))}${what === 'food' && heated.length === plate.length ? ', hot off the stove' : ''}.`;
+    const text = `${did} ${what === 'food' ? helpings(plate.map(({ item }) => item)) : drinks(plate)}${what === 'food' && heated.length === plate.length ? ', hot off the stove' : ''}.`;
     return full[what] ? [{ text }] : [{ text }, { text: still!, bad: true }];
   };
   const moved = (what: 'food' | 'water') => Math.abs(life[what] - before[what]);
@@ -131,7 +176,8 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
   if (heated.length && stove!.left <= 1) lines.push({ text: 'That was the last of the gas.', bad: true });
 
   // The last of something is worth knowing before you need it.
-  const gone = (['food', 'water'] as const).filter((what) => plates[what].length && !from.some((each) => !used.includes(each) && (each.use.verb === 'Eat') === (what === 'food')));
+  const finished = new Set(used.flatMap(({ item, use }) => (!isVessel(item.type) || use.water! / LIFE.cup > cupsIn(item) - 0.05 ? [item.id] : [])));
+  const gone = (['food', 'water'] as const).filter((what) => plates[what].length && !from.some((each) => !finished.has(each.item.id) && (each.use.verb === 'Eat') === (what === 'food')));
   if (gone.length) lines.push({ text: `That was the last of the ${gone.map((what) => (what === 'food' ? 'food' : 'water')).join(' and ')}.`, bad: true });
 
   const aged: { id: string; nights: number }[] = [];
@@ -163,11 +209,13 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
     lines.push({ text: `The ${list(names)} ${names.length > 1 || names[0]!.endsWith('s') ? 'have' : 'has'} gone off.`, bad: true });
   }
 
+  if (rain) lines.push({ text: rainfall(store, rain) });
+
   if (life.wounds) lines.push({ text: 'Still bleeding.', bad: true });
   const well = full.food && full.water && !life.wounds;
   if (!full.food && !full.water) lines.push({ text: 'Too hungry and thirsty to sleep.', bad: true });
   else if (!well) lines.push({ text: `Slept badly on the ${bed}.`, bad: true });
   else lines.push({ text: `Slept well enough on the ${bed}.` });
 
-  return { day: life.day, lines, before, after: { food: life.food, water: life.water, health: life.health }, wounds: life.wounds, used: used.map(({ item }) => item.id), aged, turned, ...(heated.length && { stove: stove!.id }) };
+  return { day: life.day, lines, before, after: { food: life.food, water: life.water, health: life.health }, wounds: life.wounds, used: used.flatMap(({ item }) => (isVessel(item.type) ? [] : [item.id])), sips: plates.water.flatMap(({ item, use }) => (isVessel(item.type) ? [{ id: item.id, cups: use.water! / LIFE.cup }] : [])), aged, turned, ...(heated.length && { stove: stove!.id }) };
 }

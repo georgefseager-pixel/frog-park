@@ -57,6 +57,10 @@ export type Home = {
   /** Litres in the van, and in each car parked in the street, by its place in the plan. Homes from before vans needed any don't say. */
   readonly fuel?: number;
   readonly cars?: Readonly<Record<number, number>>;
+  /** The hour up to which it's rained into whatever's outside. */
+  readonly rained?: number;
+  /** Cups of water in each sink, bath and lavatory there that has any. */
+  readonly basins?: Readonly<Record<number, number>>;
   /** How battered the van is, from 0 to 1. Left out while it isn't. */
   readonly battered?: number;
   /** What's happened to things that were left running since you last slept. */

@@ -20,6 +20,7 @@ import { seedOf } from '../art/shapes';
 import { typeOf } from '../items/catalogue';
 import { planDrop, planTurn, sides, type Packed, type Plan, type Spot } from '../items/packing';
 import type { ItemStore, Location } from '../items/store';
+import { contentsOf } from '../items/vessels';
 import { makeRng } from '../rng';
 import type { Heap } from '../save';
 import { BACKPACK, buildBackpack } from '../scene/backpack';
@@ -857,8 +858,8 @@ export class Rummage {
   #look(id: string): Look {
     let look = this.#looks.get(id);
     if (!look) {
-      const { type, variation } = this.store.get(id);
-      look = new Look(id, type, variation);
+      const item = this.store.get(id);
+      look = new Look(id, item.type, item.variation, contentsOf(item));
       this.#looks.set(id, look);
     }
     return look;

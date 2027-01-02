@@ -23,7 +23,7 @@ import {
 import { shiny } from '../art/build';
 import { once } from '../art/paint';
 import { wood } from '../art/surfaces';
-import { around, BATH, COUNTER, doorOf, HEIGHT, houseOf, hungIn, inGarden, isOuthouse, LAVATORY, outhousesOf, SIDES, skirtings, stairsIn, STOREY, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Lump, type Plan, type RoomPlan } from '../house/plan';
+import { around, BATH, COUNTER, doorOf, HEIGHT, houseOf, hungIn, inGarden, isOuthouse, LAVATORY, lavatoryBowl, outhousesOf, SIDES, skirtings, stairsIn, STOREY, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Lump, type Plan, type RoomPlan } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, mapInMetres, matt, paintwork, wall, type Spot } from './kit';
@@ -419,23 +419,30 @@ function bathroom({ x0, x1, z1 }: RoomPlan): Group {
   }
 
   const z = LAVATORY.z(z1);
-  const spun = (outline: [number, number][], x: number, y: number, stretch: number, material: Material) => {
+  const spun = (outline: readonly (readonly [number, number])[], x: number, y: number, material: Material): Mesh => {
     const geometry = new LatheGeometry(outline.map(([r, h]) => new Vector2(r, h)), 28);
-    geometry.scale(stretch, 1, 1);
+    geometry.scale(LAVATORY.long, 1, 1);
     geometry.computeVertexNormals();
     const mesh = new Mesh(geometry, material);
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
+    return mesh;
   };
   const lid = shiny('#3d2a1e', 0.35, 0, 0.4);
-  spun([[0.12, 0], [0.11, 0.1], [0.1, 0.18], [0.16, 0.33], [0.175, 0.385], [0, 0.385]], x1 - LAVATORY.out, 0, 1.22, china);
-  spun([[0.183, 0], [0.186, 0.012], [0.18, 0.03], [0, 0.034]], x1 - LAVATORY.out, 0.388, 1.22, lid);
+  const inner = Array.from({ length: 8 }, (_, i) => 0.385 - (i / 7) ** 1.6 * 0.185).map((h) => [lavatoryBowl(h), h] as const);
+  spun([[0.12, 0], [0.11, 0.1], [0.1, 0.18], [0.16, 0.33], [0.175, 0.385], ...inner, [0, 0.196]], x1 - LAVATORY.out, 0, china);
+  // The seat, and the lid up against the cistern.
+  spun([[0.13, 0], [0.181, 0], [0.186, 0.01], [0.178, 0.022], [0.139, 0.022], [0.13, 0.01], [0.13, 0]], x1 - LAVATORY.out, 0.388, lid);
+  const up = spun([[0, 0], [0.18, 0], [0.185, 0.008], [0.177, 0.018], [0, 0.021]], x1 - 0.19, 0.64, lid);
+  up.rotation.z = Math.PI / 2 + 0.03;
   group.add(
-    box([0.2, 0.36, 0.13], [x1 - 0.18, 0.18, z], china),
+    // What it stands on at the back, which stops short of the inside of the bowl.
+    box([0.2, 0.19, 0.13], [x1 - 0.18, 0.095, z], china),
+    box([0.07, 0.24, 0.13], [x1 - 0.115, 0.3, z], china),
     box([0.18, 0.36, 0.4], [x1 - 0.095, 0.6, z], china),
     box([0.2, 0.03, 0.43], [x1 - 0.1, 0.795, z], china),
-    box([0.03, 0.012, 0.07], [x1 - 0.195, 0.72, z - 0.13], steel),
+    box([0.07, 0.012, 0.03], [x1 - 0.13, 0.72, z - 0.213], steel),
   );
   return group;
 }

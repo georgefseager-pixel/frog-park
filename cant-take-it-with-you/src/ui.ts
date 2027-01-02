@@ -3,25 +3,33 @@ import { litres } from './handling';
 import type { Cartridge } from './games/kit';
 import { nameOf, packable, typeOf } from './items/catalogue';
 import { isWorn, type Item } from './items/store';
+import { namedFor } from './items/vessels';
 import { PLACING, TOUCH } from './tuning';
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
 
 /** "Jumper (Blue)". Nothing longer. */
-export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part' | 'level' | 'worn'>): string {
-  const { name, detail } = nameOf(item.type, item.variation, item.part);
+export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part' | 'level' | 'worn' | 'growing'>): string {
+  const { name, detail } = namedFor(item) ?? nameOf(item.type, item.variation, item.part);
   const words = [detail, item.part ? null : howFull(item), isWorn(item) ? typeOf(item.type).weapon!.worn : null].filter(Boolean).join(', ');
   return words ? `${name} (${words})` : name;
 }
 
 /** How much is left in something, where that isn't just all of it. */
 function howFull({ type, level }: Pick<Item, 'type' | 'level'>): string | null {
-  const { fuel, charge, gas } = typeOf(type).holds ?? {};
+  const { fuel, charge, gas, goes } = typeOf(type).holds ?? {};
   // A generator says more about itself than this.
   if (fuel) return packable(type) ? litres(level?.fuel ?? fuel.new) : null;
   if (charge) {
     const share = (level?.charge ?? charge.new) / charge.most;
     return share <= 0 ? 'Flat' : share < 0.25 ? 'Nearly flat' : share < 0.7 ? 'Half flat' : null;
+  }
+  if (goes) {
+    const left = Math.ceil(level?.goes ?? goes.new);
+    if (left <= 0) return 'Empty';
+    // You'd count cigarettes.
+    if (type === 'cigarettes') return `${left} left`;
+    return left / goes.most < 0.26 ? 'Nearly finished' : null;
   }
   if (!gas) return null;
   const meals = Math.ceil(level?.gas ?? gas.new);

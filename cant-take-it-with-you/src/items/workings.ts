@@ -2,9 +2,10 @@
  * What makes things work: power, fuel, batteries, and the parts that go missing. It knows nothing
  * about any one machine. What each one needs is in the catalogue.
  */
-import { POWER } from '../tuning';
+import { GROWING, POWER } from '../tuning';
 import { typeOf, type PartKey, type Slot, type Stuff, type TypeKey } from './catalogue';
 import { drawerOf, type Item, type ItemStore } from './store';
+import { contentsOf } from './vessels';
 
 /** How far apart things are, which depends on the walls. */
 export type Where = {
@@ -51,10 +52,11 @@ export class Workings {
     return fitting.find(({ instead }) => !instead) ?? fitting.at(-1) ?? null;
   }
 
-  /** How it looks just now, for its model: whether it's going, and which of each part that can be seen. Nothing, if it's as it was made. */
+  /** How it looks just now, for its model: whether it's going, and which of each part that can be seen, or else what's in it. Nothing, if it's as it was made. */
   state(id: string): readonly number[] {
-    const { slots = [], works } = typeOf(this.store.get(id).type);
-    if (!works) return [];
+    const item = this.store.get(id);
+    const { slots = [], works } = typeOf(item.type);
+    if (!works) return contentsOf(item);
     const parts = this.store.partsOf(id);
     const all = [this.working(id) ? 1 : 0, ...slots.flatMap(({ at }, i) => (at ? [parts[i] ? parts[i]!.variation + 1 : 0] : []))];
     return all.some(Boolean) ? all : [];
@@ -240,8 +242,16 @@ export class Workings {
   }
 
   /** Puts some in from nowhere, up to as much as it takes. */
-  give(id: string, stuff: Stuff, amount: number): void {
-    this.store.mark(id, { level: { [stuff]: this.store.levelOf(id, stuff) + Math.min(amount, this.space(id, stuff)) } });
+  give(id: string, stuff: Stuff, amount: number, quiet = false): void {
+    this.store.mark(id, { level: { [stuff]: this.store.levelOf(id, stuff) + Math.min(amount, this.space(id, stuff)) } }, quiet);
+  }
+
+  /** Waters a plant out of something. */
+  douse(plant: string, from: string, quiet = false): void {
+    const { growing } = this.store.get(plant);
+    if (!growing || growing.watered) return;
+    this.store.mark(from, { level: { water: Math.max(this.store.levelOf(from, 'water') - GROWING.drinks, 0) } }, true);
+    this.store.mark(plant, { growing: { ...growing, watered: true } }, quiet);
   }
 
   /** What emptying something into it would do, or null if it doesn't go there or there isn't room. */

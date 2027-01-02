@@ -2,9 +2,12 @@
  * What can be done with a machine, a part or a can of fuel, as what the buttons would say and do. Nothing
  * here touches the screen, and both the words and the presses come from it, so they can't disagree.
  */
+import { basinsOf } from './house/plan';
 import { typeOf, useOf } from './items/catalogue';
 import type { Item } from './items/store';
+import { hasWater, isVessel } from './items/vessels';
 import type { Journey } from './journey';
+import { STANDING_WATER } from './tuning';
 
 /** Somewhere fuel is, other than in something you own: the van, or a car somebody left. */
 export type Tank = 'van' | number;
@@ -15,7 +18,15 @@ export type Deed =
   /** With what's in your hands. `heat` eats it. */
   | { readonly does: 'fit' | 'fill' | 'heat'; readonly id: string; readonly with: string }
   /** Fuel, from one to the other. */
-  | { readonly does: 'pour'; readonly from: string | Tank; readonly to: string | Tank };
+  | { readonly does: 'pour'; readonly from: string | Tank; readonly to: string | Tank }
+  /** Water, from a vessel or a full sink, into something. */
+  | { readonly does: 'water'; readonly from: string | number; readonly to: string }
+  /** Straight from the sink. */
+  | { readonly does: 'sip'; readonly basin: number }
+  /** A pot, with water or with seeds. */
+  | { readonly does: 'douse' | 'plant'; readonly id: string; readonly with: string }
+  /** The van, with water. */
+  | { readonly does: 'cool'; readonly with: string };
 export type Offer = { readonly says: string; readonly deed: Deed };
 
 /** Litres, as you'd say them. */
@@ -80,14 +91,48 @@ export class Handling {
   /** What you could do to something with what's in your hands. */
   with(id: string, held: Item): { readonly main: Offer | null; readonly tip: Offer | null } | null {
     const works = this.#works;
-    const { works: does, holds } = typeOf(this.#store.get(id).type);
+    const target = this.#store.get(id);
+    const { works: does, holds } = typeOf(target.type);
     const at = works.slotFor(id, held.type);
     if (at && (!at.instead || swaps(at.instead, held))) return { main: { says: at.slot.fit, deed: { does: 'fit', id, with: held.id } }, tip: null };
     const fills = works.fills(id, held.type);
     if (fills) return { main: { says: fills.fit, deed: { does: 'fill', id, with: held.id } }, tip: null };
     if (holds?.fuel && typeOf(held.type).holds?.fuel) return this.#pouring(id, works.space(id, 'fuel'), this.#store.levelOf(id, 'fuel'), held);
+    if (target.type === 'plant') {
+      if (!target.growing) return held.type === 'seeds' ? { main: { says: 'Plant them', deed: { does: 'plant', id, with: held.id } }, tip: null } : null;
+      return hasWater(held) && !target.growing.watered ? { main: { says: 'Water it', deed: { does: 'douse', id, with: held.id } }, tip: null } : null;
+    }
+    if (holds?.water && isVessel(held.type)) return this.#sharing(id, works.space(id, 'water') > 0.05, hasWater(target), held);
     if (does?.does === 'cook' && this.hot(held) && this.journey.life.wants(useOf(held)!)) return { main: { says: 'Eat it hot', deed: { does: 'heat', id, with: held.id } }, tip: null };
     return null;
+  }
+
+  /** Water, one way or the other. Something empty is there to be filled. */
+  #sharing(id: string | number, room: boolean, has: boolean, held: Item): { readonly main: Offer | null; readonly tip: Offer | null } | null {
+    const fill = has && this.#works.space(held.id, 'water') > 0.05 ? ({ says: 'Fill', deed: { does: 'water', from: id, to: held.id } } as const) : null;
+    if (typeof id === 'number' || !hasWater(held)) return fill && { main: fill, tip: null };
+    const pour = room ? ({ says: isVessel(this.#store.get(id).type) ? 'Pour in' : 'Add water', deed: { does: 'water', from: held.id, to: id } } as const) : null;
+    return pour ? { main: pour, tip: fill } : fill && { main: null, tip: fill };
+  }
+
+  /** What you could do at a sink with some water in it. */
+  basin(basin: number, held: Item | null): { readonly main: Offer | null; readonly tip: Offer | null } | null {
+    if (this.journey.inBasin(basin) < 0.05) return null;
+    if (held) return isVessel(held.type) ? this.#sharing(basin, false, true, held) : null;
+    return this.journey.life.wants({ verb: 'Drink' }) ? { main: { says: 'Drink', deed: { does: 'sip', basin } }, tip: null } : { main: null, tip: null };
+  }
+
+  /** "Bath (Half full)". */
+  basinWords(basin: number): string {
+    const { kind } = basinsOf(this.journey.plan)[basin]!;
+    const name = { sink: 'Sink', basin: 'Basin', bath: 'Bath', toilet: 'Toilet' }[kind];
+    const share = this.journey.inBasin(basin) / STANDING_WATER[kind].cups[1];
+    return `${name} (${share > 0.7 ? 'Full' : share > 0.35 ? 'Half full' : 'A bit in it'})`;
+  }
+
+  /** What you could do about a van that's steaming. */
+  cooling(held: Item, worn: number): Offer | null {
+    return worn > 0 && hasWater(held) ? { says: 'Top up the water', deed: { does: 'cool', with: held.id } } : null;
   }
 
   /** Whether cooking it would do it any good. */

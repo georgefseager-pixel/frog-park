@@ -913,15 +913,70 @@ export function solids(plan: Plan): Solid[] {
     box('fixture', x1 - 0.1, x1, low, rim, front, z1);
     const z = LAVATORY.z(z1);
     box('fixture', x1 - 0.2, x1, y + 0.4, y + 0.8, z - 0.2, z + 0.2);
-    box('fixture', x1 - LAVATORY.out - 0.22, x1 - 0.18, y, y + 0.42, z - 0.18, z + 0.18);
+    // The bowl's open too, and its lid is up.
+    const [from, to, seat] = [x1 - LAVATORY.out - 0.22, x1 - 0.18, y + 0.41];
+    box('fixture', from, to, y, y + 0.22, z - 0.18, z + 0.18);
+    for (const way of [-1, 1]) box('fixture', from, to, y + 0.22, seat, z + way * 0.15 - 0.03, z + way * 0.15 + 0.03);
+    box('fixture', from, from + 0.06, y + 0.22, seat, z - 0.12, z + 0.12);
+    box('fixture', to - 0.06, to, y + 0.22, seat, z - 0.12, z + 0.12);
   }
   out.push(...yardSolids(plan));
   return out;
 }
 
 export const BATH = { wide: 0.72, high: 0.55 };
-/** `out` is how far the middle of the bowl is from the wall. */
-export const LAVATORY = { z: (back: number) => back - 0.96, out: 0.34 };
+/** `out` is how far the middle of the bowl is from the wall, and it's this many times as `long` as it's wide. */
+export const LAVATORY = { z: (back: number) => back - 0.96, out: 0.34, long: 1.22 };
+
+/** Somewhere in a house that water could be standing. The surface is as big as `at` says when there's `share` of it in there. */
+export type Basin = {
+  readonly kind: 'sink' | 'basin' | 'bath' | 'toilet';
+  readonly room: number;
+  /** All of it, rim and all. */
+  readonly low: readonly [x: number, y: number, z: number];
+  readonly high: readonly [x: number, y: number, z: number];
+  readonly at: (share: number) => { readonly x: number; readonly y: number; readonly z: number; readonly wide: number; readonly deep: number };
+};
+/** Every sink, bath and lavatory, always in the same order. */
+export function basinsOf(plan: Plan): Basin[] {
+  const basins: Basin[] = plan.counters.map(({ room, side, sink, kind }) => {
+    const { depth, height } = COUNTER;
+    const { size, at } = offWall(plan.rooms[room]!, side, sink - 0.265, sink + 0.265, height - 0.183, height, 0.125, depth - 0.105);
+    const low = at.map((v, i) => v - size[i]! / 2) as [number, number, number];
+    const high = at.map((v, i) => v + size[i]! / 2) as [number, number, number];
+    return { kind: kind === 'basin' ? 'basin' : 'sink', room, low, high, at: (share) => ({ x: at[0], y: low[1] + 0.02 + share * 0.125, z: at[2], wide: size[0], deep: size[2] }) };
+  });
+  for (const { bathroom: room } of plan.houses) {
+    if (room === null) continue;
+    const { x0, x1, z1, y = 0 } = plan.rooms[room]!;
+    const front = z1 - BATH.wide;
+    basins.push({
+      kind: 'bath', room,
+      low: [x0, y + 0.18, front],
+      high: [x1, y + BATH.high, z1],
+      at: (share) => {
+        // Its sides lean out.
+        const up = 0.06 + share * 0.72;
+        const [a, b, lean] = [x0 + 0.3 - up * 0.2, x1 - 0.17 + up * 0.07, up * 0.065];
+        return { x: (a + b) / 2, y: y + 0.2 + up * (BATH.high - 0.23), z: (front + z1) / 2, wide: b - a, deep: BATH.wide - 0.28 + lean * 2 };
+      },
+    });
+    const [x, z] = [x1 - LAVATORY.out, LAVATORY.z(z1)];
+    basins.push({
+      kind: 'toilet', room,
+      low: [x - 0.23, y + 0.1, z - 0.21],
+      // The cistern and the lid too, as they're all one thing to look at.
+      high: [x1, y + 0.83, z + 0.21],
+      at: (share) => {
+        const r = lavatoryBowl(0.24 + share * 0.07);
+        return { x, y: y + 0.24 + share * 0.07, z, wide: r * 2 * LAVATORY.long, deep: r * 2 };
+      },
+    });
+  }
+  return basins;
+}
+/** How far the inside of the bowl is from its middle, at some height off the floor. */
+export const lavatoryBowl = (y: number): number => 0.05 + Math.sqrt(Math.min(Math.max((y - 0.2) / 0.185, 0), 1)) * 0.088;
 
 /** How far past the last garden the ground and the street are really there. */
 const MARGIN = 4;

@@ -2,10 +2,11 @@
 import type { Danger } from './danger';
 import type { Deed, Tank } from './handling';
 import { litres } from './handling';
+import { cupsIn, fullness, isVessel } from './items/vessels';
 import { typeOf, useOf, type Stuff } from './items/catalogue';
 import type { Powered } from './powered';
 import type { Sound } from './sound';
-import { COOKING, FUEL, NOISE_METRES } from './tuning';
+import { COOKING, FUEL, LIFE, NOISE_METRES, WATERING } from './tuning';
 import { wordsFor } from './ui';
 
 /** Something that takes a while. Walking off stops it. */
@@ -32,7 +33,11 @@ export type Hands = {
   readonly sync: () => void;
   /** Something's been used up. */
   readonly useUp: (id: string) => void;
+  /** There's less in one of the sinks than there was. */
+  readonly drawn: (basin: number) => void;
   readonly play: (id: string) => void;
+  /** Pours some of it into the front of the van. */
+  readonly cool: (id: string) => void;
   readonly saveNow: () => void;
 };
 
@@ -82,6 +87,16 @@ export class Tinker {
         return this.#heat(deed.id, deed.with);
       case 'pour':
         return this.#pour(deed.from, deed.to, here);
+      case 'water':
+        return this.#share(deed.from, deed.to, here);
+      case 'sip':
+        return this.#sip(deed.basin);
+      case 'douse':
+        return this.#douse(deed.id, deed.with);
+      case 'plant':
+        return this.#plant(deed.id, deed.with);
+      case 'cool':
+        return this.hands.cool(deed.with);
     }
   }
 
@@ -230,6 +245,91 @@ export class Tinker {
       },
       after: () => {
         store.onChange();
+        this.hands.saveNow();
+      },
+    });
+  }
+
+  // Water -------------------------------------------------------------------------------
+
+  /** From one thing to another, until one's full or the other's empty. Stopping half way leaves it half way. */
+  #share(from: string | number, to: string, here: { readonly x: number; readonly y: number; readonly z: number }): void {
+    const { journey } = this.powered;
+    const store = this.#store;
+    const has = () => (typeof from === 'number' ? journey.inBasin(from) : store.levelOf(from, 'water'));
+    const room = () => this.#works.space(to, 'water');
+    const move = (most: number) => (typeof from === 'number' ? journey.dip(from, most, to) : this.#works.pour(from, to, 'water', most, true));
+    const show = () => {
+      this.powered.look(to);
+      if (typeof from === 'string') this.powered.look(from);
+      else this.hands.drawn(from);
+    };
+    const amount = Math.min(has(), room());
+    if (amount <= 0) return;
+    const into = store.get(to);
+    const [start, most] = [cupsIn(into), cupsIn(into) + room()];
+    this.hands.begin({
+      words: () => `${typeof from === 'string' && store.get(from).location.place === 'hands' ? 'Pouring' : 'Filling'}${isVessel(into.type) ? `: ${(fullness(store.get(to)) ?? 'Empty').toLowerCase()}` : ' it'}`,
+      // A cup's over as soon as it's started.
+      seconds: Math.max(amount / WATERING.pours, 0.35),
+      ids: [from, to].filter((each): each is string => typeof each === 'string' && store.get(each).location.place === 'world'),
+      every: 0.34,
+      beat: (share) => {
+        this.sound.pour(here, (start + amount * share) / most);
+        this.danger.noise(here, NOISE_METRES.pour, 0.35);
+      },
+      during: (dt) => {
+        const went = move(WATERING.pours * dt) > 1e-5;
+        show();
+        return went;
+      },
+      finish: () => {
+        move(0.05);
+        show();
+      },
+      after: () => {
+        store.onChange();
+        this.hands.saveNow();
+      },
+    });
+  }
+
+  /** With your face in it. As much as you want. */
+  #sip(basin: number): void {
+    const { journey } = this.powered;
+    const { life } = journey;
+    const cups = journey.dip(basin, Math.ceil((1 - life.water) / LIFE.cup));
+    if (!cups) return;
+    life.use({ verb: 'Drink', water: cups * LIFE.cup });
+    this.sound.use('Drink');
+    this.hands.drawn(basin);
+    this.hands.saveNow();
+  }
+
+  #douse(id: string, from: string): void {
+    const at = this.#at(id);
+    this.hands.begin({
+      words: 'Watering it', seconds: WATERING.douses, ids: [id], every: 0.4,
+      beat: () => this.sound.pour(at, 0.35),
+      finish: () => {
+        this.#works.douse(id, from);
+        this.powered.look(id);
+        this.powered.look(from);
+        this.hands.saveNow();
+      },
+    });
+  }
+
+  #plant(id: string, seeds: string): void {
+    const at = this.#at(id);
+    this.hands.begin({
+      words: 'Planting them', seconds: WATERING.plants, ids: [id], every: 0.5,
+      beat: () => this.sound.rustle(at),
+      finish: () => {
+        this.#store.mark(id, { growing: { seed: this.#store.get(seeds).variation, nights: 0, dry: 0 } });
+        this.hands.useUp(seeds);
+        this.powered.look(id);
+        this.hands.tell('Needs water every day');
         this.hands.saveNow();
       },
     });

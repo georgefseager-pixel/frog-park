@@ -7,6 +7,7 @@ import { restsOf, typeOf, type Stuff, type TypeKey } from '../items/catalogue';
 import { makeRng, type Rng } from '../rng';
 import { fillContainer, freshOn, oneLike, oneOf, whole, type ContentKind } from '../rummage/fill';
 import { LEFT, SHEDS } from '../tuning';
+import { standing } from './basins';
 import { boots } from './boots';
 import { Floor, GAP, FACES, outlineOf, type Rect, type Stood } from './floor';
 import type { RoomKind } from './layouts';
@@ -55,6 +56,8 @@ export type Furnishing = {
   readonly owners: readonly Owner[];
   /** Litres in each parked car, by its place in the plan. */
   readonly cars: Readonly<Record<number, number>>;
+  /** Cups of water in each sink, bath and lavatory that has any. */
+  readonly basins: Readonly<Record<number, number>>;
 };
 
 /** Lying folded, with its spine out, and sitting up. */
@@ -928,7 +931,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
 
   // Rugs under everything, and then things in the order they were thought of.
   const ordered = [...things.filter(({ type }) => typeOf(type).under), ...things.filter(({ type }) => !typeOf(type).under)];
-  return { things: ordered, angles, locked, hurt, windows: glass, owners, cars };
+  return { things: ordered, angles, locked, hurt, windows: glass, owners, cars, basins: standing(plan, seed) };
 }
 
 /** The house a door belongs to, or -1 for anything out in the garden. */

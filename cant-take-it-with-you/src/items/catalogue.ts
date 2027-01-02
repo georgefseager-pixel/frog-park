@@ -5,7 +5,7 @@
 
 import { CAR_PAINTS, CAR_STYLES } from '../house/plan';
 import type { Use } from '../life/body';
-import { DRAWER, VAN_SQUARE } from '../tuning';
+import { DRAWER, LIFE, VAN_SQUARE } from '../tuning';
 
 export type Kind = 'supply' | 'tool' | 'fun' | 'common' | 'furniture';
 /** What it takes to undo things. */
@@ -144,13 +144,15 @@ export type ItemType = {
   readonly wired?: ToolKey;
   /** What it can hold, and uses up. */
   readonly holds?: Readonly<Partial<Record<Stuff, Tank>>>;
-  /** Water gets in from above, and out again: it fills in the rain, and spills in a bag. */
-  readonly open?: true;
-  /** What you're left with once it's been eaten or drunk. */
-  readonly leaves?: string;
+  /** Water gets in from above, and out again: it fills in the rain, and spills in a bag. This is how much rain it catches, in square metres. */
+  readonly open?: number;
+  /** What you're left with once it's been drunk, or tipped away. It has to be the same size. */
+  readonly leaves?: 'carton' | 'milkBottle';
+  /** What it's called once it's empty. */
+  readonly dry?: string;
   /** You can play it, and learn to from books. `loud` is how far off it can be heard, in metres. */
   readonly instrument?: { readonly loud: number };
-  /** Goes into something else all at once, and is gone: a bottle of water, or a bag of coffee. */
+  /** Goes into something else all at once, and is gone: a bag of coffee. */
   readonly fills?: { readonly stuff: Stuff; readonly amount: number; readonly fit: string };
   /** What can be fitted to it. Each is a container of its own, numbered after its drawers. */
   readonly slots?: readonly Slot[];
@@ -493,8 +495,8 @@ const HOUSEHOLD = {
     footprint: { cols: 2, rows: 4 },
     size: [0.172, 0.108, 0.343],
     weight: 1.1,
-    holds: { water: { most: 12, new: 0, weighs: CUP } },
-    open: true,
+    holds: { water: { most: 9, new: 0, weighs: CUP } },
+    open: 0.02,
     model: 'saucepan',
     variations: [
       { look: 'steel', detail: 'Steel' },
@@ -562,7 +564,7 @@ const ORNAMENTS = {
     size: [0.112, 0.092, 0.084],
     weight: 0.35,
     holds: { water: { most: 2, new: 0, weighs: CUP } },
-    open: true,
+    open: 0.0055,
     model: 'mug',
     variations: [
       { look: 'blue', detail: 'Blue' },
@@ -632,9 +634,9 @@ const ORNAMENTS = {
     kind: 'supply',
     footprint: { cols: 1, rows: 3 },
     size: [0.078, 0.078, 0.26],
-    weight: 1.05,
-    use: { verb: 'Drink', water: 0.45, served: ['a litre of water', '# litres of water'] },
-    fills: { stuff: 'water', amount: 6, fit: 'Add water' },
+    weight: 0.05,
+    holds: { water: { most: 6, new: 6, weighs: CUP } },
+    dry: 'Bottle',
     model: 'bottle',
     rests: STANDING,
     variations: [{ look: 'still', detail: '1 litre' }],
@@ -646,7 +648,7 @@ const ORNAMENTS = {
     size: [0.14, 0.14, 0.25],
     weight: 0.8,
     holds: { water: { most: 5, new: 0, weighs: CUP } },
-    open: true,
+    open: 0.005,
     model: 'vase',
     rests: STANDING,
     variations: [
@@ -1223,6 +1225,7 @@ const FRESH = {
     footprint: { cols: 1, rows: 3 },
     size: [0.073, 0.073, 0.216],
     weight: 0.9,
+    leaves: 'milkBottle',
     model: 'milk',
     rests: STANDING,
     variations: [{ look: 'off', detail: 'Off', off: true }],
@@ -1234,6 +1237,7 @@ const FRESH = {
     size: [0.07, 0.07, 0.188],
     weight: 1.05,
     use: { verb: 'Drink', water: 0.36, food: 0.08, served: ['a carton of milk', '# cartons of milk'] },
+    leaves: 'carton',
     model: 'longLife',
     rests: STANDING,
     variations: [{ look: 'carton', detail: 'Unopened' }],
@@ -1441,8 +1445,8 @@ const FINDS = {
     footprint: { cols: 5, rows: 3 },
     size: [0.402, 0.18, 0.246],
     weight: 1.1,
-    holds: { water: { most: 30, new: 0, weighs: CUP } },
-    open: true,
+    holds: { water: { most: 18, new: 0, weighs: CUP } },
+    open: 0.022,
     model: 'wateringCan',
     rests: STANDING,
     variations: [
@@ -2033,8 +2037,8 @@ const EVERYDAY = {
     footprint: { cols: 3, rows: 3 },
     size: [0.27, 0.25, 0.272],
     weight: 0.8,
-    holds: { water: { most: 60, new: 0, weighs: CUP } },
-    open: true,
+    holds: { water: { most: 24, new: 0, weighs: CUP } },
+    open: 0.05,
     handle: true,
     model: 'bucket',
     variations: [
@@ -2049,8 +2053,8 @@ const EVERYDAY = {
     footprint: { cols: 4, rows: 3 },
     size: [0.313, 0.117, 0.27],
     weight: 0.4,
-    holds: { water: { most: 36, new: 0, weighs: CUP } },
-    open: true,
+    holds: { water: { most: 18, new: 0, weighs: CUP } },
+    open: 0.07,
     model: 'washingUpBowl',
     variations: [
       { look: 'red', detail: 'Red' },
@@ -2064,7 +2068,7 @@ const EVERYDAY = {
     size: [0.07, 0.1, 0.07],
     weight: 0.25,
     holds: { water: { most: 2, new: 0, weighs: CUP } },
-    open: true,
+    open: 0.0035,
     model: 'glass',
     variations: [{ look: 'tumbler' }, { look: 'pint', detail: 'Pint' }],
   },
@@ -2096,8 +2100,8 @@ const EVERYDAY = {
     footprint: { cols: 3, rows: 3 },
     size: [0.582, 0.875, 0.628],
     weight: 9,
-    holds: { water: { most: 480, new: 0, weighs: CUP } },
-    open: true,
+    holds: { water: { most: 150, new: 0, weighs: CUP } },
+    open: 0.24,
     model: 'waterButt',
     variations: [{ look: 'green', detail: 'Green' }],
   },
@@ -2107,8 +2111,8 @@ const EVERYDAY = {
     footprint: { cols: 5, rows: 3 },
     size: [1.14, 0.29, 0.56],
     weight: 7,
-    holds: { water: { most: 300, new: 0, weighs: CUP } },
-    open: true,
+    holds: { water: { most: 90, new: 0, weighs: CUP } },
+    open: 0.45,
     handle: true,
     model: 'tinBath',
     variations: [{ look: 'zinc' }],
@@ -2123,8 +2127,14 @@ export const DRAWER_KEYS = Object.keys(DRAWER_THINGS) as (keyof typeof DRAWER_TH
 export const typeOf = (key: TypeKey): ItemType => CATALOGUE[key];
 
 /** What using this one up would do for you. Nothing, if it's gone off. */
-export const useOf = ({ type, variation }: { readonly type: TypeKey; readonly variation: number }): Use | null =>
-  typeOf(type).variations[variation]?.off ? null : (typeOf(type).use ?? null);
+export function useOf({ type, variation, level }: { readonly type: TypeKey; readonly variation: number; readonly level?: Readonly<Partial<Record<Stuff, number>>> | undefined }): Use | null {
+  const { variations, use, holds, works } = typeOf(type);
+  if (variations[variation]?.off) return null;
+  if (!holds?.water || works) return use ?? null;
+  // However much is in it. Nobody has to drink all of that.
+  const cups = level?.water ?? holds.water.new;
+  return cups > 0.05 ? { verb: 'Drink', water: cups * LIFE.cup } : null;
+}
 
 /** Furniture is never packed, even if the squares would fit. */
 export const packable = (key: TypeKey): boolean => typeOf(key).kind !== 'furniture' && !typeOf(key).byHand;

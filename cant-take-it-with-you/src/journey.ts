@@ -8,6 +8,7 @@ import { inside, overlapping } from './items/packing';
 import { ItemStore, siteOf, type Item, type Placed, type Site } from './items/store';
 import { nowhere, Workings, type Near, type Stop } from './items/workings';
 import { Life } from './life/body';
+import { Weather, type Spell } from './life/weather';
 import type { Heap, Home, Person } from './save';
 import { furnish, type Thing } from './street/furnish';
 import { opened, streetFrom } from './street/street';
@@ -24,6 +25,9 @@ const FIRST: Person = { x: 0.35, z: 1.75, yaw: 0.35, pitch: -0.16 };
 /** Nothing's ever less than empty, or almost empty. */
 const clean = (litres: number) => (litres < 1e-3 ? 0 : litres);
 
+/** What a night's rain came to: what it got into, and which pots it watered. */
+export type Rained = { readonly caught: readonly { readonly id: string; readonly cups: number }[]; readonly watered: readonly string[] };
+
 export class Journey {
   readonly store: ItemStore;
   readonly seed: number;
@@ -31,6 +35,10 @@ export class Journey {
   readonly heaps: Map<string, Heap>;
   /** You. */
   readonly life: Life;
+  /** What the sky's doing. */
+  weather: Weather;
+  /** The hour up to which the rain has been let into whatever was out in it. */
+  #rained: number;
   /** What makes things work. Where things are depends on the place, so it's told that on arriving. */
   readonly works: Workings;
   /** Litres in the van. */
@@ -38,6 +46,8 @@ export class Journey {
   /** What running them over has done to the van, from 0 to 1. */
   battered: number;
   #cars: Record<number, number>;
+  /** Cups of water standing in each sink, bath and lavatory in the street, by its place in `basinsOf`. Hardly any have some. */
+  #basins: Record<number, number>;
   #since: number;
   readonly #cold: Map<string, number>;
   #stops: Stop[];
@@ -76,10 +86,13 @@ export class Journey {
     const street = home?.street ?? (home?.site === 'street' ? STREET : null);
     this.#street = street && opened(street);
     this.life = new Life(home?.body);
+    this.weather = new Weather(this.seed);
+    this.#rained = home?.rained ?? this.life.hours;
     this.works = new Workings(this.store, { cable: () => null, near: () => [] });
     this.#fuel = Math.min(Math.max(home ? (home.fuel ?? FUEL.before) : FUEL.start, 0), FUEL.tank);
     this.battered = Math.min(Math.max(home?.battered ?? 0, 0), 1);
     this.#cars = { ...home?.cars };
+    this.#basins = { ...home?.basins };
     this.#since = home?.running?.since ?? this.life.hours;
     this.#cold = new Map(Object.entries(home?.running?.cold ?? {}));
     this.#stops = [...(home?.running?.stops ?? [])];
@@ -114,6 +127,11 @@ export class Journey {
 
   static from(home: Home): Journey {
     return new Journey(home, home.seed);
+  }
+
+  /** Where you are, or were last. */
+  get plan(): Plan {
+    return this.#site === 'street' && this.#street ? this.#street : HOME;
   }
 
   get site(): Site {
@@ -175,13 +193,14 @@ export class Journey {
   #explore(): readonly Thing[] {
     const seed = this.seed * 31 + this.#trips * 7919;
     const { plan, kinds } = streetFrom(seed);
-    const { things, angles, locked, hurt, windows, cars } = furnish(plan, kinds, seed, this.#trips, this.owned());
+    const { things, angles, locked, hurt, windows, cars, basins } = furnish(plan, kinds, seed, this.#trips, this.owned());
     this.#street = plan;
     this.#doors.street = angles;
     this.#locked.street = locked;
     this.#hurt.street = hurt;
     this.#windows.street = windows;
     this.#cars = { ...cars };
+    this.#basins = { ...basins };
     return things;
   }
 
@@ -235,6 +254,58 @@ export class Journey {
     return about >= needs ? needs : 0;
   }
 
+  // Water -------------------------------------------------------------------------------
+
+  /** Cups of water in one of the sinks, baths and lavatories here. */
+  inBasin(basin: number): number {
+    return this.#site === 'street' ? (this.#basins[basin] ?? 0) : 0;
+  }
+
+  /** Takes some of it, into something or straight down. Returns how much. */
+  dip(basin: number, cups: number, into: string | null = null): number {
+    const amount = Math.min(cups, this.inBasin(basin), into === null ? Infinity : this.works.space(into, 'water'));
+    if (amount <= 0) return 0;
+    this.#basins[basin] = clean(this.inBasin(basin) - amount);
+    if (into !== null) this.works.give(into, 'water', amount, true);
+    return amount;
+  }
+
+  /** Brings the rain on, for trying it out. */
+  pour(spell: Spell): void {
+    this.weather = new Weather(this.seed, spell);
+  }
+
+  /** What the rain will have put in everything that's out in it at home by some hour, since it was last looked at. */
+  caught(until: number): { readonly id: string; readonly cups: number }[] {
+    const fallen = this.weather.fallen(this.#rained, until);
+    if (fallen <= 0) return [];
+    return this.#outdoors().flatMap(({ id, type }) => {
+      const cups = Math.min(fallen * (typeOf(type).open ?? 0), this.works.space(id, 'water'));
+      return cups > 0 ? [{ id, cups }] : [];
+    });
+  }
+
+  /** Everything standing out in the yard at home, the right way up. */
+  #outdoors(): Item[] {
+    return this.store.inWorld('home').filter(({ location: { at, turn, rest } }) => rest === 0 && Math.abs(turn[0]) + Math.abs(turn[2]) < 0.2 && roomAt(HOME, at[0], at[2]) < 0);
+  }
+
+  /** Pots that are out in the rain get watered by it. */
+  rainedOn(until: number): string[] {
+    return this.weather.fallen(this.#rained, until) > 2 ? this.#outdoors().flatMap(({ id, growing }) => (growing && !growing.watered ? [id] : [])) : [];
+  }
+
+  /** Lets it rain on everything, up to now. Returns what's any different. */
+  soak(): string[] {
+    const { hours } = this.life;
+    const caught = this.caught(hours);
+    const watered = this.rainedOn(hours);
+    for (const { id, cups } of caught) this.works.give(id, 'water', cups, true);
+    for (const id of watered) this.store.mark(id, { growing: { ...this.store.get(id).growing!, watered: true } }, true);
+    this.#rained = Math.max(hours, this.#rained);
+    return [...caught.map(({ id }) => id), ...watered];
+  }
+
   // What's running ----------------------------------------------------------------------
 
   /** Whether you're there for something. */
@@ -250,16 +321,17 @@ export class Journey {
   }
 
   /** The night goes by, as far as anything plugged in is concerned. Returns which fridges kept cold, and what has stopped since yesterday while you weren't there. */
-  overnight(): { readonly cold: ReadonlySet<string>; readonly stops: readonly Stop[] } {
+  overnight(): { readonly cold: ReadonlySet<string>; readonly stops: readonly Stop[]; readonly rain: Rained | null } {
     const until = this.life.untilMorning;
     this.run(until, nowhere, true);
     const now = this.life.hours + until;
+    const rain = this.weather.fallen(this.life.hours, now) > 1 ? { caught: this.caught(now), watered: this.rainedOn(now) } : null;
     const cold = new Set([...this.#cold].filter(([, hours]) => hours >= (now - this.#since) * POWER.coldNight).map(([id]) => id));
     const stops = this.#stops.filter(({ id }) => this.store.has(id));
     this.#since = now;
     this.#cold.clear();
     this.#stops = [];
-    return { cold, stops };
+    return { cold, stops, rain };
   }
 
   /** Whether something out of doors hasn't been touched. */
@@ -286,6 +358,7 @@ export class Journey {
       for (const each of [this.#doors, this.#locked, this.#hurt, this.#windows]) delete each.street;
       this.#street = null;
       this.#cars = {};
+      this.#basins = {};
       this.#site = 'home';
     } else {
       this.#doors.home = world.doors.angles;
@@ -305,6 +378,7 @@ export class Journey {
     this.#fuel = clean(this.#fuel - FUEL.drive);
     this.life.health = Math.max(this.life.health, Math.min(health, LIFE.leftWith));
     if (from === 'street') this.#getHome();
+    this.soak();
     return gone;
   }
 
@@ -334,6 +408,8 @@ export class Journey {
       fuel: this.#fuel,
       ...(this.battered && { battered: Math.round(this.battered * 1000) / 1000 }),
       cars: this.#cars,
+      ...(Object.keys(this.#basins).length && { basins: this.#basins }),
+      rained: this.#rained,
       running: { since: this.#since, cold: Object.fromEntries(this.#cold), stops: this.#stops },
       doors: { ...this.#doors, [this.#site]: world.doors.angles },
       locked: { ...this.#locked, [this.#site]: world.doors.locked },

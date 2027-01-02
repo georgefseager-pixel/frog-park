@@ -83,6 +83,8 @@ export const LIFE = {
   /** Hours from full to empty, how much slower that is asleep, and how much quicker on an empty stomach. */
   foodHours: 40,
   waterHours: 34,
+  /** What a cup of water does. There are six to a bottle. */
+  cup: 0.075,
   asleep: 0.55,
   without: 1.15,
   /** Supper: how full you'd like to be in the morning, how much of something has to be wanted to be worth opening it, and how many things you'd have. */
@@ -472,6 +474,8 @@ export const BATTERED = {
   starts: 2.4,
   /** How much of it you can put right in a second, with a spanner. */
   mends: 0.05,
+  /** A bottle of water, poured in once it's steaming, gets it running properly again, dents and all. This is how many cups it takes from the worst. */
+  cools: 6,
 } as const;
 
 /** The van against furniture left in its way. What one this `heavy`, in kilograms, or any heavier, `costs` it in speed, and the seconds until the same one can be shoved again. */
@@ -830,6 +834,42 @@ export const SCREENS_ON = {
 } as const;
 
 /** Making things to eat and drink. */
+/**
+ * Rain at home. `chance` is for any one night, `starts` and `stops` are hours of the day it comes and of the next one it goes, and it `falls` at so many cups
+ * an hour on a square metre when it's as heavy as it gets. A whole night of it is enough to fill a bucket.
+ */
+export const RAIN = {
+  notBefore: 3,
+  chance: 0.12,
+  starts: [17.3, 22.5],
+  stops: [7.4, 9.6],
+  heavy: [0.55, 1],
+  falls: 34,
+  comesOn: 0.25,
+  clouds: 1.1,
+  dries: 5,
+} as const;
+
+/** What's still in the plumbing of a street: how often there's any at all, and how many cups when there is. About one street in four has some. */
+export const STANDING_WATER = {
+  sink: { chance: 0.03, cups: [8, 20] },
+  basin: { chance: 0.02, cups: [6, 14] },
+  bath: { chance: 0.03, cups: [36, 90] },
+  toilet: { chance: 0.04, cups: [5, 8] },
+} as const;
+
+/** Pouring water, in cups a second, and how long each thing done with it takes. */
+export const WATERING = { pours: 4.5, douses: 1.4, plants: 2.2 } as const;
+
+/** Growing things in pots. */
+export const GROWING = {
+  /** How many nights of being watered it takes to come up, to be half grown, and to be done. */
+  stages: [1, 3, 5],
+  /** How many nights without it takes to kill one, and how many cups each has a day. */
+  dies: 4,
+  drinks: 0.5,
+} as const;
+
 export const COOKING = {
   /** Food from a tin or a packet does this many times as much good hot, and takes this long in seconds. */
   hot: 1.35,

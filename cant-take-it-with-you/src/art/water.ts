@@ -10,11 +10,13 @@ let body: MeshStandardMaterial | null = null;
 /** What you see looking down into a bucket: mostly the sky, and not quite the bottom. */
 function top(): MeshStandardMaterial {
   if (surface) return surface;
-  surface = shiny('#2f4a50', 0.04, 0.1, 0.9);
+  surface = shiny('#40504e', 0.04, 0.1, 0.8);
   surface.transparent = true;
-  surface.opacity = 0.62;
+  surface.opacity = 0.5;
   return surface;
 }
+/** For a sink or a bath, which isn't a model. */
+export const standingWater = top;
 /** And seen through the side of something clear. */
 function through(): MeshStandardMaterial {
   if (body) return body;
