@@ -2,13 +2,13 @@
  * Who you are. A shelf for each of the arts, with one of every kind there is to find on it: pick out your favourite, and turn
  * the one you can't stand to face the wall. Then whether you smoke. Under a minute, and any of it can be skipped.
  */
-import { paint, speckle, trimmed, type Ctx } from '../art/paint';
+import { paint, planked, speckle, styled, trimmed, type Ctx } from '../art/paint';
 import { type TypeKey, TYPE_KEYS, typeOf } from '../items/catalogue';
 import { makeRng } from '../rng';
+import type { Thing } from './evening';
 import { type Art, artOf, ARTS, genreOf, genresOf, type Taste, type Tastes } from './self';
 
 export type Chosen = { readonly tastes: Tastes; readonly smoker: boolean };
-type Thing = { readonly type: TypeKey; readonly variation: number };
 type Draw = (things: readonly Thing[], facing: (type: TypeKey) => readonly [x: number, y: number]) => readonly HTMLCanvasElement[];
 
 const ASKS: Readonly<Record<Art, string>> = { books: 'What do you like to read?', music: 'What do you like to listen to?', films: 'What do you like to watch?', games: 'What do you like to play?' };
@@ -135,41 +135,14 @@ const PAPERS: Readonly<Record<Art | 'smokes', Paper>> = {
 function papered({ ground, draw }: Paper): string {
   const size = 128;
   const scale = 2;
-  const made = paint(size * scale, size * scale, (ctx) => {
+  return styled(paint(size * scale, size * scale, (ctx) => {
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, size * scale, size * scale);
     ctx.scale(scale, scale);
     draw(ctx, size);
     speckle(ctx, makeRng(4), 700, 0.06);
-  });
-  return `url(${made.toDataURL('image/png')})`;
+  }));
 }
-/** The front of a shelf. */
-function plank(): string {
-  const [wide, tall] = [760, 44];
-  const rng = makeRng(12);
-  const made = paint(wide, tall, (ctx) => {
-    ctx.fillStyle = '#8a5a32';
-    ctx.fillRect(0, 0, wide, tall);
-    for (let i = 0; i < 70; i++) {
-      const y = rng() * tall;
-      ctx.strokeStyle = rng() < 0.55 ? `rgba(52,26,10,${0.06 + rng() * 0.16})` : `rgba(232,176,112,${0.05 + rng() * 0.12})`;
-      ctx.lineWidth = 0.8 + rng() * 1.8;
-      const sway = (rng() - 0.5) * 7;
-      // Level at both ends, so that it repeats.
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.bezierCurveTo(wide * 0.3, y + sway, wide * 0.7, y - sway, wide, y);
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(255,222,170,0.34)';
-    ctx.fillRect(0, 0, wide, 3);
-    ctx.fillStyle = 'rgba(30,14,6,0.4)';
-    ctx.fillRect(0, tall - 4, wide, 4);
-  });
-  return `url(${made.toDataURL('image/png')})`;
-}
-
 // ---------------------------------------------------------------------------------------
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, name = '', text = ''): HTMLElementTagNameMap[K] => {
@@ -202,7 +175,7 @@ const HEART = '<svg viewBox="0 0 40 38" aria-hidden="true"><path d="M20 35 C6 25
 export async function choose(draw: Draw): Promise<Chosen> {
   const root = document.querySelector<HTMLElement>('#who')!;
   const answers: (string | null)[] = ARTS.flatMap(() => [null, null]);
-  root.style.setProperty('--plank', plank());
+  root.style.setProperty('--plank', styled(planked(760, 44, 1, '#8a5a32', makeRng(12))));
   const covers = new Map<Art | 'smokes', readonly HTMLCanvasElement[]>();
   const pictured = (at: Art | 'smokes') => {
     let made = covers.get(at);

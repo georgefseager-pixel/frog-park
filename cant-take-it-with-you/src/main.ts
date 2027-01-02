@@ -12,6 +12,7 @@ import { list, wants } from './life/evening';
 import { Household } from './life/comfort';
 import { showAtlas } from './life/atlas';
 import { showGuide } from './life/guide';
+import { facingOf } from './life/self';
 import { showNight } from './life/rundown';
 import { gathered, setOf } from './life/sets';
 import { forget, homeFromText, Keeper, readHome, type Home, type Shelf } from './save';
@@ -172,7 +173,7 @@ async function start() {
             const night = game.night();
             // Written down before it's read out, so closing the game now can't undo it.
             keeper?.write();
-            return showNight(night);
+            return showNight(night, (things) => portraits(renderer, things, 170, facingOf), (words) => sound.scribble(words));
           }),
         read: (id) => {
           reading = true;

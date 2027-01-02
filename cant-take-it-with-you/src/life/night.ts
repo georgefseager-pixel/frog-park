@@ -10,7 +10,7 @@ import { COMFORTS, COOKING, GROWING, LIFE, RUNDOWN } from '../tuning';
 import type { Rained } from '../journey';
 import type { Life, Use } from './body';
 import { Household } from './comfort';
-import { count, list, type Line, plural, sentence, spendEvening, type Spent } from './evening';
+import { count, list, type Line, plural, sentence, spendEvening, type Spent, thing } from './evening';
 import type { Self } from './self';
 
 export type Levels = { readonly food: number; readonly water: number; readonly health: number; /** Of somebody in particular. */ readonly comfort?: number; readonly boredom?: number };
@@ -211,7 +211,8 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
     // An empty cupboard is always worth saying, even if you could do without tonight.
     if (!plate.length) return full[what] && from.some(({ use }) => (use.verb === 'Eat') === (what === 'food')) ? [] : [{ text: nothing!, bad: true }];
     const text = `${did} ${what === 'food' ? helpings(plate.map(({ item }) => item)) : drinks(plate)}${what === 'food' && heated.length === plate.length ? ', hot off the stove' : what === 'food' ? properly : ''}.`;
-    return full[what] ? [{ text }] : [{ text }, { text: still!, bad: true }];
+    const line: Line = { text, of: [...new Map(plate.map(({ item }) => [`${item.type}-${item.variation}`, thing(item)])).values()] };
+    return full[what] ? [line] : [line, { text: still!, bad: true }];
   };
   const moved = (what: 'food' | 'water') => Math.abs(life[what] - before[what]);
   const lines: Line[] = (moved('food') >= moved('water') ? (['food', 'water'] as const) : (['water', 'food'] as const)).flatMap(say);
@@ -252,7 +253,7 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
   }
   if (bad.length) {
     const names = namesOf(bad);
-    lines.push({ text: `The ${list(names)} ${names.length > 1 || names[0]!.endsWith('s') ? 'have' : 'has'} gone off.`, bad: true });
+    lines.push({ text: `The ${list(names)} ${names.length > 1 || names[0]!.endsWith('s') ? 'have' : 'has'} gone off.`, bad: true, of: [{ type: bad[0]!.type, variation: typeOf(bad[0]!.type).variations[bad[0]!.variation]!.goes!.to }] });
   }
 
   if (rain) lines.push({ text: rainfall(store, rain) });

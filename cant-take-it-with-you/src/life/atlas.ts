@@ -2,7 +2,7 @@
 import { litres } from '../handling';
 import type { Region } from '../house/plan';
 import { FUEL } from '../tuning';
-import { paint } from '../art/paint';
+import { paint, styled } from '../art/paint';
 import vanUrl from '../scene/travel/right.webp?url';
 import estateUrl from './places/estate.webp?url';
 import highStreetUrl from './places/highStreet.webp?url';
@@ -48,7 +48,7 @@ const ZOMBIE =
 /** What the seat it's spread out on is covered in. */
 function seat(): string {
   const size = 48;
-  const cloth = paint(size * 2, size * 2, (ctx) => {
+  return styled(paint(size * 2, size * 2, (ctx) => {
     ctx.scale(2, 2);
     ctx.fillStyle = '#4d4034';
     ctx.fillRect(0, 0, size, size);
@@ -66,8 +66,7 @@ function seat(): string {
       ctx.fillStyle = (y / 1.5) % 2 ? 'rgb(255 236 200 / 0.05)' : 'rgb(0 0 0 / 0.13)';
       for (let x = (y / 1.5) % 2; x < size; x += 2) ctx.fillRect(x, y, 1, 1);
     }
-  });
-  return `url(${cloth.toDataURL('image/png')})`;
+  }));
 }
 
 /** Opens it, and waits for somewhere to be chosen, or for it to be folded up again. */

@@ -387,6 +387,13 @@ export class Sound {
     for (let i = 0; i < 7; i++) this.#tone(to, { at: 0.1 + Math.random() * long, long: 0.05, loud: 0.06, from: 420 + Math.random() * 700, to: 900 + Math.random() * 900, attack: 0.006 });
   }
 
+  /** A biro, for as many words as that. */
+  scribble(words: number): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    for (let i = 0; i < words * 3; i++) this.#burst(to, { at: i * 0.024 + Math.random() * 0.012, long: 0.03 + Math.random() * 0.03, loud: 0.035 + Math.random() * 0.03, from: 2600 + Math.random() * 1900, to: 2100 + Math.random() * 1500, q: 1.5, attack: 0.008 });
+  }
+
   /** Dry soil, and a paper packet. */
   rustle(at: Spot): void {
     const to = this.#place(at, 7);

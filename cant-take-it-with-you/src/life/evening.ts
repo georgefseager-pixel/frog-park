@@ -9,7 +9,11 @@ import { comfortOf, comfortsOf, type Comforts, type Household } from './comfort'
 import { artOf, keyOf, type Self } from './self';
 import { isSet } from './sets';
 
-export type Line = { readonly text: string; readonly bad?: true };
+/** One kind of thing, for a picture of it. */
+export type Thing = { readonly type: TypeKey; readonly variation: number };
+/** `of` is what it's about, if that's something to look at. */
+export type Line = { readonly text: string; readonly bad?: true; readonly of?: readonly Thing[] };
+export const thing = ({ type, variation }: Thing): Thing => ({ type, variation });
 export type Spent = { readonly id: string; readonly stuff: Stuff; readonly amount: number };
 export type Evening = {
   /** What they did, and then what they went without. */
@@ -36,6 +40,7 @@ type Pastime = {
   readonly worth: number;
   readonly feels: 'loves' | 'hates' | null;
   readonly text: string;
+  readonly of?: readonly Thing[];
   readonly spent?: readonly Spent[];
   /** An evening with a lesson book, which gets you somewhere. */
   readonly learns?: TypeKey;
@@ -109,6 +114,7 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
         feels,
         text: `${verb} ${title}${n && type !== 'handheld' && !after ? ' again' : ''}.${after}`,
         spent: on ? running(home, on) : [],
+        of: [thing(item)],
       });
     }
   };
@@ -126,14 +132,14 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   each('handheld', 'Played', (item) => (works && works.missing(item.id) === null ? item.id : null));
 
   const met = (key: string) => self.had.get(key)?.n ?? 0;
-  const add = (key: Plain, text: string, spent: Spent[] = []) => {
+  const add = (key: Plain, text: string, of: readonly (Thing | undefined)[] = [], spent: Spent[] = []) => {
     const rule = EVENING.things[key];
-    all.push({ key, sort: (SORTS as Record<string, string>)[key] ?? key, feels: null, text, worth: rule.eases * faded(rule, met(key)), spent });
+    all.push({ key, sort: (SORTS as Record<string, string>)[key] ?? key, feels: null, text, worth: rule.eases * faded(rule, met(key)), of: of.filter((each) => each !== undefined).map(thing), spent });
   };
   /** And those it's all the same which one you have. */
   const one = (type: Plain & TypeKey, text: string, can: (item: Item) => boolean = () => true) => {
     const item = handy.find((each) => each.type === type && can(each));
-    if (item) add(type, text, typeOf(type).works ? running(home, item.id) : []);
+    if (item) add(type, text, [item], typeOf(type).works ? running(home, item.id) : []);
   };
   one('radio', 'Listened to the radio.', (item) => !!works && works.missing(item.id) === null);
   one('jukebox', 'Put the jukebox on.', (item) => out.includes(item) && !!works && works.missing(item.id) === null);
@@ -151,7 +157,7 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   // There's nobody to play with, but there's a fence.
   if (handy.some(({ type }) => type === 'ball')) {
     one('racket', 'Hit a ball against the fence.');
-    if (handy.some(({ type }) => type === 'cricketBat' || type === 'roundersBat')) add('bat', 'Hit a ball round the yard. Had to fetch it every time.');
+    if (handy.some(({ type }) => type === 'cricketBat' || type === 'roundersBat')) add('bat', 'Hit a ball round the yard. Had to fetch it every time.', [handy.find(({ type }) => type === 'cricketBat' || type === 'roundersBat')]);
   }
   one('ball', 'Threw a ball about.');
   one('exerciseBike', 'Rode the exercise bike. Got nowhere.', (item) => out.includes(item));
@@ -162,20 +168,21 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   one('sledge', 'Sat on the sledge and waited for snow.');
 
   // Two of them, and not the same two every time.
-  const sides = [...new Map(handy.filter(({ type }) => FIGHTS.includes(type)).map((item) => [fighter(item), item])).keys()].sort();
+  const fighters = new Map(handy.filter(({ type }) => FIGHTS.includes(type)).map((item) => [fighter(item), item]));
+  const sides = [...fighters.keys()].sort();
   if (sides.length > 1) {
     const [a, b] = [day % sides.length, (day + 1 + (Math.floor(day / sides.length) % (sides.length - 1))) % sides.length].map((n) => sides[n]!) as [string, string];
-    add('toys', `${a[0]!.toUpperCase()}${a.slice(1)} fought ${b}. ${day % 2 ? b[0]!.toUpperCase() + b.slice(1) : a[0]!.toUpperCase() + a.slice(1)} won.`);
+    add('toys', `${a[0]!.toUpperCase()}${a.slice(1)} fought ${b}. ${day % 2 ? b[0]!.toUpperCase() + b.slice(1) : a[0]!.toUpperCase() + a.slice(1)} won.`, [fighters.get(a), fighters.get(b)]);
   }
   const cars = [...new Set(handy.filter(({ type }) => type === 'toyCar').map(({ variation }) => nameOf('toyCar', variation).detail.split(' ')[0]!.toLowerCase()))];
-  if (cars.length) add('toyCar', cars.length > 1 ? `Raced the model cars. The ${cars[day % cars.length]} one won.` : 'Drove a model car round the furniture.');
+  if (cars.length) add('toyCar', cars.length > 1 ? `Raced the model cars. The ${cars[day % cars.length]} one won.` : 'Drove a model car round the furniture.', [handy.find(({ type, variation }) => type === 'toyCar' && nameOf('toyCar', variation).detail.toLowerCase().startsWith(cars[day % cars.length]!))]);
   one('dollsHouse', 'Moved everything round in the doll’s house.');
   one('toyGun', 'Practised quick draws with a toy gun.');
   one('toySword', 'Had a sword fight with the door frame.');
   const old = [...new Set(handy.filter(({ type }) => type === 'plaything').map(({ variation }) => typeOf('plaything').variations[variation]!.look))].sort();
-  if (old.length) add('plaything', OLD_TOYS[old[day % old.length]!]!);
+  if (old.length) add('plaything', OLD_TOYS[old[day % old.length]!]!, [handy.find(({ type, variation }) => type === 'plaything' && typeOf(type).variations[variation]!.look === old[day % old.length])]);
   const friend = handy.find(({ type }) => SOFT.includes(type));
-  if (friend) add('softToy', `Told the ${typeOf(friend.type).name.toLowerCase()} all about it.`);
+  if (friend) add('softToy', `Told the ${typeOf(friend.type).name.toLowerCase()} all about it.`, [friend]);
 
   one('lavaLamp', 'Watched the lava lamp.', (item) => out.includes(item) && !!works && works.missing(item.id) === null);
   one('trafficLight', 'Watched the traffic light. It didn’t change.', (item) => out.includes(item) && !!works && works.missing(item.id) === null);
@@ -187,19 +194,20 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   one('photo', 'Wondered who the people in the photos were.');
   one('letter', met('letter') ? 'Read somebody else’s post again.' : 'Read somebody else’s post.');
 
-  for (const { id, type } of handy) {
+  for (const item of handy) {
+    const { id, type } = item;
     if (!typeOf(type).instrument || all.some(({ key }) => key === type) || (typeOf(type).works && works?.missing(id) !== null)) continue;
     const level = self.plays(type);
     const name = typeOf(type).name.toLowerCase();
     const books = handy.filter((item) => item.type === 'lessonBook' && lessonIn(item.variation).instrument === type);
     const next = books.find(({ variation }) => lessonIn(variation).level === level);
     const beyond = books.find(({ variation }) => lessonIn(variation).level > level && !self.had.has(`beyond-${type}-${lessonIn(variation).level}-${level}`));
-    const shared = { sort: type, feels: null } as const;
+    const shared = { sort: type, feels: null, of: [thing(item)] } as const;
     if (next) {
       const done = (self.skills.get(type)?.evenings ?? 0) + 1 >= EVENING.book[level]!;
       const title = `*${named(next)}*`;
       const can = ['Can play a few tunes now.', 'Getting good.', 'Can really play now.'][level];
-      all.push({ ...shared, sort: 'lesson', key: type, worth: EVENING.lesson, text: done ? `Finished ${title}. ${can}` : `Practised the ${name} with ${title}.`, learns: type });
+      all.push({ ...shared, sort: 'lesson', key: type, worth: EVENING.lesson, text: done ? `Finished ${title}. ${can}` : `Practised the ${name} with ${title}.`, learns: type, of: [thing(item), thing(next)] });
     } else if (level) {
       // Somebody who can really play never gets tired of it.
       const n = self.had.get(type)?.n ?? 0;
@@ -244,7 +252,7 @@ function pass(home: Household, self: Self, day: number, cloudy: boolean): { line
     self.skills.set(learns, evenings + 1 >= EVENING.book[level]! ? { level: level + 1, evenings: 0 } : { level, evenings: evenings + 1 });
   }
   const eased = [...done].sort((a, b) => b.worth - a.worth).reduce((sum, { worth }, i) => sum + worth * EVENING.after[i]!, 0);
-  return { lines: done.map(({ text }) => ({ text })), spent: done.flatMap(({ spent = [] }) => spent), eased };
+  return { lines: done.map(({ text, of }) => ({ text, ...(of?.length && { of }) })), spent: done.flatMap(({ spent = [] }) => spent), eased };
 }
 
 /** Machines, parts and things that get used up aren't for collecting, and nor is anything you can only have by its title, or that's only any use with something else. */
@@ -336,7 +344,7 @@ export function spendEvening(home: Household, self: Self, { day, cloudy, wet, be
     if (smoked) {
       use(can, 'cigarettes');
       use(can, 'matches', 'lighter');
-      smoke.push({ text: `Smoked ${count(can)} ${wet ? 'out of the window, in the rain' : 'on the back step'}.` });
+      smoke.push({ text: `Smoked ${count(can)} ${wet ? 'out of the window, in the rain' : 'on the back step'}.`, of: home.all.filter(({ type }) => type === 'cigarettes').slice(0, 1).map(thing) });
     }
   }
 

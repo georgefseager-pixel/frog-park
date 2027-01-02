@@ -40,6 +40,53 @@ export function trimmed(picture: HTMLCanvasElement): HTMLCanvasElement {
   return paint(wide, tall, (ctx) => ctx.drawImage(picture, -left, -top));
 }
 
+/** The same picture cut out of paper, with a bit of white left on all the way round. */
+export function edged(picture: HTMLCanvasElement, edge: number): HTMLCanvasElement {
+  return paint(picture.width, picture.height, (ctx) => {
+    for (let i = 0; i < 20; i++) ctx.drawImage(picture, Math.cos((i / 20) * Math.PI * 2) * edge, Math.sin((i / 20) * Math.PI * 2) * edge);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = '#fffaf0';
+    ctx.fillRect(0, 0, picture.width, picture.height);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(picture, 0, 0);
+  });
+}
+
+/** Planks of wood, seen from straight on, and for the page rather than for the game. Level at both ends, so that it repeats. */
+export function planked(wide: number, tall: number, planks: number, ground: string, rng: Rng): HTMLCanvasElement {
+  return paint(wide, tall, (ctx) => {
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 0, wide, tall);
+    const each = tall / planks;
+    for (let plank = 0; plank < planks; plank++) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, plank * each, wide, each);
+      ctx.clip();
+      ctx.translate(0, plank * each);
+      ctx.fillStyle = rng() < 0.5 ? `rgba(20,8,2,${rng() * 0.16})` : `rgba(255,200,140,${rng() * 0.07})`;
+      ctx.fillRect(0, 0, wide, each);
+      for (let i = 0; i < each * 1.6; i++) {
+        const y = rng() * each;
+        const sway = (rng() - 0.5) * 7;
+        ctx.strokeStyle = rng() < 0.55 ? `rgba(52,26,10,${0.06 + rng() * 0.16})` : `rgba(232,176,112,${0.05 + rng() * 0.12})`;
+        ctx.lineWidth = 0.8 + rng() * 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(wide * 0.3, y + sway, wide * 0.7, y - sway, wide, y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,222,170,0.3)';
+      ctx.fillRect(0, 0, wide, planks > 1 ? 1.5 : 3);
+      ctx.fillStyle = 'rgba(30,14,6,0.5)';
+      ctx.fillRect(0, each - 3, wide, 3);
+      ctx.restore();
+    }
+  });
+}
+/** Something painted, for the page's styles to use. */
+export const styled = (canvas: HTMLCanvasElement): string => `url(${canvas.toDataURL('image/png')})`;
+
 /** Pictures that have been painted and not handed to the graphics chip yet, oldest first. */
 const unsent = new Set<Texture>();
 const MOST_UNSENT = 3;

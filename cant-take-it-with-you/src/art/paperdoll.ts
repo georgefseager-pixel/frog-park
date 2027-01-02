@@ -3,7 +3,7 @@
  * It's all drawn in the doll's own space, `DOLL` units across and down, so a piece goes on wherever it's been drawn.
  */
 import { flatGarment, FLAT, isGarment, type Garment } from './garments';
-import { boundsOf, paint, type Ctx } from './paint';
+import { boundsOf, edged, paint, type Ctx } from './paint';
 import { SHOES, type Shoes } from '../zombies/clothes';
 
 export const DOLL = { wide: 300, tall: 640 } as const;
@@ -446,14 +446,7 @@ export function cutOut(piece: Omit<Piece, 'on'>, wide: number, tall: number, sca
     } else if (model === 'trousers') drawLegs(ctx, look, torn);
     else drawTop(ctx, model, look, torn);
   });
-  const edge = 3.4 * scale;
-  return paint(thing.width, thing.height, (ctx) => {
-    for (let i = 0; i < 20; i++) ctx.drawImage(thing, Math.cos((i / 20) * Math.PI * 2) * edge, Math.sin((i / 20) * Math.PI * 2) * edge);
-    ctx.globalCompositeOperation = 'source-in';
-    ctx.fillStyle = '#fffaf0';
-    ctx.fillRect(0, 0, thing.width, thing.height);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(thing, 0, 0);
-    thing.width = thing.height = 0;
-  });
+  const cut = edged(thing, 3.4 * scale);
+  thing.width = thing.height = 0;
+  return cut;
 }

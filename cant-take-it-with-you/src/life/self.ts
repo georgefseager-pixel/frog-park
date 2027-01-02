@@ -17,6 +17,8 @@ const COMIC_KINDS: Readonly<Record<string, string>> = { heron: 'Crime', thunder:
 export const GAME_KINDS: Readonly<Record<string, string>> = { steeple: 'Puzzle', eel: 'Puzzle', bramble: 'Action', lamplighter: 'Action', longway: 'Driving', moonpost: 'Space', tideline: 'Action', attic: 'Puzzle', gullrock: 'Pinball', nightschool: 'Pinball' };
 
 export const artOf = (type: TypeKey): Art | null => MADE_OF[type] ?? null;
+/** Which way to have something facing in a picture of it: covers straight on, and anything else from a bit above. */
+export const facingOf = (type: TypeKey): readonly [x: number, y: number] => (artOf(type) && typeOf(type).weight < 20 ? [Math.PI / 2, 0] : [0.2, -0.42]);
 /** What sort of book, record, film or game one is. */
 export function genreOf(type: TypeKey, variation: number): string {
   const { works, variations } = typeOf(type);
