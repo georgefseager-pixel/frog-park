@@ -55,6 +55,7 @@
   display: grid;
   grid-template: auto 1fr auto / 100%;
   overflow: hidden;
+  overflow: clip;
   background:
     radial-gradient(circle, rgb(255 250 240 / 0.34) 1.6px, transparent 2px) 0 0 / 11px 11px,
     radial-gradient(ellipse at 50% 38%, #c3e0d3, var(--duckegg) 62%, #7fb3a6);
@@ -385,6 +386,7 @@
   display: grid;
   grid-template: auto 1fr auto / 100%;
   overflow: hidden;
+  overflow: clip;
   background:
     radial-gradient(ellipse at 50% 30%, rgb(255 214 150 / 0.3), transparent 60%),
     linear-gradient(transparent 55%, rgb(14 6 2 / 0.5)),
@@ -683,5 +685,344 @@
     flex: none;
     align-self: center;
     width: 380px;
+  }
+}
+
+/* The map, spread out on the seat -------------------------------------------------------- */
+
+#atlas {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: auto 1fr auto / 100%;
+  overflow: hidden;
+  overflow: clip;
+  background: radial-gradient(ellipse at 50% 20%, transparent 30%, rgb(12 8 5 / 0.62)), var(--seat) 0 0 / 48px;
+  color: var(--ink);
+  font: 600 16px/1.25 var(--text);
+}
+
+#atlas[hidden] {
+  display: none;
+}
+
+#atlas h1 {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top) + 14px) 20px 0;
+  color: var(--card);
+  font: 400 30px/1 var(--title);
+  text-align: center;
+  text-shadow: 0 2px 0 rgb(20 10 5 / 0.6);
+}
+
+#atlas .map {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: min(100vw + 14px, (100dvh - 410px) * 600 / 560);
+  aspect-ratio: 600 / 560;
+  rotate: -1.2deg;
+  filter: drop-shadow(0 7px 9px rgb(8 5 3 / 0.6));
+  animation: unfolded 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes unfolded {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(20px);
+  }
+}
+
+#atlas .map > :is(canvas, svg) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#atlas path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#atlas .biro {
+  stroke: #2a3f9c;
+  stroke-width: 2.6;
+}
+
+#atlas .ring,
+#atlas .route {
+  stroke: #d2331f;
+  stroke-width: 4.4;
+  stroke-dasharray: 1;
+  animation: inked 0.55s ease-out backwards;
+}
+
+#atlas .ring {
+  animation-delay: 0.3s;
+  animation-duration: 0.4s;
+}
+
+@keyframes inked {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+#atlas .van {
+  position: absolute;
+  width: 54px;
+  margin: -27px 0 0 -25px;
+  filter: drop-shadow(0 2px 2px rgb(20 12 6 / 0.45));
+}
+
+#atlas .map button {
+  position: absolute;
+  height: 30px;
+  padding: 0 10px 1px;
+  border-width: 1.5px;
+  border-radius: 6px;
+  box-shadow: 0 2px 0 var(--ink);
+  font-size: 15px;
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+
+/* Easier to hit than it looks. */
+#atlas .map button::after {
+  content: '';
+  position: absolute;
+  inset: -58px -12px -12px;
+}
+
+#atlas .map button[aria-pressed='true'] {
+  background: var(--red);
+  color: var(--card);
+}
+
+#atlas .about {
+  position: relative;
+  display: grid;
+  grid-template: auto auto 1fr auto auto / 146px minmax(0, 1fr);
+  column-gap: 15px;
+  padding: 18px 18px calc(env(safe-area-inset-bottom) + 14px);
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(rgb(255 255 255 / 0.5), transparent 40px), var(--cream);
+  box-shadow: 0 -5px 18px rgb(8 5 3 / 0.5);
+}
+
+/* Photographs, with whichever it is on top of the rest. */
+#atlas .photos {
+  position: relative;
+  grid-row: 1 / 4;
+  height: 126px;
+  margin-top: -44px;
+}
+
+#atlas .photos img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  width: 146px;
+  height: 116px;
+  padding: 6px;
+  border-radius: 2px;
+  background: #fdfbf4;
+  box-shadow: 0 2px 7px rgb(20 12 6 / 0.45);
+  object-fit: cover;
+  rotate: var(--lean);
+}
+
+#atlas .photos .top {
+  z-index: 1;
+  rotate: -2deg;
+  animation: dealt 0.3s cubic-bezier(0.25, 1.3, 0.5, 1);
+}
+
+@keyframes dealt {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) rotate(9deg) scale(1.12);
+  }
+}
+
+#atlas h2 {
+  margin: 0;
+  font: 400 23px/1.02 var(--title);
+  white-space: nowrap;
+}
+
+#atlas p {
+  margin: 0;
+}
+
+#atlas .likely {
+  margin-top: 4px;
+  color: var(--soft-ink);
+}
+
+#atlas .danger {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 7px;
+  padding: 6px 0;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+#atlas .crowd {
+  display: flex;
+  gap: 1px;
+}
+
+#atlas .crowd svg {
+  width: 14px;
+  height: 24px;
+}
+
+#atlas .crowd path {
+  fill: #d7c7a3;
+}
+
+#atlas .crowd .in path {
+  fill: var(--red);
+}
+
+#atlas .fuel {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+/* What's in the tank, with what there and back would use marked off the end of it. */
+#atlas .tank {
+  position: relative;
+  height: 20px;
+  margin: 0 20px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: linear-gradient(90deg, transparent calc(50% - 1px), var(--ink) 0 calc(50% + 1px), transparent 0) 0 100% / 25% 6px repeat-x, #fffdf6;
+}
+
+#atlas .tank::before,
+#atlas .tank::after {
+  position: absolute;
+  top: -1px;
+  color: var(--soft-ink);
+  content: 'E';
+  font: 700 15px/20px var(--text);
+  left: -18px;
+}
+
+#atlas .tank::after {
+  content: 'F';
+  left: auto;
+  right: -17px;
+}
+
+#atlas .tank i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px 0 0 3px;
+  background: linear-gradient(rgb(255 255 255 / 0.35), transparent 50%), #e8a33a;
+  transition:
+    width 0.3s ease-out,
+    left 0.3s ease-out;
+}
+
+#atlas .tank .use {
+  border-radius: 0;
+  background: repeating-linear-gradient(-45deg, var(--red) 0 4px, #e8a33a 4px 7px);
+}
+
+#atlas .tank .short {
+  background: repeating-linear-gradient(-45deg, var(--red) 0 3px, transparent 3px 7px);
+}
+
+#atlas .fuel p {
+  text-align: center;
+}
+
+#atlas .fuel .tells {
+  color: #a92d18;
+  font-weight: 700;
+}
+
+#atlas .tells:empty {
+  display: none;
+}
+
+#atlas .does {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+#atlas .does button {
+  flex: 1;
+  height: 54px;
+  border-radius: 14px;
+  font-size: 18px;
+}
+
+#atlas .does .go {
+  flex: 1.5;
+}
+
+#atlas.off .does {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+@media (orientation: landscape) {
+  #atlas {
+    grid-template: 100% / 1fr calc(352px + env(safe-area-inset-right));
+    background-position: 0 0;
+    padding-left: env(safe-area-inset-left);
+  }
+
+  #atlas h1 {
+    display: none;
+  }
+
+  #atlas .map {
+    width: min(100%, (100dvh + 8px) * 600 / 560);
+  }
+
+  #atlas .about {
+    grid-template: auto auto auto 1fr auto / 130px minmax(0, 1fr);
+    column-gap: 12px;
+    box-sizing: border-box;
+    padding: 26px calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 12px) 18px;
+    border-radius: 18px 0 0 18px;
+  }
+
+  #atlas .photos {
+    margin: 0 0 0 -4px;
+  }
+
+  #atlas h2 {
+    font-size: 21px;
+  }
+
+  #atlas .photos img {
+    width: 134px;
+    height: 108px;
+  }
+
+  #atlas .fuel {
+    align-self: center;
+  }
+
+  #atlas .does button {
+    height: 50px;
+    font-size: 17px;
   }
 }

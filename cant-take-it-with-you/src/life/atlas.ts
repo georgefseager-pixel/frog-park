@@ -2,6 +2,11 @@
 import { litres } from '../handling';
 import type { Region } from '../house/plan';
 import { FUEL } from '../tuning';
+import { paint } from '../art/paint';
+import vanUrl from '../scene/travel/right.webp?url';
+import estateUrl from './places/estate.webp?url';
+import highStreetUrl from './places/highStreet.webp?url';
+import suburbsUrl from './places/suburbs.webp?url';
 import { HOME_AT, paintMap, PLACES, REGIONS, SHEET } from './regions';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -32,40 +37,85 @@ export function enough(fuel: number, region: Region): 'plenty' | 'there' | 'hard
   // The nearest can always be got to, so there's always somewhere to look for more.
   return region === PLACES[0] ? 'hardly' : 'none';
 }
-const TELLS = { plenty: '', there: 'Enough fuel to get there, but not back', hardly: 'Hardly any fuel. Find some while you’re out', none: 'Not enough fuel to get there' } as const;
+const TELLS = { plenty: '', there: 'Enough to get there, but not back', hardly: 'Hardly any. Find some while you’re out', none: 'Not enough to get there' } as const;
+
+const PHOTOS: Readonly<Record<Region, string>> = { suburbs: suburbsUrl, highStreet: highStreetUrl, estate: estateUrl };
+
+/** One of them, seen from in front, coming your way. */
+const ZOMBIE =
+  '<svg viewBox="0 0 30 52"><path d="M17.6 1.4 C21.4 1 24 4 23.4 7.8 C23 10.8 21 12.6 18.8 12.8 L18.8 14.6 C22.6 15.4 24.4 17.8 24.6 21.6 L26 31 C26.2 33 23.4 33.4 22.9 31.4 L21.4 24.4 L21 31 L22.4 40 L23.6 49 C23.8 51 19.6 51.4 19 49.4 L16.8 36.6 L14.2 41.4 L13.8 49.2 C13.6 51.2 9.4 50.8 9.6 48.8 L10.4 39.6 L12 30.6 L12.2 23.4 L7.4 21.6 L2.2 23 C0.4 23.4 -0.2 20.8 1.6 20.2 L7.4 17.8 L13.4 15.4 L14.8 12 C12.8 10.4 12.2 8 12.8 5.6 C13.4 3 15.2 1.6 17.6 1.4 Z"/></svg>';
+
+/** What the seat it's spread out on is covered in. */
+function seat(): string {
+  const size = 48;
+  const cloth = paint(size * 2, size * 2, (ctx) => {
+    ctx.scale(2, 2);
+    ctx.fillStyle = '#4d4034';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = 'rgb(122 84 48 / 0.55)';
+    ctx.fillRect(6, 0, 13, size);
+    ctx.fillRect(0, 6, size, 13);
+    ctx.fillStyle = 'rgb(26 20 16 / 0.5)';
+    ctx.fillRect(28, 0, 11, size);
+    ctx.fillRect(0, 28, size, 11);
+    ctx.fillStyle = 'rgb(214 150 72 / 0.5)';
+    ctx.fillRect(23, 0, 1.4, size);
+    ctx.fillRect(0, 23, size, 1.4);
+    // Woven.
+    for (let y = 0; y < size; y += 1.5) {
+      ctx.fillStyle = (y / 1.5) % 2 ? 'rgb(255 236 200 / 0.05)' : 'rgb(0 0 0 / 0.13)';
+      for (let x = (y / 1.5) % 2; x < size; x += 2) ctx.fillRect(x, y, 1, 1);
+    }
+  });
+  return `url(${cloth.toDataURL('image/png')})`;
+}
 
 /** Opens it, and waits for somewhere to be chosen, or for it to be folded up again. */
-export function showAtlas(fuel: number, last: Region): Promise<Region | null> {
+export async function showAtlas(fuel: number, last: Region): Promise<Region | null> {
   const root = document.querySelector<HTMLElement>('#atlas')!;
   const find = <T extends Element>(part: string) => root.querySelector<T>(part)!;
-  const sheet = find<HTMLElement>('.sheet');
+  root.style.setProperty('--seat', seat());
+
+  // The map, what's been drawn on it in biro, and a ticket for everywhere there is to go.
+  const sheet = find<HTMLElement>('.map');
   const marks = document.createElementNS(SVG, 'svg');
-  marks.setAttribute('viewBox', `0 0 ${SHEET.wide} ${SHEET.tall}`);
+  marks.setAttribute('viewBox', `0 ${-SHEET.north} ${SHEET.wide} ${SHEET.tall}`);
   const route = stroke('route', '');
   const chosenRing = stroke('ring', '');
   const name = stroke('biro', HOME);
-  name.setAttribute('transform', `translate(${HOME_AT[0] - 84} ${HOME_AT[1] + 7})`);
+  name.setAttribute('transform', `translate(${HOME_AT[0] - 27} ${HOME_AT[1] + 41})`);
   marks.append(route, stroke('biro', ring(HOME_AT, 15)), name, chosenRing);
   const map = paintMap(Math.min(2, Math.max(1, devicePixelRatio)));
-  sheet.replaceChildren(map, marks);
+  const put = (what: HTMLElement | SVGElement, [x, y]: readonly [number, number]) => {
+    what.style.left = `${(x / SHEET.wide) * 100}%`;
+    what.style.top = `${((y + SHEET.north) / SHEET.tall) * 100}%`;
+  };
+  const van = Object.assign(new Image(), { src: vanUrl, alt: '', className: 'van' });
+  put(van, HOME_AT);
+  let chosen = enough(fuel, last) === 'none' ? PLACES[0]! : last;
+  const tickets = PLACES.map((region) => {
+    const ticket = Object.assign(document.createElement('button'), { type: 'button' as const, className: 'plain', textContent: REGIONS[region].name });
+    put(ticket, REGIONS[region].label);
+    ticket.onclick = () => choose(region);
+    return ticket;
+  });
+  sheet.replaceChildren(map, marks, van, ...tickets);
+
+  const photos = PLACES.map((region, i) => {
+    const photo = Object.assign(new Image(), { src: PHOTOS[region], alt: '' });
+    photo.style.setProperty('--lean', `${[-3, 4, -7, 8, 2][i % 5]}deg`);
+    return photo;
+  });
+  find('.photos').replaceChildren(...photos);
 
   const go = find<HTMLButtonElement>('.go');
-  const tells = find<HTMLElement>('.tells');
-  let chosen = enough(fuel, last) === 'none' ? PLACES[0]! : last;
-  const cards = PLACES.map((region) => {
-    const { name, danger, likely } = REGIONS[region];
-    const card = Object.assign(document.createElement('button'), { type: 'button' });
-    card.setAttribute('role', 'radio');
-    const line = (tag: string, text: string, className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
-    card.append(line('b', name), line('span', `Danger: ${danger}`, `danger ${danger.toLowerCase()}`), line('span', likely), line('span', `${FUEL.drive[region]} litres each way`, 'fuel'));
-    card.onclick = () => choose(region);
-    return card;
-  });
-  find('.places').replaceChildren(...cards);
+  const stay = find<HTMLButtonElement>('.stay');
   const choose = (region: Region) => {
+    if (root.classList.contains('off')) return;
     chosen = region;
-    const { at, ring: size, route: way } = REGIONS[region];
-    for (const [i, card] of cards.entries()) card.setAttribute('aria-checked', String(PLACES[i] === region));
+    const { at, ring: size, route: way, name, likely, danger, about } = REGIONS[region];
+    tickets.forEach((ticket, i) => ticket.setAttribute('aria-pressed', String(PLACES[i] === region)));
+    photos.forEach((photo, i) => photo.classList.toggle('top', PLACES[i] === region));
     route.setAttribute('d', way);
     chosenRing.setAttribute('d', ring(at, size));
     // Drawn again each time.
@@ -74,29 +124,61 @@ export function showAtlas(fuel: number, last: Region): Promise<Region | null> {
       each.getBoundingClientRect();
       each.style.animation = '';
     }
+    find('h2').textContent = name;
+    find('.likely').textContent = likely;
+    find('.danger b').textContent = `${danger} danger`;
+    find('.crowd').innerHTML = Array.from({ length: 5 }, (_, i) => (i < about ? ZOMBIE.replace('<svg', '<svg class="in"') : ZOMBIE)).join('');
+    // How much is in the tank, and what part of it there and back would use.
+    const needs = FUEL.drive[region] * 2;
     const have = enough(fuel, region);
+    const part = (v: number) => `${(Math.min(v, FUEL.tank) / FUEL.tank) * 100}%`;
+    find<HTMLElement>('.have').style.width = part(fuel);
+    const use = find<HTMLElement>('.use');
+    use.style.left = part(Math.max(0, fuel - needs));
+    use.style.width = part(needs);
+    use.classList.toggle('short', fuel < needs);
+    find('.takes').textContent = `${litres(needs)} there and back. ${fuel <= 0 ? 'The tank’s empty' : `${litres(fuel)} in the tank`}`;
+    const tells = find('.tells');
     tells.textContent = TELLS[have];
-    tells.classList.toggle('bad', have !== 'plenty');
     go.disabled = have === 'none';
   };
-  find('.have').textContent = `Van: ${litres(fuel).toLowerCase()}`;
-  sheet.onclick = ({ clientX, clientY }) => {
-    const box = sheet.getBoundingClientRect();
-    const [x, y] = [((clientX - box.left) / box.width) * SHEET.wide, ((clientY - box.top) / box.height) * SHEET.tall];
-    const near = PLACES.map((region) => ({ region, far: Math.hypot(REGIONS[region].at[0] - x, REGIONS[region].at[1] - y) / (REGIONS[region].ring * 1.5) })).sort((a, b) => a.far - b.far)[0]!;
-    if (near.far < 1) choose(near.region);
-  };
+  root.classList.remove('off');
   root.hidden = false;
   choose(chosen);
+  const going = await new Promise<boolean>((done) => {
+    go.onclick = () => done(true);
+    stay.onclick = () => done(false);
+  });
+  if (going) {
+    root.classList.add('off');
+    await along(route, (at, ahead) => {
+      put(van, at);
+      van.style.scale = ahead < 0 ? '-1 1' : '';
+    });
+  }
+  root.hidden = true;
+  // It's a big picture to keep hold of.
+  map.width = map.height = 0;
+  sheet.replaceChildren();
+  find('.photos').replaceChildren();
+  return going ? chosen : null;
+}
+
+/** Takes something along a line on the map, in about a second. */
+function along(line: SVGPathElement, move: (at: readonly [number, number], ahead: number) => void): Promise<void> {
+  const long = line.getTotalLength();
+  const takes = Math.min(1300, 620 + long * 1.3);
   return new Promise((done) => {
-    const shut = (where: Region | null) => {
-      root.hidden = true;
-      // It's a big picture to keep hold of.
-      map.width = map.height = 0;
-      sheet.replaceChildren();
-      done(where);
+    let since = 0;
+    const step = (now: number) => {
+      since ||= now;
+      const t = Math.min(1, (now - since) / takes);
+      const eased = t * t * (3 - 2 * t);
+      const [here, next] = [line.getPointAtLength(eased * long), line.getPointAtLength(Math.min(long, eased * long + 6))];
+      move([here.x, here.y], next.x - here.x);
+      if (t < 1) requestAnimationFrame(step);
+      else setTimeout(done, 130);
     };
-    go.onclick = () => shut(chosen);
-    find<HTMLButtonElement>('.stay').onclick = () => shut(null);
+    requestAnimationFrame(step);
   });
 }

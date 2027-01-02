@@ -4,17 +4,21 @@ import type { Region } from '../house/plan';
 export type Place = {
   readonly name: string;
   readonly danger: string;
+  /** The same out of five, for showing. */
+  readonly about: number;
   /** What there's likely to be there. Never what's in it. */
   readonly likely: string;
   /** Where it is on the map, and how big a ring goes round it. */
   readonly at: readonly [x: number, y: number];
   readonly ring: number;
+  /** Where its name goes. */
+  readonly label: readonly [x: number, y: number];
   /** The way there from home. */
   readonly route: string;
 };
 
-/** How big the map is. Everything on it is measured in these. */
-export const SHEET = { wide: 600, tall: 430 } as const;
+/** How big the map is, and how much of it is above where the measuring starts. Everything on it is measured in these. */
+export const SHEET = { wide: 600, tall: 560, north: 130 } as const;
 export const HOME_AT = [112, 332] as const;
 
 /** Nearest first. */
@@ -22,25 +26,31 @@ export const REGIONS: Readonly<Record<Region, Place>> = {
   suburbs: {
     name: 'Suburbs',
     danger: 'Lower',
+    about: 2,
     likely: 'Houses and gardens',
     at: [262, 322],
     ring: 54,
+    label: [266, 394],
     route: 'M112 332 C134 334 142 352 166 352 C196 352 204 330 232 324 L262 322',
   },
   highStreet: {
     name: 'High street',
     danger: 'Medium',
+    about: 3,
     likely: 'Shops, pubs and flats',
     at: [372, 196],
     ring: 50,
+    label: [448, 158],
     route: 'M112 332 C118 300 108 282 126 262 C148 238 196 250 232 236 C276 218 300 204 330 200 L372 196',
   },
   estate: {
     name: 'Industrial estate',
     danger: 'Medium',
+    about: 3,
     likely: 'Warehouses and lock-ups',
     at: [508, 300],
     ring: 44,
+    label: [488, 362],
     route: 'M112 332 C134 334 142 352 166 352 C196 352 204 330 232 324 L262 322 C306 318 336 342 380 340 C424 338 440 300 470 290 C482 299 494 306 508 313',
   },
 };
@@ -64,7 +74,11 @@ const ROADS: readonly { readonly path: string; readonly kind: keyof typeof KINDS
   { path: 'M166 352 C178 378 214 392 220 434', kind: 'lane' },
   { path: 'M126 262 C106 236 96 200 60 172 C36 152 14 150 -4 142', kind: 'lane' },
   { path: 'M232 236 C236 262 232 294 232 324', kind: 'lane' },
-  { path: 'M486 82 C470 58 478 30 466 -4', kind: 'lane' },
+  { path: 'M486 82 C470 58 478 30 466 -4 C458 -36 482 -62 470 -92 C466 -106 470 -120 468 -136', kind: 'lane' },
+  { path: 'M350 -4 C300 -16 262 -48 214 -38 C172 -30 150 -66 104 -62 C60 -58 40 -88 -4 -84', kind: 'lane' },
+  { path: 'M104 -62 C112 -20 82 14 96 56 C104 86 82 124 60 172', kind: 'lane' },
+  { path: 'M214 -38 C222 -72 204 -100 212 -136', kind: 'lane' },
+  { path: 'M470 -92 C500 -80 550 -96 604 -82', kind: 'lane' },
   { path: 'M486 82 C520 88 556 70 604 78', kind: 'lane' },
   { path: 'M412 110 C436 120 462 96 486 82', kind: 'lane' },
   { path: 'M498 246 C520 232 548 196 604 190', kind: 'lane' },
@@ -73,8 +87,8 @@ const ROADS: readonly { readonly path: string; readonly kind: keyof typeof KINDS
   { path: 'M262 322 C306 318 336 342 380 340 C424 338 440 300 470 290', kind: 'minor' },
   { path: REGIONS.highStreet.route, kind: 'minor' },
   // And what goes a long way.
-  { path: 'M604 340 C548 334 512 316 470 290 C430 264 396 232 372 196 C352 166 330 128 336 86 C340 54 352 26 350 -4', kind: 'main' },
-  { path: 'M372 196 C392 168 396 132 412 110 C420 84 408 40 420 -4', kind: 'second' },
+  { path: 'M604 340 C548 334 512 316 470 290 C430 264 396 232 372 196 C352 166 330 128 336 86 C340 54 352 26 350 -4 C348 -40 366 -70 360 -136', kind: 'main' },
+  { path: 'M372 196 C392 168 396 132 412 110 C420 84 408 40 420 -4 C426 -40 404 -70 362 -96', kind: 'second' },
 ];
 const KINDS = {
   lane: { wide: 3.2, fill: '#fffdf4', edge: '#8d826c' },
@@ -117,6 +131,8 @@ const WOODS = [
   { path: 'M196 120 C214 98 262 102 272 126 C280 152 250 172 222 164 C196 158 182 140 196 120 Z', trees: [234, 134, 36, 28] },
   { path: 'M528 118 C548 104 584 110 590 130 C592 150 562 160 542 152 C524 146 516 130 528 118 Z', trees: [556, 132, 30, 18] },
   { path: 'M8 386 C18 372 44 376 46 394 C46 410 20 416 10 406 C2 400 2 392 8 386 Z', trees: [26, 394, 14, 12] },
+  { path: 'M244 -112 C268 -128 312 -122 322 -98 C328 -74 296 -62 268 -66 C242 -70 230 -94 244 -112 Z', trees: [282, -94, 36, 24] },
+  { path: 'M8 -18 C24 -36 62 -32 70 -12 C74 8 48 20 28 16 C6 12 -2 -4 8 -18 Z', trees: [38, -8, 28, 20] },
 ] as const;
 
 const WATER = 'M-6 76 C60 72 88 104 130 130 C168 154 176 192 206 210 C246 232 280 262 330 274 C392 288 404 326 440 340 C496 360 544 352 606 388';
@@ -145,17 +161,18 @@ const SANS = "'Gill Sans', 'Gill Sans MT', 'Trebuchet MS', Calibri, sans-serif";
 
 /** Draws it, folded and unfolded a few hundred times. */
 export function paintMap(fine: number): HTMLCanvasElement {
-  const { wide, tall } = SHEET;
+  const { wide, tall, north } = SHEET;
   const canvas = Object.assign(document.createElement('canvas'), { width: wide * fine, height: tall * fine });
   const ctx = canvas.getContext('2d')!;
   const rng = steady(41);
   ctx.scale(fine, fine);
+  ctx.translate(0, north);
   ctx.fillStyle = '#f5f0df';
-  ctx.fillRect(0, 0, wide, tall);
+  ctx.fillRect(0, -north, wide, tall);
   ctx.lineCap = ctx.lineJoin = 'round';
 
   // Hills, closer together where they're steeper.
-  for (const [x, y, across, down, rings, turn] of [[505, 66, 150, 96, 8, -0.3], [56, 60, 120, 50, 4, 0.35], [130, 408, 110, 42, 4, 0.1], [560, 262, 76, 48, 4, 0.5]] as const) {
+  for (const [x, y, across, down, rings, turn] of [[505, 66, 150, 96, 8, -0.3], [56, 60, 120, 50, 4, 0.35], [120, -118, 130, 46, 5, -0.12], [556, -30, 90, 52, 4, 0.3], [130, 408, 110, 42, 4, 0.1], [560, 262, 76, 48, 4, 0.5]] as const) {
     for (let ring = 1; ring <= rings; ring++) {
       const size = (ring / rings) ** 1.15;
       const path = new Path2D();
@@ -276,16 +293,24 @@ export function paintMap(fine: number): HTMLCanvasElement {
   ctx.arc(540, 45.5, 1, 0, 7);
   ctx.fill();
 
-  words(ctx, 'Suburbs', 266, 390, `600 19px ${SANS}`, '#2b2521');
-  words(ctx, 'High street', 462, 176, `600 19px ${SANS}`, '#2b2521');
-  words(ctx, 'Industrial estate', 524, 366, `600 19px ${SANS}`, '#2b2521');
-  for (const [text, x, y, ink] of [['Long Copse', 54, 268, '#3f6a34'], ['Badger Wood', 470, 412, '#3f6a34'], ['Reservoir', 272, 44, '#2f6a9c'], ['Sta', 334, 262, '#2b2521'], ['214', 556, 49, '#a8683a'], ['Windmill (disused)', 134, 413, '#2b2521'], ['Nun’s Copse', 236, 182, '#3f6a34']] as const) {
+  // Farms, a building or two at a time.
+  ctx.fillStyle = '#4f4a42';
+  for (const [x, y, turn] of [[146, -44, 0.3], [64, -72, 0], [224, -76, 1.4], [102, 24, 1.5], [492, -74, 0.2], [456, 34, 1.3], [60, 322, 0.1], [178, 386, 0.8], [548, 72, 0.1]] as const) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    ctx.fillRect(-4, -5, 8, 3.4);
+    ctx.fillRect(-4, 0, 3.4, 4.6);
+    ctx.fillRect(1.6, 0.6, 2.8, 3);
+    ctx.restore();
+  }
+  for (const [text, x, y, ink] of [['Long Copse', 54, 268, '#3f6a34'], ['Badger Wood', 470, 412, '#3f6a34'], ['Reservoir', 272, 44, '#2f6a9c'], ['Sta', 334, 262, '#2b2521'], ['214', 556, 49, '#a8683a'], ['Hollin Farm', 142, -24, '#2b2521'], ['Moor Plantation', 282, -50, '#3f6a34'], ['Dob’s Brow', 120, -104, '#a8683a'], ['Low Barn', 536, -58, '#2b2521'], ['Windmill (disused)', 134, 413, '#2b2521'], ['Nun’s Copse', 236, 182, '#3f6a34']] as const) {
     words(ctx, text, x, y, `italic 500 12px ${SANS}`, ink);
   }
 
   // Blue squares, as on every map.
-  for (let x = 50; x < wide; x += 100) line(ctx, `M${x} 0 V${tall}`, 'rgb(86 158 196 / 0.34)', 0.7);
-  for (let y = 15; y < tall; y += 100) line(ctx, `M0 ${y} H${wide}`, 'rgb(86 158 196 / 0.34)', 0.7);
+  for (let x = 50; x < wide; x += 100) line(ctx, `M${x} ${-north} V${tall - north}`, 'rgb(86 158 196 / 0.34)', 0.7);
+  for (let y = -85; y < tall - north; y += 100) line(ctx, `M0 ${y} H${wide}`, 'rgb(86 158 196 / 0.34)', 0.7);
 
   // Folded in six, and worn white where the folds cross.
   const crease = (x0: number, y0: number, across: boolean) => {
@@ -293,21 +318,22 @@ export function paintMap(fine: number): HTMLCanvasElement {
     for (const [at, ink] of [[0, 'rgb(70 50 20 / 0)'], [0.47, 'rgb(70 50 20 / 0.16)'], [0.5, 'rgb(255 255 250 / 0.75)'], [0.53, 'rgb(255 255 250 / 0.2)'], [1, 'rgb(255 255 250 / 0)']] as const) shade.addColorStop(at, ink);
     ctx.fillStyle = shade;
     if (across) ctx.fillRect(0, y0 - 16, wide, 32);
-    else ctx.fillRect(x0 - 16, 0, 32, tall);
+    else ctx.fillRect(x0 - 16, -north, 32, tall);
   };
-  crease(0, tall / 2, true);
+  const fold = tall / 2 - north;
+  crease(0, fold, true);
   for (const x of [wide / 3, (wide * 2) / 3]) {
     crease(x, 0, false);
-    const worn = ctx.createRadialGradient(x, tall / 2, 0, x, tall / 2, 13);
+    const worn = ctx.createRadialGradient(x, fold, 0, x, fold, 13);
     worn.addColorStop(0, 'rgb(250 248 238 / 0.95)');
     worn.addColorStop(0.35, 'rgb(250 248 238 / 0.6)');
     worn.addColorStop(1, 'rgb(250 248 238 / 0)');
     ctx.fillStyle = worn;
-    ctx.fillRect(x - 13, tall / 2 - 13, 26, 26);
+    ctx.fillRect(x - 13, fold - 13, 26, 26);
   }
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 340; i++) {
     ctx.fillStyle = `rgb(90 66 30 / ${0.03 + rng() * 0.07})`;
-    ctx.fillRect(rng() * wide, rng() * tall, 0.6 + rng() * 1.6, 0.6 + rng() * 1.2);
+    ctx.fillRect(rng() * wide, rng() * tall - north, 0.6 + rng() * 1.6, 0.6 + rng() * 1.2);
   }
   return canvas;
 }
