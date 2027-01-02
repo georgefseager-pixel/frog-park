@@ -255,7 +255,7 @@ export const SCREENS: Readonly<Record<string, { readonly at: XYZ; readonly size:
   arcade: { at: [0, 1.215, 0.093], size: [0.344, 0.43], lean: 0.184 },
   handheld: { at: [0, 0.1055, 0.0156], size: [0.054, 0.045], lean: 0, lying: true },
   // Under the glass, looked down on.
-  pinball: { at: [0, PINBALL.front + (PINBALL.long / 2) * Math.tan(PINBALL.slope) - 0.0035, 0], size: PINBALL.glass, lean: Math.PI / 2 - PINBALL.slope, fov: 72 },
+  pinball: { at: [0, PINBALL.front + (PINBALL.long / 2 - PINBALL.near) * Math.tan(PINBALL.slope) - 0.0035, PINBALL.near], size: PINBALL.glass, lean: Math.PI / 2 - PINBALL.slope, fov: 72 },
   television: { at: [-0.058, 0.25, 0.2275], size: [0.316, 0.237], lean: 0 },
 };
 

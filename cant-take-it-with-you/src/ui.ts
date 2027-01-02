@@ -130,8 +130,9 @@ export class PlayPads {
   }
 
   /** Only what this game needs. */
-  set({ steer, fire }: Pick<Cartridge, 'steer' | 'fire'>): void {
+  set({ steer, fire, apart }: Pick<Cartridge, 'steer' | 'fire' | 'apart'>): void {
     this.#steers = steer;
+    this.#root.classList.toggle('apart', !!apart);
     this.#keys.left.hidden = this.#keys.right.hidden = !steer;
     this.#keys.fire.hidden = !fire;
     this.#keys.fire.textContent = fire;

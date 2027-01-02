@@ -45,6 +45,8 @@ export type Cartridge = {
   readonly tall: number;
   /** What the buttons are for, or null if there isn't one. */
   readonly steer: boolean;
+  /** One under each thumb, with the other button out of the way. */
+  readonly apart?: true;
   readonly fire: string | null;
   readonly make: (rng: Rng, bleep: Bleeps) => Go;
   /** Behind the title, while nobody's playing. */

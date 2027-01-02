@@ -439,6 +439,7 @@ const cartridge = (table: Table): Cartridge => ({
   wide: WIDE,
   tall: TALL,
   steer: true,
+  apart: true,
   fire: 'Launch',
   make: (rng, bleep) => new Play(rng, bleep, table),
   card: (pen, time) => {

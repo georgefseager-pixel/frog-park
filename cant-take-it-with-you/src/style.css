@@ -917,6 +917,19 @@ button:active {
   border-color: rgb(245 226 188 / 0.6);
 }
 
+/* A flipper for each thumb. */
+#pads.apart .right {
+  left: auto;
+  right: calc(env(safe-area-inset-right) + 20px);
+}
+
+#pads.apart .fire {
+  right: calc(50% - 44px);
+  width: 88px;
+  height: 82px;
+  border-radius: 24px;
+}
+
 #pads :is(.left, .right)::before {
   content: '';
   position: absolute;
@@ -1342,6 +1355,12 @@ button:active {
 
   #pads button {
     bottom: calc(env(safe-area-inset-bottom) + 34px);
+  }
+
+  /* The table's in the middle, so it's over the right thumb instead. */
+  #pads.apart .fire {
+    right: calc(env(safe-area-inset-right) + 20px);
+    bottom: calc(env(safe-area-inset-bottom) + 138px);
   }
 
   #zone {

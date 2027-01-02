@@ -331,11 +331,11 @@ const TABLES: Readonly<Record<string, Table>> = {
     },
   },
 };
-/** Looking up the table from the front: the glass slopes away, and the box at the back stands up. */
-export const PINBALL = { wide: 0.66, long: 1.34, front: 0.86, slope: 0.1, glass: [0.51, 1.02] } as const;
+/** Looking up the table from the front: the glass slopes away, and the box at the back stands up. `near` is how much closer to you what moves is, to be clear of the box. */
+export const PINBALL = { wide: 0.66, long: 1.34, front: 0.86, slope: 0.1, glass: [0.51, 1.02], near: 0.045 } as const;
 function pinball(look: string, [on = 0]: State = []): Group {
   const { name, body, trim, glow, art } = TABLES[look] ?? TABLES.gullrock!;
-  const { wide, long, front, slope, glass } = PINBALL;
+  const { wide, long, front, slope, glass, near } = PINBALL;
   const parts = new Parts();
   const metal = chrome();
   const shell = shiny(body, 0.4, 0, 0.5);
@@ -384,8 +384,8 @@ function pinball(look: string, [on = 0]: State = []): Group {
   const black = shiny('#15151a', 0.15, 0.1, 0.9);
   for (const side of sides) parts.box([(wide - 0.05 - glass[0]) / 2, 0.006, long - 0.06], black, [side * (glass[0] / 2 + (wide - 0.05 - glass[0]) / 4), rise(0) - 0.008, 0], [slope, 0, 0]);
   for (const side of sides) {
-    const deep = (long - 0.06 - glass[1]) / 2;
-    const z = side * (glass[1] / 2 + deep / 2);
+    const deep = (long - 0.06 - glass[1]) / 2 - side * near;
+    const z = near + side * (glass[1] / 2 + deep / 2);
     parts.box([wide - 0.05, 0.006, deep], black, [0, rise(z) - 0.008, z], [slope, 0, 0]);
   }
   const card = picture(`pinball-card-${look}`, 128, 40, (ctx) => {
@@ -393,7 +393,7 @@ function pinball(look: string, [on = 0]: State = []): Group {
     ctx.fillRect(0, 0, 128, 40);
     say(ctx, '3 BALLS. NO TILTING.', 64, 13, 11, '#2a2420', 'Helvetica, Arial, sans-serif', 118), say(ctx, 'NO REFUNDS.', 64, 29, 11, '#a8342a', 'Helvetica, Arial, sans-serif');
   });
-  parts.add(new PlaneGeometry(0.15, 0.046), printed(card, 0.5), [-0.15, rise(zf - 0.085) - 0.0035, zf - 0.085], tip);
+  parts.add(new PlaneGeometry(0.15, 0.046), printed(card, 0.5), [-0.15, rise(zf - 0.073) - 0.0035, zf - 0.073], tip);
   // And the box with the name on.
   const y = rise(-zf) + 0.02;
   const tall = 0.62;
