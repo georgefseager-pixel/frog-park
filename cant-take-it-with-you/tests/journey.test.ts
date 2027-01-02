@@ -90,8 +90,8 @@ describe('a street', () => {
   });
 
   it('has nothing lying about that belongs in a drawer, unless somebody turned the place over', () => {
-    // Shoes by the door, a letter on the mat, and what somebody took off and left by the bed.
-    const left = ['shoes', 'letter', 'newspaper', 'umbrella', 'sock', 'shirt', 'jumper', 'towel', 'teaTowel'];
+    // Shoes by the door, slippers by the bed, a letter on the mat, and what somebody took off and left there.
+    const left = ['shoes', 'slippers', 'runningShoes', 'letter', 'newspaper', 'umbrella', 'sock', 'shirt', 'jumper', 'towel', 'teaTowel'];
     // Things people keep on the floor.
     const kept = ['wateringCan', 'cricketBat', 'crowbar', 'cone', 'divingHelmet', 'gnome', 'birdcage', 'jerrycan', 'campingStove', 'lantern', 'canister', 'extensionLead', 'console', 'controller', 'cartridge'];
     for (const seed of [7, 8]) {
