@@ -22,7 +22,7 @@ export const REGIONS: Readonly<Record<Region, Place>> = {
   suburbs: {
     name: 'Suburbs',
     danger: 'Lower',
-    likely: 'Houses, sheds and gardens',
+    likely: 'Houses and gardens',
     at: [262, 322],
     ring: 54,
     route: 'M112 332 C134 334 142 352 166 352 C196 352 204 330 232 324 L262 322',
@@ -30,7 +30,7 @@ export const REGIONS: Readonly<Record<Region, Place>> = {
   highStreet: {
     name: 'High street',
     danger: 'Medium',
-    likely: 'Shops, pubs, cafes and flats',
+    likely: 'Shops, pubs and flats',
     at: [372, 196],
     ring: 50,
     route: 'M112 332 C118 300 108 282 126 262 C148 238 196 250 232 236 C276 218 300 204 330 200 L372 196',
@@ -38,7 +38,7 @@ export const REGIONS: Readonly<Record<Region, Place>> = {
   estate: {
     name: 'Industrial estate',
     danger: 'Medium',
-    likely: 'Warehouses and storage units',
+    likely: 'Warehouses and lock-ups',
     at: [508, 300],
     ring: 44,
     route: 'M112 332 C134 334 142 352 166 352 C196 352 204 330 232 324 L262 322 C306 318 336 342 380 340 C424 338 440 300 470 290 C482 299 494 306 508 313',

@@ -207,7 +207,12 @@ function stuff(name: string, colour: string, map: () => Texture, roughness: numb
 export const cladding = (colour: string) => stuff('cladding', colour, claddingPicture, 0.62);
 export const roofing = () => stuff('roof', '#ffffff', roofSheet, 0.8);
 export const yardConcrete = () => stuff('yard', '#ffffff', slabPicture, 0.95);
-export const slats = (colour: string) => stuff('slats', colour, slatPicture, 0.5);
+/** Coloured a corner at a time, as they're only ever painted on the outside. */
+export const slats = (): MeshStandardMaterial => {
+  const material = stuff('slats', '#ffffff', slatPicture, 0.5);
+  material.vertexColors = true;
+  return material;
+};
 /** Emulsion, rolled straight on to the plaster by whoever was cheapest, and knocked about at the height of chairs. */
 const emulsionPicture = (): Texture =>
   once('emulsion', () => {

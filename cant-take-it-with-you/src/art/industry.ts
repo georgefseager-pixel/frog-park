@@ -56,6 +56,9 @@ function boltCutters(): Group {
     parts.add(plate([[side * 0.022, -0.17], [side * 0.032, -0.165], [side * 0.03, -0.105], [side * 0.005, -0.11], [side * 0.004, -0.125]].map(([a, b]) => [a!, b!] as const), 0.02, 0.002), red, [0, y - 0.01, 0]);
     parts.add(tube([[side * 0.02, y, -0.12], [side * 0.034, y, -0.07], [side * 0.046, y, 0.02], [side * 0.058, y, 0.13]], 0.0085, 24, 10), red).add(strut([side * 0.0575, y, 0.125], [side * 0.071, y, 0.258], 0.0125, 12, 0.0135), rubber()).ball([0.0135, 0.0135, 0.006], rubber(), [side * 0.071, y, 0.258], undefined, 10);
   }
+  // Its outline has so many edges that are nearly in line that it was let through the floor.
+  const [thin, thick] = [0.0045, 0.0135];
+  parts.hull([[-0.034, y, -0.255], [0.034, y, -0.255], [-0.0845, y, 0.264], [0.0845, y, 0.264]].flatMap(([a, , c]): XYZ[] => { const t = c! < 0 ? thin * 2 : thick; return [[a!, y - t, c!], [a!, y + t, c!]]; }));
   return parts.build();
 }
 

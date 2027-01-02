@@ -1,11 +1,14 @@
 import './canvas';
-import { BoxGeometry, type BufferAttribute, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
+import { BoxGeometry, BufferAttribute, type BufferGeometry, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
 import { once, pictureOf, preparePictures, putAway } from '../src/art/paint';
 import { forgetLooks, solidOf } from '../src/art/shapes';
 import { sendOff, slim } from '../src/art/slim';
+import { isShutter } from '../src/house/plan';
 import { LEANEST, MARK, Strain } from '../src/lean';
 import { forget } from '../src/save';
+import { shutterLeaf } from '../src/scene/works';
+import { streetFrom } from '../src/street/street';
 
 const shelf = (from: Record<string, string> = {}) => {
   const kept = new Map(Object.entries(from));
@@ -146,5 +149,24 @@ describe('not holding on to things', () => {
       const dot = before.getX(i) * after.getX(i) + before.getY(i) * after.getY(i) + before.getZ(i) * after.getZ(i);
       expect(dot / Math.hypot(after.getX(i), after.getY(i), after.getZ(i))).toBeGreaterThan(fine ? 0.999999 : 0.9999);
     }
+  });
+});
+
+describe('a shutter', () => {
+  it('can still be wound up once the chip has the shape of it', () => {
+    const { plan } = streetFrom(3, 'estate');
+    const door = plan.doors.find((each) => isShutter(each))!;
+    const leaf = shutterLeaf(door, '#2f7d77', true);
+    sendOff(leaf);
+    leaf.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      const { attributes, index } = object.geometry as BufferGeometry;
+      for (const attribute of [...Object.values(attributes), index]) if (attribute instanceof BufferAttribute) attribute.onUploadCallback();
+    });
+    (leaf.userData.roll as (share: number) => void)(1);
+    const curtain = leaf.children[0] as Mesh;
+    const points = curtain.geometry.getAttribute('position');
+    const low = Math.min(...Array.from({ length: points.count }, (_, i) => points.getY(i)));
+    expect(low).toBeGreaterThan(door.height - 0.1);
   });
 });

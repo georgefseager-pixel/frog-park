@@ -1,5 +1,5 @@
 /** Industrial buildings: steel sheds with shutters, what holds their roofs up, and the concrete they stand on. */
-import { BufferAttribute, BufferGeometry, CylinderGeometry, Group, type Material, Mesh, MeshStandardMaterial, TorusGeometry } from 'three';
+import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, type Material, Mesh, MeshStandardMaterial, TorusGeometry } from 'three';
 import { paint, single } from '../art/paint';
 import { around, highOf, linesOf, OUTER, plotAt, SHUTTER, SIDES, topOf, upright, YARD, type DoorPlan, type Extent, type Fence, type HousePlan, type Plan, type RoomPlan, type Works } from '../house/plan';
 import { between, type Rng } from '../rng';
@@ -38,6 +38,8 @@ export const FIRMS: Readonly<Record<Works, readonly Firm[]>> = {
 export const firmOf = ({ works, look }: NonNullable<HousePlan['unit']>): Firm => FIRMS[works][look % FIRMS[works].length]!;
 
 const STEEL = '#8b8f89';
+/** A shutter's other side, as it came. */
+const BACK = '#b9bdb5';
 const RUBBER = '#22211e';
 
 // Shutters ------------------------------------------------------------------------------
@@ -79,7 +81,8 @@ export function shutterLeaf(plan: DoorPlan, colour: string, padlocked: boolean):
   const group = new Group();
   const { width, height } = plan;
   const side = inwards(plan);
-  const steel = slats(colour);
+  const faces = [new Color(colour), new Color(BACK)];
+  const tint: number[] = [];
   const thick = 0.011;
   const geometry = new BufferGeometry();
   const position: number[] = [];
@@ -89,14 +92,18 @@ export function shutterLeaf(plan: DoorPlan, colour: string, padlocked: boolean):
     position.push(x, y, face * thick);
     normal.push(0, 0, face);
     uv.push(x, y);
+    tint.push(...faces[face === side ? 1 : 0]!.toArray());
   }
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
   geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3));
   geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
   geometry.setAttribute('uv1', new BufferAttribute(new Float32Array(uv.length), 2));
+  geometry.setAttribute('color', new BufferAttribute(new Float32Array(tint), 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]);
   geometry.computeBoundingSphere();
-  const curtain = new Mesh(geometry, steel);
+  // It's wound up and down by moving its corners, picture and all.
+  geometry.userData.bends = geometry.userData.slides = true;
+  const curtain = new Mesh(geometry, slats());
   curtain.castShadow = curtain.receiveShadow = true;
   const bar = new Group();
   const pressed = painted(STEEL);

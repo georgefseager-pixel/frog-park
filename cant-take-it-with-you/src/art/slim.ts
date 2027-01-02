@@ -104,8 +104,8 @@ export function sendOff(root: Object3D): void {
     if (!geometry.userData.bends) shared(geometry);
     // Whether it's in view is worked out from this, and it can't be later.
     geometry.computeBoundingSphere();
-    // What can still be dented has to be kept.
-    const keeps = geometry.userData.bends ? ['position', 'normal'] : [];
+    // What can still be dented has to be kept, and a picture that moves along as it goes.
+    const keeps = geometry.userData.bends ? ['position', 'normal', ...(geometry.userData.slides ? ['uv'] : [])] : [];
     for (const name of keeps) (geometry.getAttribute(name) as BufferAttribute).onUpload(() => {});
     const goes = Object.entries(geometry.attributes).flatMap(([name, attribute]) => (keeps.includes(name) ? [] : [attribute]));
     for (const attribute of [...goes, geometry.index]) if (attribute instanceof BufferAttribute) attribute.onUpload(drop);

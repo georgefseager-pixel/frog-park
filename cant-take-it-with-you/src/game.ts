@@ -1526,11 +1526,12 @@ export class Game {
     return (kind === 'front' || kind === 'back' || (kind === 'shutter' && numberOf(this.world.plan, this.world.plan.doors[index]!) === null)) && this.#roomNow() >= 0 && this.world.doors.hurtOf(index) < SIEGE.forced;
   }
 
-  /** What can be done about the door in front of you with your hands full, which doesn't run to breaking in. */
+  /** What can be done about the door in front of you with your hands full, which doesn't run to breaking in, unless that's what they're full of. */
   get #doorWord(): string | null {
     if (this.#gap?.kind !== 'door') return null;
     const { index } = this.#gap;
     const { main } = this.#gapWords(this.#gap);
+    if (main === 'Cut the lock' && this.hands.item?.type === 'boltCutters') return main;
     return main === 'Lock' ? null : this.world.doors.isLocked(index) && main !== 'Unlock' ? 'Open' : main;
   }
 
@@ -1718,6 +1719,7 @@ export class Game {
         this.sound.padlock(at);
         this.danger.noise(at, NOISE_METRES.cutPadlock);
         doors.unlock(index);
+        this.#hangDoors();
         this.outside.changed();
       }, () => this.sound.tool(false));
       return;
@@ -1732,6 +1734,7 @@ export class Game {
       this.sound.burstOpen();
       this.danger.noise(at, bar ? NOISE_METRES.forceDoorWithCrowbar : NOISE_METRES.forceDoorByHand, 0.5);
       if (!doors.force(index, this.#at)) this.#buttons.tell('The lock’s gone, but something’s against it');
+      this.#hangDoors();
       this.outside.changed();
       if (bar) this.#levered();
     }, heave, WORK.heave);
