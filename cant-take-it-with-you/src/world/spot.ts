@@ -1,6 +1,6 @@
 /** Works out where a held thing would go: on a surface, against a wall, or hung on one. */
 import { MathUtils, Quaternion, Vector3 } from 'three';
-import { hangingPose, type Posed } from '../art/shapes';
+import type { Posed } from '../art/shapes';
 import { typeOf, type TypeKey } from '../items/catalogue';
 import { outlineOf, outOf } from '../player/walk';
 import { PLACING } from '../tuning';
@@ -11,6 +11,8 @@ export type Held = {
   readonly variation: number;
   /** How it stands, already turned to its resting side. */
   readonly posed: Posed;
+  /** How it hangs on a wall, if it does. */
+  readonly hung: Posed | null;
   /** Tilted back, so it wants a wall behind it. */
   readonly leans: boolean;
   /** Turned by the player, in radians, on top of facing you. */
@@ -66,7 +68,7 @@ export function* seekSpot(q: Questions, held: Held, aim: Aim): Generator<undefin
   const deep = Math.max(held.posed.high.z - held.posed.low.z, held.posed.high.x - held.posed.low.x) / 2;
   const reach = aim.reach + Math.min(deep, 0.5);
 
-  if (type.hangs) {
+  if (held.hung) {
     const hit = solids.ray(eye, way, reach, (tag) => tag.id !== null && q.onWall(tag.id));
     const spot = hit && hang(q, held, hit);
     if (spot) return spot;
@@ -250,8 +252,7 @@ function boundsOf(points: Float32Array): { middle: Vector3; size: Vector3 } {
 /** Flat against the wall you're looking at, slid along it if something's in the way. */
 function hang(q: Questions, held: Held, hit: Hit): Spot | null {
   if (hit.kind !== 'wall' || Math.abs(hit.normal.y) > 0.1) return null;
-  const posed = hangingPose(held.type, held.variation);
-  if (!posed) return null;
+  const posed = held.hung!;
   const facing = about(Math.atan2(hit.normal.x, hit.normal.z));
   const turn = facing.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -held.spin));
   const at = hit.at.clone().addScaledVector(hit.normal, 0.002);

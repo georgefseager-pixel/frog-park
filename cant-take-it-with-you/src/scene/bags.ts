@@ -545,7 +545,7 @@ function hood(wide: number, deep: number): BufferGeometry {
   const uv = geometry.getAttribute('uv');
   for (let i = 0; i < p.count; i++) {
     const [u, v] = [(p.getX(i) / wide) * 2, (p.getZ(i) / deep) * 2];
-    const edge = (1 - Math.abs(u) ** 5) * (1 - Math.abs(v) ** 4);
+    const edge = Math.max((1 - Math.abs(u) ** 5) * (1 - Math.abs(v) ** 4), 0);
     p.setXYZ(i, p.getX(i) * (1 - 0.07 * (v < 0 ? v * v : 0)), 0.045 * edge ** 0.5 + Math.sin(u * 7 + v * 3) * 0.0015, p.getZ(i));
     uv.setXY(i, p.getX(i), p.getZ(i));
   }
@@ -786,7 +786,8 @@ function closedBag(key: BagKey, look: string): Parts {
     const under = big ? 0.13 : 0.1;
     const lift: XYZ = [0, under, 0];
     const body: Sack = { wide, tall, deep, top: 0.05, base: 0.04, square: 3.6 };
-    parts.add(sack(body), cloth, lift).add(sack({ ...body, upto: tall * 0.24, over: 0.0024 }), base, lift);
+    // Its harder bottom is under it as well as round it.
+    parts.add(sack(body), cloth, lift).add(sack({ ...body, upto: tall * 0.24, over: 0.0024 }), base, [0, under - 0.003, 0]);
     // Its hood, buckled down over the top.
     const cap: Sack = { wide: wide * 1.06, tall: big ? 0.13 : 0.1, deep: deep * 1.1, top: 0.05, base: 0.025, square: 3.4 };
     const over: XYZ = [0, under + tall - 0.055, -0.006];

@@ -19,9 +19,11 @@ import {
   Vector3,
 } from 'three';
 import { clothMaterial } from '../art/fabrics';
-import { solidOf, type Posed, type Solid } from '../art/shapes';
+import { hanger } from '../art/hanger';
+import { seedOf, solidOf, type Posed, type Solid } from '../art/shapes';
 import { restsOf, typeOf } from '../items/catalogue';
 import { plotAt, roomAt } from '../house/plan';
+import { hungOf } from '../rummage/cloth';
 import { clothMesh, relightCloth } from '../rummage/look';
 import { ALL, showsIn, type Seen } from '../scene/seen';
 import { RENDER } from '../tuning';
@@ -300,6 +302,7 @@ export class WorldView {
   #drawCloth(id: string): void {
     const loose = this.world.loose.get(id);
     if (!loose) return;
+    this.#clothFor(id).clear();
     this.#setPoints(id, loose.points);
   }
 
@@ -310,13 +313,22 @@ export class WorldView {
     const at = new Vector3();
     const turn = new Quaternion();
     this.world.solids.where(id, at, turn);
-    const { offset } = this.world.posedFor(item, item.location.rest);
-    const points = new Float32Array(cloth.folded.length);
+    const { wall, rest } = item.location;
+    const { offset } = this.world.posedFor(item, rest, wall);
+    const from = wall ? hungOf(cloth, seedOf(id)) : cloth.folded;
+    const points = new Float32Array(from.length);
     const p = new Vector3();
     for (let i = 0; i < points.length; i += 3) {
-      p.fromArray(cloth.folded, i).add(offset).applyQuaternion(turn).add(at).toArray(points, i);
+      p.fromArray(from, i).add(offset).applyQuaternion(turn).add(at).toArray(points, i);
     }
     this.#setPoints(id, points);
+    const mesh = this.#clothFor(id);
+    mesh.clear();
+    if (!wall) return;
+    const wire = hanger(item.type);
+    wire.matrixAutoUpdate = false;
+    wire.matrix.compose(offset.clone().applyQuaternion(turn).add(at), turn, new Vector3(1, 1, 1));
+    mesh.add(wire);
   }
 
   #setPoints(id: string, points: Float32Array): void {

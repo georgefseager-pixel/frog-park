@@ -219,13 +219,16 @@ describe('walls', () => {
   it('has the drawers and shelves the catalogue says, each with room for a heap', () => {
     expect(OPENING.length).toBeGreaterThan(9);
     for (const type of OPENING) {
+      // A bag's soft, and spreads out as it's opened.
+      const soft = typeOf(type).wear;
       const { model, drawers, variations } = typeOf(type);
       for (const { look } of variations) {
         const { bays, width, height } = UNITS[model]!(look);
         expect(bays.length, type).toBe(drawers);
         for (const { x, floor } of bays) {
-          expect(Math.abs(x) + DRAWER.width / 2, type).toBeLessThan(width / 2);
           expect(floor, type).toBeGreaterThan(0.01);
+          if (soft) continue;
+          expect(Math.abs(x) + DRAWER.width / 2, type).toBeLessThan(width / 2);
           expect(floor + DRAWER.height, type).toBeLessThan(height + 0.001);
           for (const other of bays) {
             if (other.floor > floor && Math.abs(other.x - x) < DRAWER.width) expect(other.floor - floor, type).toBeGreaterThan(DRAWER.height + 0.012);
@@ -246,7 +249,7 @@ describe('walls', () => {
       standIn(copy, world, id);
       copy.updateMatrixWorld(true);
       // The boot of a car goes further in than you'd bump into, and says what's solid itself.
-      const { min: low, max: high } = hulls ? new Box3().setFromPoints(hulls.flat().map((p) => new Vector3(...p).applyMatrix4(copy.matrixWorld))) : new Box3().setFromObject(copy, true);
+      const { min: low, max: high } = hulls ? new Box3().setFromPoints(hulls.flat().map((p) => new Vector3(...p).applyMatrix4(copy.matrixWorld))) : new Box3().setFromObject(typeOf(type).wear ? copy.children[0]! : copy, true);
       const box = world.boxOf(id);
       // Knobs and mouldings aren't solid, so it's a little bigger than what you bump into, but in the same place.
       expect(low.clone().add(high).multiplyScalar(0.5).distanceTo(box.low.clone().add(box.high).multiplyScalar(0.5)), type).toBeLessThan(0.04);

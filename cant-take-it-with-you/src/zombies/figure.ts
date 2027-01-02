@@ -213,8 +213,8 @@ const HEAD: At = [0, 1.62, 0.008];
 /** What a closed right hand is closed round: where the middle of it goes, and how thick it is. */
 export const GRASP = { x: -0.2105, y: 0.806, z: 0.022, radius: 0.0135 } as const;
 
-/** Arms that come off the shoulder, with the cuffs pushed about, and hands. The right one can be closed round something. */
-function addArms(skin: Skin, wide: number, fist = false): void {
+/** Arms that come off the shoulder, with the cuffs pushed about, and hands. The right one can be closed round something. `bare` is in short sleeves. */
+function addArms(skin: Skin, wide: number, fist = false, bare = false): void {
   for (const side of [1, -1]) {
     const [arm, fore, hand] = side > 0 ? (['armL', 'foreL', 'handL'] as const) : (['armR', 'foreR', 'handR'] as const);
     const out = 0.4 + wide * 0.6;
@@ -231,8 +231,22 @@ function addArms(skin: Skin, wide: number, fist = false): void {
       { at: [side * 0.241, 0.93, 0.0], x: 0.041, z: 0.044, bones: [[fore, 1]] },
       { at: [side * 0.243, 0.905, 0.003], x: 0.042, z: 0.045, bones: mix(fore, hand, 0.1) },
     ];
-    skin.loft(sleeve, 14, ([, y], across) => ['sleeve', across, (1.42 - y) / 0.52]);
     const skinAt = ([, y, z]: At, across: number): Place => ['skin', across, clamp((1 - y) * 2.2 + z, 0, 1)];
+    // A short sleeve ends above the elbow, standing off your arm a bit.
+    const short: Ring = { at: [side * 0.211 * out, 1.205, -0.02], x: 0.053, z: 0.061, tilt: side * 0.1, bones: mix(arm, fore, 0.1) };
+    skin.loft(bare ? [...sleeve.slice(0, 5), short] : sleeve, 14, ([, y], across) => ['sleeve', across, (1.42 - y) / 0.52]);
+    if (bare) {
+      const arms: Ring[] = [
+        { at: [side * 0.206 * out, 1.26, -0.018], x: 0.041, z: 0.047, tilt: side * 0.12, bones: [[arm, 1]] },
+        { at: [side * 0.217 * out, 1.165, -0.021], x: 0.038, z: 0.041, bones: mix(arm, fore, 0.25) },
+        { at: [side * 0.221, 1.125, -0.022], x: 0.036, z: 0.039, bones: mix(arm, fore, 0.5) },
+        { at: [side * 0.226, 1.07, -0.018], x: 0.039, z: 0.042, bones: mix(arm, fore, 0.82) },
+        { at: [side * 0.234, 1.0, -0.008], x: 0.035, z: 0.038, bones: [[fore, 1]] },
+        { at: [side * 0.24, 0.93, 0.001], x: 0.027, z: 0.031, bones: [[fore, 1]] },
+        { at: [side * 0.243, 0.885, 0.01], x: 0.0212, z: 0.0292, bones: mix(fore, hand, 0.6) },
+      ];
+      skin.loft(arms, 12, ([, y], across) => ['skin', across, clamp((1.26 - y) * 1.7, 0, 1)], ([, y]) => (y > 1.2 ? 0.5 : 0.95));
+    }
     const palm: Ring[] = [
       { at: [side * 0.241, 0.94, 0.002], x: 0.025, z: 0.029, bones: mix(fore, hand, 0.2) },
       { at: [side * 0.243, 0.885, 0.01], x: 0.021, z: 0.029, bones: mix(fore, hand, 0.6) },
@@ -457,17 +471,19 @@ function boned(shape: BufferGeometry, which: number): { readonly mesh: SkinnedMe
   return { mesh, bones };
 }
 
-const yours = new Map<boolean, BufferGeometry>();
-/** Your own arms, hanging where they'd be if you were standing at 0, 0 facing along z. `fist` closes the right hand. */
-export function yourArms(fist: boolean): { readonly mesh: SkinnedMesh; readonly bones: Map<BoneName, Bone> } {
-  let shape = yours.get(fist);
+const yours = new Map<string, BufferGeometry>();
+/** The shape of your own arms, hanging where they'd be if you were standing at 0, 0 facing along z. `fist` closes the right hand, and `bare` is in short sleeves. */
+export function armShape(fist: boolean, bare: boolean): BufferGeometry {
+  const key = `${fist}/${bare}`;
+  let shape = yours.get(key);
   if (!shape) {
     const skin = new Skin();
-    addArms(skin, 1, fist);
-    yours.set(fist, (shape = skin.build()));
+    addArms(skin, 1, fist, bare);
+    yours.set(key, (shape = skin.build()));
   }
-  return boned(shape, YOU);
+  return shape;
 }
+export const yourArms = (fist: boolean): { readonly mesh: SkinnedMesh; readonly bones: Map<BoneName, Bone> } => boned(armShape(fist, false), YOU);
 let kicking: BufferGeometry | null = null;
 /** Your right leg, standing the same way. */
 export function yourLegs(): { readonly mesh: SkinnedMesh; readonly bones: Map<BoneName, Bone> } {

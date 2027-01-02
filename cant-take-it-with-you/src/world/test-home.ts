@@ -52,7 +52,7 @@ export function buildTestHome(rapier: Rapier): Home {
 
   const small = TYPE_KEYS.filter((type) => typeOf(type).kind !== 'furniture');
   const onShelves = small.filter((type) => !typeOf(type).cloth && Math.max(...typeOf(type).size) < 0.33);
-  const hanging = small.filter((type) => typeOf(type).hangs);
+  const hanging = small.filter((type) => typeOf(type).hangs && !typeOf(type).cloth);
   const cloths = small.filter((type) => typeOf(type).cloth);
   const flat = store.inWorld().filter(({ type }) => ['diningTable', 'coffeeTable', 'chest', 'sofa', 'mattress', 'armchair'].includes(type));
 

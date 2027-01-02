@@ -2,7 +2,7 @@
 import { Group, MathUtils, Mesh, type PerspectiveCamera } from 'three';
 import { solidOf } from '../art/shapes';
 import type { TypeKey } from '../items/catalogue';
-import { GRASP, yourArms, type BoneName } from '../zombies/figure';
+import { armShape, GRASP, yourArms, type BoneName } from '../zombies/figure';
 
 type Turn = readonly [x: number, y: number, z: number];
 type Pose = Partial<Record<BoneName, Turn>>;
@@ -77,6 +77,12 @@ export class Arms {
     // From the wrist, which is where a hand hangs from.
     this.#grip.position.set(GRASP.x + 0.243, GRASP.y - 0.885, GRASP.z - 0.01);
     this.root.visible = false;
+  }
+
+  /** Your arms, in long sleeves or short ones. */
+  dress(bare: boolean): void {
+    this.#open.mesh.geometry = armShape(false, bare);
+    this.#closed.mesh.geometry = armShape(true, bare);
   }
 
   /** Starts a move, to take this many seconds. */

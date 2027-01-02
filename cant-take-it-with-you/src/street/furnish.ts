@@ -9,6 +9,7 @@ import { fillContainer, freshOn, oneLike, oneOf, whole, type ContentKind } from 
 import { LEFT, SHEDS } from '../tuning';
 import { standing } from './basins';
 import { boots } from './boots';
+import { clothes } from './clothes';
 import { Floor, GAP, FACES, outlineOf, type Rect, type Stood } from './floor';
 import type { RoomKind } from './layouts';
 import { INTERESTS, someone, type Odds, type Owner } from './owners';
@@ -89,6 +90,7 @@ const WORTH: Partial<Record<TypeKey, number>> = {
   tableLamp: 0.6, wallClock: 0.6, mirror: 0.5, picture: 0.4, longcase: 1, floorLamp: 0.4, rug: 0.4, kettle: 0.4, toyRobot: 1, toyCar: 0.6, locomotive: 1, railway: 1, track: 0.2,
   mantelClock: 1, alarmClock: 0.7, stuffedFox: 1, stuffedOwl: 1, birdcage: 1, binoculars: 1, telescope: 1, topHat: 1, cards: 0.3, divingHelmet: 1, flippers: 0.7, guitar: 1, wateringCan: 0.5, seeds: 0.2, figure: 0.4,
   generator: 1, arcade: 1, console: 1, controller: 0.6, cartridge: 0.5, handheld: 1, espresso: 1, beans: 0.5, campingStove: 1, canister: 0.6, lantern: 0.8, extensionLead: 0.6, fuse: 0.2, clockKey: 0.3,
+  leatherJacket: 1, coat: 0.3, tShirt: 0.1, slippers: 0.4, runningShoes: 1, woollyHat: 0.4, flatCap: 0.4, toolBelt: 1, bumBag: 1, schoolBag: 1, holdall: 1, hikingRucksack: 1, bigRucksack: 1,
 };
 export const worthOf = ({ type, variation }: Pick<Thing, 'type' | 'variation'>): number => (typeOf(type).variations[variation]?.off ? 0 : (WORTH[type] ?? 0));
 
@@ -121,7 +123,7 @@ const WALLS: Readonly<Record<RoomKind, Odds>> = {
   landing: { picture: 5, mirror: 1, wallClock: 0.5 },
   box: { picture: 2, wallClock: 0.4, roadSign: 0.15 },
 };
-const HUNG_AT: Partial<Record<TypeKey, number>> = { wallClock: 1.8, mirror: 1.5, picture: 1.58, stagHead: 1.8, roadSign: 1.52, guitar: 1.35 };
+const HUNG_AT: Partial<Record<TypeKey, number>> = { wallClock: 1.8, mirror: 1.5, picture: 1.58, stagHead: 1.8, roadSign: 1.52, guitar: 1.35, coat: 1.4, flatCap: 1.62, trousers: 1.35, schoolBag: 1.2, hikingRucksack: 1.2 };
 
 const SHELVES = 5;
 
@@ -416,7 +418,7 @@ export class House {
     const plans = plan.rooms[room]!;
     const { chimney } = plan.houses[this.index]!;
     const half = (type === 'guitar' ? 0.38 : typeOf(type).size[0]) / 2 + 0.05;
-    const out = type === 'stagHead' ? 0.45 : 0.14;
+    const out = type === 'stagHead' ? 0.45 : typeOf(type).drawers ? typeOf(type).size[2] + 0.05 : 0.14;
     const used = this.#wall(room);
     const choices: { score: number; side: Side; along: number }[] = [];
     for (const side of ['front', 'back', 'left', 'right'] as const) {
@@ -919,6 +921,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
   const sheds = stock(plan, houses, seed);
   const { cars } = hide(houses, sheds, plan, seed, trip, owned);
   everyday(houses, owners, sheds, seed, owned, learning);
+  clothes(houses, owners, sheds, seed);
   // Padlocked, or left open by whoever had been through the house.
   const own = makeRng(seed ^ 0x7f4a7c15);
   plan.doors.forEach(({ kind, x }, i) => {

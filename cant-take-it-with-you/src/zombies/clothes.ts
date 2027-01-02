@@ -400,10 +400,23 @@ export const clothesFor = (which: number): Texture =>
         };
         const grime = (w: number, h: number, more: number) => {
           for (let i = 0; i < 26 * more; i++) {
-            ctx.fillStyle = `rgba(${rng() < 0.6 ? '62,52,38' : '40,36,32'},${between(rng, 0.04, 0.15)})`;
+            const colour = rng() < 0.6 ? '62,52,38' : '40,36,32', strength = between(rng, 0.04, 0.15);
+            const [x, y, rx, ry, turn] = [rng() * w, rng() * h, between(rng, 8, 52), between(rng, 6, 34), rng() * 3];
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(turn);
+            ctx.scale(rx, ry);
+            // You're cleaner than they are, and your hands are seen from closer, where a mark with an edge to it shows.
+            if (which === YOU) {
+              const soft = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+              soft.addColorStop(0, `rgba(${colour},${strength * 0.8})`);
+              soft.addColorStop(1, `rgba(${colour},0)`);
+              ctx.fillStyle = soft;
+            } else ctx.fillStyle = `rgba(${colour},${strength})`;
             ctx.beginPath();
-            ctx.ellipse(rng() * w, rng() * h, between(rng, 8, 52), between(rng, 6, 34), rng() * 3, 0, 7);
+            ctx.arc(0, 0, 1, 0, 7);
             ctx.fill();
+            ctx.restore();
           }
           speckle(ctx, rng, Math.round(w * h * 0.006), 0.16);
         };

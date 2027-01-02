@@ -1,6 +1,6 @@
 /** Cloth and paper: a mesh that knows how it lies crumpled in a drawer and how it folds up small. */
 import type { Cloth as ClothSpec, Strip } from '../items/catalogue';
-import { between, type Rng } from '../rng';
+import { between, makeRng, type Rng } from '../rng';
 import { profileOf, type Profile } from './profile';
 
 export type Cloth = {
@@ -13,6 +13,9 @@ export type Cloth = {
   readonly crease: Float32Array;
   /** Folded to fit its squares: x, y, z, with the underside at y = 0. */
   readonly folded: Float32Array;
+  /** Laid out with no creases, as x, z pairs, and how far down a sleeve each point is, from 1 at the armhole to 255 at the cuff. */
+  readonly laid: Float32Array;
+  readonly sleeve: Uint8Array;
   /** Pairs of points that are really one, where two strips are sewn together. */
   readonly seams: Uint16Array;
   /** 1 along the outline, 0 elsewhere. */
@@ -98,6 +101,7 @@ export function makeCloth(spec: ClothSpec, room: { width: number; length: number
   const folded: number[] = [];
   const uv: number[] = [];
   const edge: number[] = [];
+  const sleeve: number[] = [];
   const index: number[] = [];
 
   const plans = spec.strips.map((strip) => {
@@ -177,6 +181,7 @@ export function makeCloth(spec: ClothSpec, room: { width: number; length: number
         folded.push(...packed);
         uv.push(patchFrom + v * (patchTo - patchFrom), 1 - i / along);
         edge.push(outline ? 1 : 0);
+        sleeve.push(sewn ? 1 + Math.round((i / along) * 254) : 0);
         if (i < along && j < across) {
           const a = first + i * (across + 1) + j;
           const b = a + across + 1;
@@ -200,6 +205,7 @@ export function makeCloth(spec: ClothSpec, room: { width: number; length: number
     return { x: Math.cos(angle) * tight, z: Math.sin(angle) * tight, phase: rng() * 6.3, tall: between(rng, 0.25, 0.8) };
   });
   const count = loose.length / 2;
+  const laid = Float32Array.from(loose);
   const crease = new Float32Array(count);
   const pull = 1 - spec.crumple * 5;
   for (let i = 0; i < count; i++) {
@@ -236,8 +242,65 @@ export function makeCloth(spec: ClothSpec, room: { width: number; length: number
     loose: Float32Array.from(loose),
     crease,
     folded: Float32Array.from(folded),
+    laid,
+    sleeve: Uint8Array.from(sleeve),
     seams: Uint16Array.from(seams),
     edge: Uint8Array.from(edge),
     profile: profileOf(flat, index, 0.008),
   };
+}
+
+const hanging = new WeakMap<Cloth, Float32Array>();
+
+/** Hung up by its collar or its waistband: x across, y up from there and z out from the wall. `seed` is for how its folds fall. */
+export function hungOf(made: Cloth, seed: number): Float32Array {
+  const known = hanging.get(made);
+  if (known) return known;
+  const { count, laid, sleeve } = made;
+  const rng = makeRng(seed);
+  let [top, foot, half] = [Infinity, -Infinity, 0];
+  const arms = [-1, 1].map(() => ({ x: 0, z: 0, n: 0, cuff: 0, down: 0, m: 0, turn: 0 }));
+  for (let i = 0; i < count; i++) {
+    const [x, z] = [laid[i * 2]!, laid[i * 2 + 1]!];
+    const arm = arms[x < 0 ? 0 : 1]!;
+    if (!sleeve[i]) [top, foot, half] = [Math.min(top, z), Math.max(foot, z), Math.max(half, Math.abs(x))];
+    else if (sleeve[i] === 1) [arm.x, arm.z, arm.n] = [arm.x + x, arm.z + z, arm.n + 1];
+    else if (sleeve[i] === 255) [arm.cuff, arm.down, arm.m] = [arm.cuff + x, arm.down + z, arm.m + 1];
+  }
+  for (const [i, arm] of arms.entries()) {
+    if (!arm.n) continue;
+    [arm.x, arm.z] = [arm.x / arm.n, arm.z / arm.n];
+    // How far out from straight down each one sticks when it's laid flat. Most of that goes when it hangs.
+    const out = Math.atan2(Math.abs(arm.cuff / arm.m - arm.x), arm.down / arm.m - arm.z);
+    arm.turn = (i ? 1 : -1) * (out - Math.max(0.13, out * 0.3));
+  }
+  const folds = Array.from({ length: 3 }, (_, k) => ({ tight: between(rng, 30, 46) * (k + 1) ** 0.7, phase: rng() * 6.3, tall: between(rng, 0.6, 1) / (k + 1) }));
+  const sway = between(rng, -0.05, 0.05);
+  const points = new Float32Array(count * 3);
+  let back = Infinity;
+  for (let i = 0; i < count; i++) {
+    let [x, z] = [laid[i * 2]!, laid[i * 2 + 1]!];
+    const t = (z - top) / (foot - top);
+    const along = sleeve[i]! / 255;
+    if (sleeve[i]) {
+      const arm = arms[x < 0 ? 0 : 1]!;
+      const share = Math.min(along * 2.6, 1);
+      const angle = arm.turn * share * share * (3 - 2 * share);
+      const [dx, dz] = [x - arm.x, z - arm.z];
+      [x, z] = [arm.x + dx * Math.cos(angle) - dz * Math.sin(angle), arm.z + dx * Math.sin(angle) + dz * Math.cos(angle)];
+    }
+    // Nothing falls dead straight, and it all draws in towards the bottom.
+    const fall = Math.min(Math.max(t, 0), 1);
+    let wave = 0;
+    for (const { tight, phase, tall } of folds) wave += Math.sin(x * tight + phase + z * 3) * tall;
+    const round = Math.min(Math.abs(x) / half, 1.3);
+    const deep = 0.021 - 0.012 * round * round + wave * (0.0012 + 0.0058 * fall) - (sleeve[i] ? 0.004 * Math.min(along * 4, 1) : 0);
+    points[i * 3] = x * (1 - 0.07 * fall) + sway * (z - top) * fall;
+    points[i * 3 + 1] = top - z - Math.abs(x) * 0.2 * (1 - 0.6 * fall);
+    points[i * 3 + 2] = deep;
+    back = Math.min(back, deep);
+  }
+  for (let i = 2; i < points.length; i += 3) points[i]! -= back;
+  hanging.set(made, points);
+  return points;
 }

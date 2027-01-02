@@ -317,6 +317,7 @@ const DRAWER_THINGS = {
       drape: 0.95,
       crumple: 0.017,
     },
+    hangs: [0, 0, 0],
     variations: [
       { look: 'fairisle', detail: 'Fair Isle' },
       { look: 'navy', detail: 'Blue' },
@@ -491,6 +492,7 @@ const HOUSEHOLD = {
     weight: 0.2,
     model: 'shirt',
     cloth: { ...DRAWER_THINGS.jumper.cloth, thickness: 0.005, drape: 1.05, crumple: 0.015 },
+    hangs: [0, 0, 0],
     variations: [
       { look: 'white', detail: 'White' },
       { look: 'blue', detail: 'Blue stripe' },
@@ -1569,6 +1571,7 @@ const FINDS = {
     size: [0.284, 0.155, 0.284],
     weight: 0.3,
     model: 'topHat',
+    hangs: [90, 0, 0],
     rests: [{ turn: [0, 0, 0] }, { turn: [180, 0, 0] }],
     variations: [{ look: 'silk', detail: 'Silk' }],
     wear: { on: 'head' },
@@ -2199,6 +2202,7 @@ const CLOTHES = {
     weight: 0.15,
     model: 'tShirt',
     cloth: { strips: garment(0.35, 1, 3), thickness: 0.004, drape: 1.1, crumple: 0.014 },
+    hangs: [0, 0, 0],
     variations: [
       { look: 'wasps', detail: 'Kettle of Wasps' },
       { look: 'pier', detail: 'Saltholme Pier' },
@@ -2219,6 +2223,7 @@ const CLOTHES = {
     weight: 2,
     model: 'leatherJacket',
     cloth: { strips: garment(0.36, 1.08), thickness: 0.013, drape: 0.7, crumple: 0.014 },
+    hangs: [0, 0, 0],
     variations: [{ look: 'black', detail: 'Black' }, { look: 'brown', detail: 'Brown' }, { look: 'red', detail: 'Red' }],
     wear: { on: 'top', says: 'Tougher', harm: WEAR.leather, tears: WEAR.tears.leather },
   },
@@ -2230,6 +2235,7 @@ const CLOTHES = {
     weight: 1.6,
     model: 'coat',
     cloth: { strips: garment(0.47, 1.1), thickness: 0.013, drape: 0.8, crumple: 0.014 },
+    hangs: [0, 0, 0],
     variations: [{ look: 'wax', detail: 'Waxed' }, { look: 'duffel', detail: 'Duffel' }, { look: 'mac', detail: 'Yellow' }],
     wear: { on: 'top', says: 'Holds 4 small things', tears: WEAR.tears.thick, pockets: COAT_POCKETS },
   },
@@ -2246,6 +2252,7 @@ const CLOTHES = {
       drape: 0.95,
       crumple: 0.013,
     },
+    hangs: [0, 0, 0],
     variations: [
       { look: 'charcoal', detail: 'Grey' },
       { look: 'jeans', name: 'Jeans' },
@@ -2293,6 +2300,7 @@ const CLOTHES = {
     size: [0.21, 0.085, 0.27],
     weight: 0.15,
     model: 'flatCap',
+    hangs: [90, 0, 0],
     variations: [{ look: 'tweed', detail: 'Tweed' }, { look: 'navy', detail: 'Blue' }],
     wear: { on: 'head' },
   },

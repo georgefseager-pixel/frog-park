@@ -1974,6 +1974,7 @@ export class Game {
     if (now !== this.#dressed) {
       this.#dressed = now;
       dressYou({ top, legs, feet: feet ? `${feet.key}/${feet.look}` : 'shoes/brown' });
+      this.danger.arms.dress(top?.key === 'tShirt');
       if (top) this.#buttons.wear((canvas) => badgeOf(top.key, top.look, top.torn, canvas));
     }
     if (!this.#searching) return;

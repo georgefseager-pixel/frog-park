@@ -323,7 +323,7 @@ function flatCap(look: string): Group {
       const fore = (1 - s) / 2;
       const [x, z] = [c * 0.098 * out, s * 0.118 * out - fore * out * 0.012];
       const top = 0.082 - 0.05 * fore ** 1.3 * out - 0.012 * out ** 4;
-      const edge = 0.012 + 0.034 * (1 - fore);
+      const edge = 0.016 + 0.04 * fore * (1 - fore);
       const y = t < 0.72 ? top : top + (edge - 0.012 - top) * ((t - 0.72) / 0.28) ** 1.4;
       points.push(x, Math.max(y, 0.004), z);
       uv.push(x * 7, z * 7);

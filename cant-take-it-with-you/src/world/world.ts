@@ -3,12 +3,12 @@
  * out what happens to things when what they were resting on is taken away.
  */
 import { Quaternion, Vector3 } from 'three';
-import { hangingPose, outline, pose, restingPose, type Posed } from '../art/shapes';
+import { hangingPose, outline, pose, restingPose, seedOf, type Posed } from '../art/shapes';
 import { CATALOGUE, restsOf, typeOf, type TypeKey } from '../items/catalogue';
 import { drawerOf, type Item, type ItemStore, type Location, type Placed, type Site } from '../items/store';
 import { COMPOUND, floorsOf, HOME, houseBlocks, linesOf, lowWalls, onVan, parkedAt, type Plan, rectangle, roomAt, solids as houseSolids, STOREY, storeyOf, VAN, VAN_OUT, vanBlock, type VanPose, wellOf, windowsOf, YARD } from '../house/plan';
 import { floorAt, outlineOf, outOf, roomFor, type Block, type Ground } from '../player/walk';
-import type { Cloth } from '../rummage/cloth';
+import { hungOf, type Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
 import { BODY, DRIVING, SIEGE, WORK } from '../tuning';
 import { apart } from '../van/drive';
@@ -65,7 +65,7 @@ export class World {
   readonly #houseBlocks: ByStorey<readonly Block[]>;
   readonly #floors: ByStorey<NonNullable<Ground['floors']>>;
   readonly #site: Pick<Placed, 'site'>;
-  readonly #folded = new Map<string, Posed>();
+  readonly #cut = new Map<string, Posed>();
   /** Where something was before it was let go, in case it never really moved. */
   readonly #before = new Map<string, Placed>();
   /** Where the van is, and the ground it takes up while it's standing still. */
@@ -143,12 +143,12 @@ export class World {
 
   /** How something is shaped when it's this way up. */
   posedFor({ id, type, variation }: Pick<Item, 'id' | 'type' | 'variation'>, rest: number, wall = false): Posed {
-    if (wall) return hangingPose(type, variation)!;
-    if (!typeOf(type).cloth) return restingPose(type, variation, rest);
-    let posed = this.#folded.get(id);
+    if (!typeOf(type).cloth) return wall ? hangingPose(type, variation)! : restingPose(type, variation, rest);
+    const key = `${id}/${wall ? 'hung' : 'folded'}`;
+    let posed = this.#cut.get(key);
     if (!posed) {
-      posed = pose(`${id}/folded`, [outline(this.clothFor(id).folded)], [0, 0, 0], false);
-      this.#folded.set(id, posed);
+      posed = pose(key, [outline(wall ? hungOf(this.clothFor(id), seedOf(id)) : this.clothFor(id).folded)], [0, 0, 0], wall);
+      this.#cut.set(key, posed);
     }
     return posed;
   }
@@ -168,12 +168,14 @@ export class World {
   #held(item: Item, rest: number, spin: number): Held {
     const { turn } = typeOf(item.type).cloth ? { turn: [0, 0, 0] } : restsOf(item.type)[rest % restsOf(item.type).length]!;
     const leans = turn.some((angle) => angle % 90 !== 0);
-    return { type: item.type, variation: item.variation, posed: this.posedFor(item, rest), leans, spin };
+    return { type: item.type, variation: item.variation, posed: this.posedFor(item, rest), hung: typeOf(item.type).hangs ? this.posedFor(item, rest, true) : null, leans, spin };
   }
 
   /** Leaves a thing exactly there. If it can't stay there, it falls. */
   place(id: string, spot: Spot, rest: number): void {
-    this.#put(id, { place: 'world', at: spot.at.toArray(), turn: turnOf(spot.turn), rest, wall: spot.wall, ...this.#site });
+    // Cloth on a wall has a shape of its own, and it isn't any way up.
+    const lies = spot.wall && typeOf(this.store.get(id).type).cloth ? FOLDED : rest;
+    this.#put(id, { place: 'world', at: spot.at.toArray(), turn: turnOf(spot.turn), rest: lies, wall: spot.wall, ...this.#site });
     if (!spot.stable) this.#release(id);
   }
 
@@ -258,8 +260,8 @@ export class World {
     const { low, high } = this.boxOf(id);
     const facing = new Quaternion(...placed.turn);
     const turn = turnOf(new Quaternion().setFromAxisAngle(UP, 2 * Math.atan2(facing.y, facing.w)));
-    if (placed.wall && typeOf(old.type).hangs) return { ...placed, turn, rest: 0 };
     const rest = typeOf(old.type).cloth ? FOLDED : 0;
+    if (placed.wall && typeOf(old.type).hangs) return { ...placed, turn, rest };
     return { place: 'world', at: [(low.x + high.x) / 2, low.y, (low.z + high.z) / 2], turn, rest, wall: false, ...this.#site };
   }
 
@@ -401,7 +403,7 @@ export class World {
   /** For building the test scene: a thing that never found a place. */
   discard(id: string): void {
     this.#cloths.delete(id);
-    this.#folded.delete(id);
+    for (const way of ['folded', 'hung']) this.#cut.delete(`${id}/${way}`);
     this.store.discard(id);
   }
 

@@ -59,7 +59,7 @@ The game is first person throughout, because decorating a home is only satisfyin
 | Drive | The same left thumb: push forward to go, a little for a crawl and all the way for flat out, sideways to steer, back to brake and then reverse. Let go to stop. The right thumb looks about |
 | Get in and out | Look at either side of the cab, and use the button. Start, Switch off and Get out are buttons once you’re in it |
 | Drop what you’re carrying | One large button, always visible while your hands are full |
-| Change clothes, or your bag (Phase 9) | A button at the top left |
+| Change clothes, or your bag | Put on, when you’re looking at something to wear. A button at the top left shows what you’ve got on |
 
 - Buttons name the action: Search, Take, Carry, Open. Show two or three at most.
 - Small items need generous aim assist. If a mug and the shelf behind it are both under the thumb, pick the mug.
@@ -116,15 +116,16 @@ You start with a small rucksack. There are better ones out there, and each kind 
 
 | Bag | Grid, at its widest | Where you might find one |
 | --- | --- | --- |
-| Small rucksack | 6 × 6 | It’s yours from the start |
-| School bag | 6 × 6 | A child’s bedroom, or hung up in a hall |
-| Sports holdall | 8 × 5 | The bottom of a wardrobe |
-| Hiking rucksack | 7 × 6 | The cupboard under the stairs, or a shed |
-| Big travelling rucksack | 8 × 7 | Hardly ever, in the house of someone who went places |
+| Small rucksack | 6 × 6, with the corners off. 32 squares | It’s yours from the start |
+| School bag | 6 × 6. 36 squares | A child’s bedroom, or hung up in a hall |
+| Sports holdall | 8 × 5. 40 squares | A bedroom floor |
+| Hiking rucksack | 5 × 6, and a pocket of 1 × 5 down each side. 40 squares | The cupboard under the stairs, or a shed |
+| Big travelling rucksack | 8 × 7, with the corners off. 52 squares | Hardly ever, in the house of someone who went places |
 
 - **The space inside is the shape of the bag.** The small rucksack has a narrower row at the top, and its bottom corners snipped off. It should look like the bag it is, and not like a box.
 - **Rarer bags have more useful shapes,** and not only more room. A holdall is long and low with square corners, so a guitar or a cricket bat goes in flat. A hiking rucksack is tall, with a pocket on each side that’s a space of its own.
-- **They’re fairly rare.** Most trips turn up none, so finding a better one is an event. The biggest might take many trips.
+- **They’re fairly rare.** About one street in four has one somewhere, so finding it is an event, and the biggest is on about one in 25.
+- **There might still be something in it.** Whoever it belonged to had often packed it and never gone. What’s in it comes with it when you put it on.
 - **You wear one at a time,** and swap it for another when you find one. It works the same way as changing clothes.
 - **Your things come across with you,** laid out just as they were. If they won’t all go in the new one, take something out first.
 - **The old one is still a thing.** Leave it where the new one was, or take it home to hang up or keep things in. It can’t go inside the bag you’re wearing.
@@ -506,11 +507,14 @@ You’re always wearing something, and you can change it for anything you find. 
 | A diving helmet | Takes a lot of the harm out of an attack, but can be heard a long way off | Much tougher. Much louder |
 | A tool belt | Keeps one weapon on you, out of your bag | Holds a weapon |
 | A coat with big pockets | Keeps a few small things out of your bag | Holds 4 small things |
+| A bum bag | The same, round your waist, and a bit roomier | Holds 6 small things |
+| Flippers | Slap with every step | Louder |
 
 - **Some give you extra slots.** They’re separate from your bag, so they’re room you didn’t have before. What’s on your belt is quicker to get out than what’s in your bag, which could make all the difference. You see the slots beside your bag when you pack.
 - **Take it off and you have to empty it first,** or carry what was in it some other way.
 - **Small, apart from the odd daft one.** Nobody should have to dress for battle. The diving helmet is meant to be a rare and ridiculous find, with a real price to wearing it.
-- **Anything you aren’t wearing is still a thing.** It can be folded, hung up, put in a drawer or left on the floor.
+- **Anything you aren’t wearing is still a thing.** It can be folded, hung up, put in a drawer or left on the floor. On a wall it goes on a hanger, so a favourite shirt can be a decoration.
+- **You can see what you’ve got on:** on the button, on your own arms and legs, and all laid out when you press it.
 
 ### Smoking
 

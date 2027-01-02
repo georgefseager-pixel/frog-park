@@ -970,6 +970,46 @@ export const EVERYDAY = {
   left: { toiletRoll: [0.2, 1], toothpaste: [0.2, 0.9], soap: [0.3, 1], cigarettes: [0.1, 1], matches: [0.1, 1], lighter: [0.05, 0.7] },
 } as const;
 
+/** Where clothes and bags turn up. Chances are for each house, unless they say otherwise. */
+export const CLOTHING = {
+  /** How many of the shirts and jumpers in people's drawers are something else, and how many of the shoes. */
+  other: 0.46,
+  others: { trousers: 5, tShirt: 6, coat: 0.14, leatherJacket: 0.06, woollyHat: 0.5, flatCap: 0.2 },
+  footwear: 0.16,
+  shoes: { slippers: 4, runningShoes: 0.7 },
+  looted: 0.5,
+  chance: { coats: [0.3, 0.07], hat: 0.3, slippers: 0.3, hungUp: 0.22 },
+  hats: { woollyHat: 3, flatCap: 2.4 },
+  hung: { shirt: 3, tShirt: 3, jumper: 2, trousers: 1 },
+  /** The better things, and where they'd be, likeliest first. These chances are for the whole street. */
+  finds: {
+    leatherJacket: { chance: 0.24, rooms: ['hall', 'bedroom', 'spare'], hung: 0.7 },
+    runningShoes: { chance: 0.24, rooms: ['hall', 'bedroom', 'box'] },
+    toolBelt: { chance: 0.26, rooms: ['store', 'kitchen', 'box', 'hall'], shed: 0.6 },
+    bumBag: { chance: 0.26, rooms: ['bedroom', 'spare', 'hall', 'living'] },
+  },
+  /** For the street as well: any better bag, and the best there is. */
+  bags: {
+    any: 0.28,
+    big: 0.04,
+    of: { schoolBag: 4, holdall: 3.5, hikingRucksack: 2.6 },
+    /** How often there's still something in it. */
+    packed: 0.7,
+    where: {
+      schoolBag: { rooms: ['hall', 'spare', 'box', 'bedroom', 'living'], hung: 0.7 },
+      holdall: { rooms: ['bedroom', 'spare', 'box', 'hall', 'living'] },
+      hikingRucksack: { rooms: ['store', 'box', 'spare', 'hall', 'landing', 'bedroom', 'living'], shed: 0.35 },
+      bigRucksack: { rooms: ['bedroom', 'spare', 'box', 'living', 'hall'] },
+    },
+  },
+  packed: {
+    schoolBag: { count: [1, 3], of: { book: 2.4, letter: 2, cards: 1.4, figure: 2, toyCar: 1, sock: 1, glasses: 0.5, batteries: 0.4, handheld: 0.08 } },
+    holdall: { count: [1, 3], of: { towel: 3, tShirt: 2.4, sock: 2, bottle: 1, trousers: 0.8, flippers: 0.3, runningShoes: 0.5 } },
+    hikingRucksack: { count: [2, 4], of: { bottle: 2, tin: 2, bandage: 1.3, sock: 2, jumper: 1, woollyHat: 1, matches: 0.8, batteries: 0.8, tinOpener: 0.5, binoculars: 0.4 } },
+    bigRucksack: { count: [3, 5], of: { tShirt: 3, trousers: 2, photo: 3, book: 1, cards: 1, bandage: 0.8, sock: 2, glasses: 0.6, toothbrush: 1 } },
+  },
+} as const;
+
 /** What gets used up by just living somewhere, each night. */
 export const DAILY = { paper: 1, paste: 1, soap: 1, smokes: 3 } as const;
 

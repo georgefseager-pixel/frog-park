@@ -782,7 +782,7 @@ export function badgeOf(key: Garment, look: string, torn: boolean, into: HTMLCan
   ctx.imageSmoothingQuality = 'high';
   ctx.save();
   ctx.scale(size / 100, size / 100);
-  const short = key === 'tShirt' || key === 'shirt';
+  const short = key === 'tShirt';
   const long = key === 'coat' ? 93 : 84;
   for (const side of [-1, 1]) {
     ctx.save();

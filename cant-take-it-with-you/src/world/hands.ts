@@ -1,9 +1,11 @@
 /** What you're carrying. It rides where it would go if you let go, so you place it by looking. */
 import { Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { clothMaterial } from '../art/fabrics';
-import { hangingPose, solidOf, type Posed } from '../art/shapes';
+import { hanger } from '../art/hanger';
+import { seedOf, solidOf, type Posed } from '../art/shapes';
 import { restsOf, typeOf } from '../items/catalogue';
 import type { Item } from '../items/store';
+import { hungOf } from '../rummage/cloth';
 import { clothMesh, relightCloth } from '../rummage/look';
 import { contactShadow } from '../scene/textures';
 import { BODY, PLACING } from '../tuning';
@@ -19,7 +21,8 @@ export class Hands {
   readonly #shade: Mesh;
   readonly #at = new Vector3();
   readonly #turn = new Quaternion();
-  #cloth: { mesh: Mesh; fold: number } | null = null;
+  /** `up` is how far it's got from lying to hanging. */
+  #cloth: { mesh: Mesh; fold: number; up: number; hanger: Mesh | null } | null = null;
   #item: Item | null = null;
   #rest = 0;
   /** Turned by hand, on top of facing you. */
@@ -132,7 +135,7 @@ export class Hands {
     // Anything with nowhere to go falls at your feet.
     if (!spot) return this.spill(aim.eye.clone().setY(aim.eye.y - BODY.eyeHeight), aim.yaw);
     this.empty();
-    if (isSpread(item.type, rest)) {
+    if (isSpread(item.type, rest) && !spot.wall) {
       // Cloth is let go just above, and drapes itself.
       const at = spot.at.clone();
       at.y += 0.045;
@@ -203,6 +206,7 @@ export class Hands {
     if (this.#cloth) {
       const goal = this.#rest === FOLDED ? 1 : 0;
       this.#cloth.fold = MathUtils.damp(this.#cloth.fold, goal, 12, dt);
+      this.#cloth.up = MathUtils.damp(this.#cloth.up, spot?.wall && !ready ? 1 : 0, 14, dt);
       this.#hangCloth(item.id);
     } else {
       this.#drawing.position.copy(this.#at);
@@ -234,7 +238,9 @@ export class Hands {
       if (this.#cloth) return;
       this.#inner.clear();
       const mesh = clothMesh(this.world.clothFor(item.id), clothMaterial(model, variations[item.variation]!.look, item.torn));
-      this.#cloth = { mesh, fold: this.#rest === FOLDED ? 1 : 0 };
+      const wire = typeOf(item.type).hangs ? hanger(item.type) : null;
+      if (wire) this.#inner.add(wire);
+      this.#cloth = { mesh, fold: this.#rest === FOLDED ? 1 : 0, up: 0, hanger: wire };
       this.#drawing.position.set(0, 0, 0);
       this.#drawing.quaternion.identity();
       this.#inner.position.set(0, 0, 0);
@@ -254,9 +260,15 @@ export class Hands {
   /** Held cloth is somewhere between laid out flat and folded up. */
   #hangCloth(id: string): void {
     const cloth = this.world.clothFor(id);
-    const { mesh, fold } = this.#cloth!;
+    const { mesh, fold, up, hanger: wire } = this.#cloth!;
     const flat = spreadAt(cloth, this.#at, this.#turn);
     const { offset } = this.world.posedFor(this.#item!, FOLDED);
+    const wall = up > 0.002 && wire ? { points: hungOf(cloth, seedOf(id)), offset: this.world.posedFor(this.#item!, FOLDED, true).offset } : null;
+    if (wire) {
+      wire.visible = !!wall && up > 0.9;
+      if (wall) wire.position.copy(wall.offset).applyQuaternion(this.#turn).add(this.#at);
+      wire.quaternion.copy(this.#turn);
+    }
     const position = mesh.geometry.getAttribute('position');
     const p = new Vector3();
     const q = new Vector3();
@@ -265,6 +277,7 @@ export class Hands {
       q.fromArray(flat, i * 3);
       q.y += 0.02;
       q.lerp(p, fold);
+      if (wall) q.lerp(p.fromArray(wall.points, i * 3).add(wall.offset).applyQuaternion(this.#turn).add(this.#at), up);
       position.setXYZ(i, q.x, q.y, q.z);
     }
     position.needsUpdate = true;
@@ -273,6 +286,6 @@ export class Hands {
 
   /** Whether it can go on a wall at all. */
   get hangs(): boolean {
-    return !!this.#item && !!hangingPose(this.#item.type, this.#item.variation);
+    return !!this.#item && !!typeOf(this.#item.type).hangs;
   }
 }
