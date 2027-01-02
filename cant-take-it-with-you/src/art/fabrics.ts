@@ -465,6 +465,57 @@ function newspaper(): Texture {
   );
 }
 
+const BLANKETS: Record<string, { ground: string; over: string; under: string; line: string }> = {
+  tartan: { ground: '#7a2f28', over: '#26392f', under: '#2f3a52', line: '#d3b457' },
+  heather: { ground: '#8a8390', over: '#665c70', under: '#a39a9c', line: '#c9c0b4' },
+  cream: { ground: '#cfc5ab', over: '#cfc5ab', under: '#cfc5ab', line: '#8a4a3c' },
+};
+/** Wool, with a fringe's worth of loose ends at both ends of it. */
+function blanket(look: string): Texture {
+  const { ground, over, under, line } = BLANKETS[look] ?? BLANKETS.tartan!;
+  const rng = makeRng(131);
+  return single(
+    paint(560, 700, (ctx) => {
+      const { width, height } = ctx.canvas;
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, 0, width, height);
+      if (look === 'cream') {
+        // Plain, with a band across each end.
+        ctx.fillStyle = line;
+        for (const y of [64, 86, height - 78, height - 100]) ctx.fillRect(0, y, width, y % 4 ? 8 : 14);
+      } else {
+        const check = look === 'tartan' ? 140 : 70;
+        for (const [turned, long] of [[false, width], [true, height]] as const) {
+          for (let at = 0; at < long; at += check) {
+            const band = (from: number, wide: number, tone: string, alpha: number) => {
+              ctx.globalAlpha = alpha;
+              ctx.fillStyle = tone;
+              if (turned) ctx.fillRect(0, at + from, width, wide);
+              else ctx.fillRect(at + from, 0, wide, height);
+            };
+            band(check * 0.1, check * 0.34, over, 0.52);
+            band(check * 0.62, check * 0.14, under, 0.5);
+            band(check * 0.53, 3, line, 0.7);
+            band(check * 0.84, 2, line, 0.5);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+      weave(ctx, rng, 0.14);
+      for (let i = 0; i < 9000; i++) {
+        ctx.fillStyle = rng() < 0.5 ? `rgba(255,248,234,${rng() * 0.12})` : `rgba(24,16,12,${rng() * 0.16})`;
+        ctx.fillRect(rng() * width, rng() * height, 1.5, 3 + rng() * 5);
+      }
+      for (const y of [0, height - 16]) {
+        for (let x = 0; x < width; x += 7) {
+          ctx.fillStyle = 'rgba(20,14,10,0.42)';
+          ctx.fillRect(x, y, 3, 16);
+        }
+      }
+    }),
+  );
+}
+
 /** By model name, then look. */
 export const FABRICS: Record<string, { paint: (look: string) => Texture; rough: number }> = {
   sock: { paint: sock, rough: 1 },
@@ -474,4 +525,5 @@ export const FABRICS: Record<string, { paint: (look: string) => Texture; rough: 
   shirt: { paint: shirt, rough: 0.95 },
   towel: { paint: towel, rough: 1 },
   newspaper: { paint: () => newspaper(), rough: 0.92 },
+  blanket: { paint: blanket, rough: 1 },
 };

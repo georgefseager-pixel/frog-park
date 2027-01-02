@@ -1,6 +1,6 @@
 /**
  * Lays out every item and variation. Run `npm run dev` and open art.html.
- * `people=idle,chase` shows the zombies instead, and `travel=right` a picture for the drive. `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, `stand` for how they look in a room, and `open` for furniture.
+ * `people=idle,chase` shows the zombies instead, and `travel=right` a picture for the drive. `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, `stand` for how they look in a room, `open` for furniture, and `state=1,4;2,4` for what's in it or whether it's on.
  */
 import {
   ACESFilmicToneMapping,
@@ -34,8 +34,10 @@ function showItems(): void {
   const kind = query.get('kind');
   const folded = query.has('folded');
   const stand = query.has('stand');
+  // What it's doing: `state=1,0,2`.
+  const states = query.get('state')?.split(';').map((each) => each.split(',').map(Number)) ?? [[]];
   const all = TYPE_KEYS.filter((type) => (wanted ? wanted.includes(type) : !kind || typeOf(type).kind === kind)).flatMap((type) =>
-    typeOf(type).variations.map((_, variation) => ({ type, variation })),
+    typeOf(type).variations.flatMap((_, variation) => states.map((state) => ({ type, variation, state }))),
   );
   const gap = Number(query.get('gap') ?? 0.2);
   const cols = Math.min(Number(query.get('cols') ?? 8), all.length);
@@ -84,10 +86,10 @@ function showItems(): void {
     renderer.clear();
     const size = innerWidth / cols;
     scene.add(table);
-    all.forEach(({ type, variation }, i) => {
+    all.forEach(({ type, variation, state }, i) => {
       const hung = query.has('wall') ? hangingPose(type, variation) : null;
       const posed = hung ?? restingPose(type, variation, rest);
-      const { meshes, rough } = solidOf(type, variation, restsOf(type)[rest % restsOf(type).length]!.model);
+      const { meshes, rough } = solidOf(type, variation, restsOf(type)[rest % restsOf(type).length]!.model, state);
       const holder = new Group();
       const inner = new Group();
       const shapes = query.has('rough') ? rough() : meshes.map(({ geometry }) => geometry);
@@ -133,10 +135,10 @@ function showItems(): void {
     camera.rotation.x = -Math.PI / 2;
     renderer.render(scene, camera);
   }
-  const triangles = all.map(({ type, variation }) => {
+  const triangles = all.map(({ type, variation, state }) => {
     const count = (list: readonly { getAttribute(name: string): { count: number } }[]) => list.reduce((sum, g) => sum + g.getAttribute('position').count / 3, 0);
     if (typeOf(type).cloth) return `${type}: cloth`;
-    const solid = solidOf(type, variation);
+    const solid = solidOf(type, variation, undefined, state);
     return `${solid.key}: ${solid.meshes.length} parts, ${count(solid.meshes.map((m) => m.geometry))} near, ${count(solid.rough())} far`;
   });
   Object.assign(window, { triangles });

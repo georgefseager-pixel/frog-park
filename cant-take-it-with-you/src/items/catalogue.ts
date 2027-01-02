@@ -12,10 +12,10 @@ export type Kind = 'supply' | 'tool' | 'fun' | 'common' | 'furniture';
 export type ToolKey = 'screwdriver' | 'spanner';
 export type Footprint = { readonly cols: number; readonly rows: number };
 
-/** What gets used up. Litres of fuel, hours of charge, hours of spring, meals of gas, and cups of the other two. */
-export type Stuff = 'fuel' | 'charge' | 'wind' | 'gas' | 'water' | 'beans';
+/** What gets used up. Litres of fuel, hours of charge, hours of spring, meals of gas, cups of water and beans, and how many more times there are in anything else. */
+export type Stuff = 'fuel' | 'charge' | 'wind' | 'gas' | 'water' | 'beans' | 'goes';
 /** What can be fitted into something else. */
-export type PartKey = 'batteries' | 'fuse' | 'clockKey' | 'controller' | 'cartridge' | 'record' | 'extensionLead' | 'canister';
+export type PartKey = 'batteries' | 'fuse' | 'clockKey' | 'controller' | 'cartridge' | 'record' | 'extensionLead' | 'canister' | 'film';
 /** Somewhere a part goes, and what the buttons call it. */
 export type Slot = {
   readonly takes: PartKey;
@@ -32,7 +32,7 @@ export type Tank = { readonly most: number; readonly new: number; readonly weigh
 /** What something does once it has everything it needs. */
 export type Works = {
   /** `power` runs other things, `cool` keeps food, `cook` and `brew` make something, `screen` and `play` are for games. */
-  readonly does: 'power' | 'light' | 'screen' | 'play' | 'music' | 'wireless' | 'cool' | 'brew' | 'cook' | 'tell';
+  readonly does: 'power' | 'light' | 'screen' | 'play' | 'show' | 'music' | 'wireless' | 'cool' | 'brew' | 'cook' | 'tell' | 'tune';
   /** How the buttons start and stop it. Without them, it isn't a thing you leave on. */
   readonly verbs?: readonly [on: string, off: string];
   /** Anything with a plug: how much of what a generator can run it takes up, and how many litres an hour it costs. */
@@ -144,6 +144,12 @@ export type ItemType = {
   readonly wired?: ToolKey;
   /** What it can hold, and uses up. */
   readonly holds?: Readonly<Partial<Record<Stuff, Tank>>>;
+  /** Water gets in from above, and out again: it fills in the rain, and spills in a bag. */
+  readonly open?: true;
+  /** What you're left with once it's been eaten or drunk. */
+  readonly leaves?: string;
+  /** You can play it, and learn to from books. `loud` is how far off it can be heard, in metres. */
+  readonly instrument?: { readonly loud: number };
   /** Goes into something else all at once, and is gone: a bottle of water, or a bag of coffee. */
   readonly fills?: { readonly stuff: Stuff; readonly amount: number; readonly fit: string };
   /** What can be fitted to it. Each is a container of its own, numbered after its drawers. */
@@ -156,6 +162,8 @@ const BATTERIES: Slot = { takes: 'batteries', fit: 'Put in batteries', out: 'Tak
 const KEY: Slot = { takes: 'clockKey', fit: 'Put in its key', out: 'Take out the key', needs: 'Needs its key' };
 const LEAD: Slot = { takes: 'extensionLead', fit: 'Add the lead', out: 'Take off a lead', at: 'socket' };
 const SWITCH = ['Switch on', 'Switch off'] as const;
+/** What a cup of water weighs, with six to the litre. */
+const CUP = 1 / 6;
 
 const sheet = (width: number, length: number): readonly Strip[] => [
   {
@@ -485,6 +493,8 @@ const HOUSEHOLD = {
     footprint: { cols: 2, rows: 4 },
     size: [0.172, 0.108, 0.343],
     weight: 1.1,
+    holds: { water: { most: 12, new: 0, weighs: CUP } },
+    open: true,
     model: 'saucepan',
     variations: [
       { look: 'steel', detail: 'Steel' },
@@ -551,6 +561,8 @@ const ORNAMENTS = {
     footprint: { cols: 2, rows: 1 },
     size: [0.112, 0.092, 0.084],
     weight: 0.35,
+    holds: { water: { most: 2, new: 0, weighs: CUP } },
+    open: true,
     model: 'mug',
     variations: [
       { look: 'blue', detail: 'Blue' },
@@ -578,6 +590,16 @@ const ORNAMENTS = {
       { look: 'teal', name: 'Nine Moons Out', detail: 'Science fiction' },
       { look: 'rose', name: 'A Summer in Whitby', detail: 'Romance' },
       { look: 'olive', name: 'The Siege of Harfleur', detail: 'History' },
+      { look: 'vicar', name: 'The Vicar’s Alibi', detail: 'Crime' },
+      { look: 'well', name: 'What the Well Kept', detail: 'Horror' },
+      { look: 'machine', name: 'The Quiet Machine', detail: 'Science fiction' },
+      { look: 'train', name: 'Two for the Night Train', detail: 'Romance' },
+      { look: 'riots', name: 'The Salt Tax Riots', detail: 'History' },
+      { look: 'map', name: 'North of the Last Map', detail: 'Adventure' },
+      { look: 'lodger', name: 'The Lodger’s Daughter', detail: 'Drama' },
+      { look: 'hedgerow', name: 'The Hedgerow Year', detail: 'Nature' },
+      { look: 'turnips', name: 'Forty Ways with Turnips', detail: 'Cookery' },
+      { look: 'knots', name: 'Knots and Their Uses', detail: 'Reference' },
     ],
   },
   cricketBat: {
@@ -623,6 +645,8 @@ const ORNAMENTS = {
     footprint: { cols: 2, rows: 3 },
     size: [0.14, 0.14, 0.25],
     weight: 0.8,
+    holds: { water: { most: 5, new: 0, weighs: CUP } },
+    open: true,
     model: 'vase',
     rests: STANDING,
     variations: [
@@ -638,7 +662,14 @@ const ORNAMENTS = {
     weight: 2,
     model: 'plant',
     rests: STANDING,
-    variations: [{ look: 'dead', detail: 'Dead' }],
+    // The pot, which is what you'd keep. What's in it is written on the item.
+    variations: [
+      { look: 'dead', detail: 'Dead' },
+      { look: 'blue', detail: 'Dead' },
+      { look: 'ribbed', detail: 'Dead' },
+      { look: 'tin', detail: 'Dead' },
+      { look: 'face', detail: 'Dead' },
+    ],
   },
   tableLamp: {
     name: 'Table lamp',
@@ -694,6 +725,15 @@ const ORNAMENTS = {
       { look: 'folk', name: 'Songs from the Fold', detail: 'Folk' },
       { look: 'jazz', name: 'Late at the Mitre', detail: 'Jazz' },
       { look: 'rock', name: 'Loud Weather', detail: 'Rock' },
+      { look: 'brass2', name: 'The Pit Head Marches', detail: 'Brass band' },
+      { look: 'piano2', name: 'Études for a Wet Sunday', detail: 'Classical' },
+      { look: 'choir2', name: 'Carols in the Crypt', detail: 'Choral' },
+      { look: 'folk2', name: 'The Drover’s Reel', detail: 'Folk' },
+      { look: 'jazz2', name: 'Nobody’s Sober but the Bass', detail: 'Jazz' },
+      { look: 'rock2', name: 'Kettle of Wasps', detail: 'Rock' },
+      { look: 'blues', name: 'Bad Luck and Other Friends', detail: 'Blues' },
+      { look: 'soul', name: 'Two Sugars, Honey', detail: 'Soul' },
+      { look: 'country', name: 'Sixty Miles to Breakfast', detail: 'Country' },
     ],
   },
   recordPlayer: {
@@ -713,6 +753,8 @@ const ORNAMENTS = {
     footprint: { cols: 3, rows: 2 },
     size: [0.225, 0.215, 0.165],
     weight: 1,
+    // It has a lid, so it can go anywhere, and nothing gets in by itself.
+    holds: { water: { most: 9, new: 0, weighs: CUP } },
     model: 'kettle',
     variations: [{ look: 'steel', detail: 'Steel' }],
   },
@@ -1399,6 +1441,8 @@ const FINDS = {
     footprint: { cols: 5, rows: 3 },
     size: [0.402, 0.18, 0.246],
     weight: 1.1,
+    holds: { water: { most: 30, new: 0, weighs: CUP } },
+    open: true,
     model: 'wateringCan',
     rests: STANDING,
     variations: [
@@ -1418,6 +1462,10 @@ const FINDS = {
       { look: 'peas', detail: 'Sweet peas' },
       { look: 'beans', detail: 'Runner beans' },
       { look: 'poppies', detail: 'Poppies' },
+      { look: 'sunflowers', detail: 'Sunflowers' },
+      { look: 'nasturtiums', detail: 'Nasturtiums' },
+      { look: 'basil', detail: 'Basil' },
+      { look: 'spider', detail: 'Spider plant' },
     ],
   },
   guitar: {
@@ -1751,7 +1799,323 @@ const MACHINES = {
   },
 } as const satisfies Record<string, ItemType>;
 
-export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS, ...MACHINES };
+/** What makes a house somewhere to live, rather than somewhere to keep things. */
+const EVERYDAY = {
+  toothbrush: {
+    name: 'Toothbrush',
+    kind: 'common',
+    footprint: { cols: 1, rows: 2 },
+    size: [0.0124, 0.0145, 0.178],
+    weight: 0.02,
+    model: 'toothbrush',
+    variations: [
+      { look: 'red', detail: 'Red' },
+      { look: 'blue', detail: 'Blue' },
+      { look: 'green', detail: 'Green' },
+      { look: 'yellow', detail: 'Yellow' },
+    ],
+  },
+  toothpaste: {
+    name: 'Toothpaste',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 2 },
+    size: [0.049, 0.034, 0.162],
+    weight: 0.1,
+    holds: { goes: { most: 12, new: 12 } },
+    model: 'toothpaste',
+    variations: [
+      { look: 'mint', detail: 'Mint' },
+      { look: 'clove', detail: 'Clove' },
+    ],
+  },
+  soap: {
+    name: 'Soap',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.058, 0.0245, 0.086],
+    weight: 0.1,
+    holds: { goes: { most: 10, new: 10 } },
+    model: 'soap',
+    variations: [
+      { look: 'lavender', detail: 'Lavender' },
+      { look: 'tar', detail: 'Coal tar' },
+      { look: 'plain', detail: 'Plain' },
+    ],
+  },
+  pillow: {
+    name: 'Pillow',
+    kind: 'common',
+    footprint: { cols: 6, rows: 4 },
+    size: [0.5, 0.124, 0.33],
+    weight: 0.7,
+    model: 'pillow',
+    variations: [
+      { look: 'white', detail: 'White' },
+      { look: 'stripe', detail: 'Striped' },
+      { look: 'rose', detail: 'Roses' },
+    ],
+  },
+  blanket: {
+    name: 'Blanket',
+    kind: 'common',
+    footprint: { cols: 4, rows: 3 },
+    size: [0.84, 0.014, 1.04],
+    weight: 1.3,
+    model: 'blanket',
+    cloth: { strips: sheet(0.84, 1.04), thickness: 0.014, drape: 1, crumple: 0.02 },
+    variations: [
+      { look: 'tartan', detail: 'Tartan' },
+      { look: 'heather', detail: 'Heather' },
+      { look: 'cream', detail: 'Cream' },
+    ],
+  },
+  doormat: {
+    name: 'Doormat',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.62, 0.022, 0.38],
+    weight: 1.6,
+    model: 'doormat',
+    under: true,
+    walkOn: true,
+    variations: [
+      { look: 'boots', detail: 'Wipe your boots' },
+      { look: 'stripe', detail: 'Green stripes' },
+    ],
+  },
+  bathMat: {
+    name: 'Bath mat',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.72, 0.02, 0.46],
+    weight: 0.8,
+    model: 'bathMat',
+    under: true,
+    walkOn: true,
+    variations: [
+      { look: 'blue', detail: 'Blue' },
+      { look: 'pink', detail: 'Pink' },
+    ],
+  },
+  cigarettes: {
+    name: 'Cigarettes',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.0566, 0.0235, 0.088],
+    weight: 0.03,
+    holds: { goes: { most: 20, new: 20 } },
+    model: 'cigarettes',
+    variations: [
+      { look: 'kestrel', detail: 'Kestrel' },
+      { look: 'harbour', detail: 'Old Harbour' },
+      { look: 'vesper', detail: 'Vesper' },
+    ],
+  },
+  matches: {
+    name: 'Matches',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.0605, 0.0158, 0.039],
+    weight: 0.02,
+    holds: { goes: { most: 40, new: 40 } },
+    model: 'matches',
+    variations: [{ look: 'beacon', detail: 'Beacon' }],
+  },
+  lighter: {
+    name: 'Lighter',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.0245, 0.0118, 0.0785],
+    weight: 0.03,
+    holds: { goes: { most: 90, new: 90 } },
+    model: 'lighter',
+    variations: [
+      { look: 'red', detail: 'Red' },
+      { look: 'blue', detail: 'Blue' },
+      { look: 'brass', detail: 'Brass' },
+    ],
+  },
+  ashtray: {
+    name: 'Ashtray',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.134, 0.036, 0.134],
+    weight: 0.4,
+    model: 'ashtray',
+    variations: [
+      { look: 'glass', detail: 'Glass' },
+      { look: 'amber', detail: 'Amber' },
+      { look: 'pub', detail: 'The Plough' },
+    ],
+  },
+  film: {
+    name: 'Film',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.127, 0.014, 0.178],
+    weight: 0.1,
+    model: 'film',
+    rests: [{ turn: [0, 0, 0] }, { turn: [90, 0, 0] }, { turn: [90, 90, 0], label: 'Spine out' }],
+    variations: [
+      { look: 'ferry', name: 'The Last Ferry', detail: 'Thriller' },
+      { look: 'teeth', name: 'Something in the Thatch', detail: 'Horror' },
+      { look: 'aunt', name: 'Auntie’s Been Arrested', detail: 'Comedy' },
+      { look: 'letters', name: 'Yours, Eventually', detail: 'Romance' },
+      { look: 'orbit', name: 'Saturn by Sunday', detail: 'Science fiction' },
+      { look: 'gold', name: 'Dead Man’s Creek', detail: 'Western' },
+      { look: 'bridge', name: 'Hold the Bridge', detail: 'War' },
+      { look: 'otters', name: 'A Year with Otters', detail: 'Nature' },
+    ],
+  },
+  filmPlayer: {
+    name: 'DVD player',
+    kind: 'fun',
+    footprint: { cols: 4, rows: 3 },
+    size: [0.345, 0.05, 0.27],
+    weight: 2,
+    slots: [{ takes: 'film', fit: 'Put in the film', out: 'Take out the film', needs: 'Needs a film', at: 'tray' }],
+    works: { does: 'show', verbs: ['Play', 'Stop'], draws: 1, burns: 0.04, beside: { type: 'television', near: 2.5, needs: 'Needs a television' } },
+    model: 'filmPlayer',
+    variations: [{ look: 'silver', detail: 'Silver' }],
+  },
+  lessonBook: {
+    name: 'Lessons',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.188, 0.01, 0.25],
+    weight: 0.3,
+    model: 'lessonBook',
+    rests: [{ turn: [0, 0, 0] }, { turn: [82, 0, 0] }],
+    variations: [
+      { look: 'guitar-beginner', name: 'Beginner’s Guitar', detail: 'Lessons' },
+      { look: 'guitar-intermediate', name: 'Intermediate Guitar', detail: 'Lessons' },
+      { look: 'guitar-advanced', name: 'Advanced Guitar', detail: 'Lessons' },
+      { look: 'keyboard-beginner', name: 'Beginner’s Keyboard', detail: 'Lessons' },
+      { look: 'keyboard-intermediate', name: 'Intermediate Keyboard', detail: 'Lessons' },
+      { look: 'keyboard-advanced', name: 'Advanced Keyboard', detail: 'Lessons' },
+      { look: 'violin-beginner', name: 'Beginner’s Violin', detail: 'Lessons' },
+      { look: 'violin-intermediate', name: 'Intermediate Violin', detail: 'Lessons' },
+      { look: 'violin-advanced', name: 'Advanced Violin', detail: 'Lessons' },
+    ],
+  },
+  keyboard: {
+    name: 'Keyboard',
+    kind: 'fun',
+    footprint: { cols: 9, rows: 3 },
+    size: [0.78, 0.055, 0.245],
+    byHand: true,
+    weight: 4,
+    slots: [BATTERIES],
+    works: { does: 'tune' },
+    instrument: { loud: 9 },
+    model: 'keyboard',
+    variations: [{ look: 'black', detail: 'Black' }],
+  },
+  violin: {
+    name: 'Violin',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 7 },
+    size: [0.235, 0.065, 0.6],
+    byHand: true,
+    weight: 0.6,
+    instrument: { loud: 10 },
+    model: 'violin',
+    rests: [{ turn: [0, 0, 0] }, { turn: [78, 0, 0] }],
+    hangs: [90, 0, 0],
+    variations: [
+      { look: 'amber', detail: 'Amber' },
+      { look: 'dark', detail: 'Dark' },
+    ],
+  },
+  bucket: {
+    name: 'Bucket',
+    kind: 'common',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.27, 0.25, 0.272],
+    weight: 0.8,
+    holds: { water: { most: 60, new: 0, weighs: CUP } },
+    open: true,
+    handle: true,
+    model: 'bucket',
+    variations: [
+      { look: 'steel', detail: 'Galvanised' },
+      { look: 'blue', detail: 'Blue' },
+      { look: 'black', detail: 'Black' },
+    ],
+  },
+  washingUpBowl: {
+    name: 'Washing-up bowl',
+    kind: 'common',
+    footprint: { cols: 4, rows: 3 },
+    size: [0.313, 0.117, 0.27],
+    weight: 0.4,
+    holds: { water: { most: 36, new: 0, weighs: CUP } },
+    open: true,
+    model: 'washingUpBowl',
+    variations: [
+      { look: 'red', detail: 'Red' },
+      { look: 'cream', detail: 'Cream' },
+    ],
+  },
+  glass: {
+    name: 'Glass',
+    kind: 'common',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.07, 0.1, 0.07],
+    weight: 0.25,
+    holds: { water: { most: 2, new: 0, weighs: CUP } },
+    open: true,
+    model: 'glass',
+    variations: [{ look: 'tumbler' }, { look: 'pint', detail: 'Pint' }],
+  },
+  milkBottle: {
+    name: 'Milk bottle',
+    kind: 'common',
+    footprint: { cols: 1, rows: 3 },
+    size: [0.073, 0.073, 0.216],
+    weight: 0.35,
+    holds: { water: { most: 4, new: 0, weighs: CUP } },
+    model: 'milkBottle',
+    rests: STANDING,
+    variations: [{ look: 'pint' }],
+  },
+  carton: {
+    name: 'Carton',
+    kind: 'common',
+    footprint: { cols: 1, rows: 3 },
+    size: [0.07, 0.07, 0.188],
+    weight: 0.05,
+    holds: { water: { most: 6, new: 0, weighs: CUP } },
+    model: 'longLife',
+    rests: STANDING,
+    variations: [{ look: 'carton' }],
+  },
+  waterButt: {
+    name: 'Water butt',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.582, 0.875, 0.628],
+    weight: 9,
+    holds: { water: { most: 480, new: 0, weighs: CUP } },
+    open: true,
+    model: 'waterButt',
+    variations: [{ look: 'green', detail: 'Green' }],
+  },
+  tinBath: {
+    name: 'Tin bath',
+    kind: 'furniture',
+    footprint: { cols: 5, rows: 3 },
+    size: [1.14, 0.29, 0.56],
+    weight: 7,
+    holds: { water: { most: 300, new: 0, weighs: CUP } },
+    open: true,
+    handle: true,
+    model: 'tinBath',
+    variations: [{ look: 'zinc' }],
+  },
+} as const satisfies Record<string, ItemType>;
+
+export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS, ...MACHINES, ...EVERYDAY };
 export type TypeKey = keyof typeof CATALOGUE;
 export const TYPE_KEYS = Object.keys(CATALOGUE) as TypeKey[];
 export const DRAWER_KEYS = Object.keys(DRAWER_THINGS) as (keyof typeof DRAWER_THINGS)[];

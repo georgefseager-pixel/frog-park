@@ -96,7 +96,7 @@ function milk(look: string): Group {
   return lying(parts.build());
 }
 
-/** Keeps for months, unopened. */
+/** Keeps for months, unopened. There's a cap on it, so the empty's worth having too. */
 function longLife(): Group {
   const card = new Standard({
     roughness: 0.55,
@@ -131,7 +131,8 @@ function longLife(): Group {
     const angle = (turn * Math.PI) / 2;
     parts.add(face, card, [Math.sin(angle) * 0.0352, 0.088, Math.cos(angle) * 0.0352], [0, angle, 0]);
   }
-  parts.box([0.07, 0.016, 0.004], dull('#c9c5b8', 0.6), [0, 0.18, 0], [0.5, 0, 0]);
+  parts.box([0.07, 0.016, 0.004], dull('#c9c5b8', 0.6), [0, 0.18, -0.012], [0.5, 0, 0]);
+  parts.add(new CylinderGeometry(0.0115, 0.0125, 0.011, pieces(18, 8)), shiny('#3f5f7c', 0.45, 0, 0.4), [0, 0.181, 0.018]);
   return lying(parts.build());
 }
 

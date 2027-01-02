@@ -31,6 +31,7 @@ const NOTHING_LEFT: Record<Stuff, string> = {
   gas: 'The gas has run out',
   water: 'Needs water',
   beans: 'Needs coffee beans',
+  goes: 'There’s none left',
 };
 const NONE = 1e-6;
 

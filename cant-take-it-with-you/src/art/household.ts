@@ -3,9 +3,10 @@ import { BufferAttribute, CylinderGeometry, DoubleSide, type Group, MeshStandard
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { between, makeRng } from '../rng';
 import { ticking } from '../scene/textures';
-import { dull, Parts, pieces, plate as slab, shiny, tube, type XYZ } from './build';
+import { dull, Parts, pieces, plate as slab, shiny, type State, tube, type XYZ } from './build';
 import { once, paint, single, speckle } from './paint';
 import { inMetres, plank, wood } from './surfaces';
+import { water } from './water';
 
 function plate(look: string): Group {
   const glaze = shiny(look === 'blue' ? '#c9ccc6' : '#d9d4c6', 0.26, 0, 0.45);
@@ -37,7 +38,7 @@ function plate(look: string): Group {
   return parts.build();
 }
 
-function saucepan(look: string): Group {
+function saucepan(look: string, [full = 0]: State = []): Group {
   const steel = shiny(look === 'enamel' ? '#6e3b31' : '#a19f98', look === 'enamel' ? 0.3 : 0.32, look === 'enamel' ? 0 : 0.85, 0.7);
   steel.side = DoubleSide;
   const black = dull('#201d1b', 0.55);
@@ -59,6 +60,7 @@ function saucepan(look: string): Group {
   );
   parts.add(tube([[0, 0.082, 0.083], [0, 0.09, 0.12], [0, 0.098, 0.18], [0, 0.1, 0.25]], 0.0085, 24, 10), black);
   parts.box([0.03, 0.022, 0.012], steel, [0, 0.081, 0.09]);
+  water(parts, full, () => 0.0802, 0.01, 0.088);
   parts.solid([0.172, 0.0985, 0.172], [0, 0.049, 0]);
   return parts.solid([0.018, 0.026, 0.17], [0, 0.092, 0.17]).build();
 }
@@ -330,7 +332,7 @@ function cricketBat(): Group {
   return parts.build();
 }
 
-export const HOUSEHOLD_MODELS: Record<string, (look: string) => Group> = {
+export const HOUSEHOLD_MODELS: Record<string, (look: string, state?: State) => Group> = {
   plate,
   saucepan,
   packet,

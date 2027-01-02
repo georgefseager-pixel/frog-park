@@ -16,8 +16,11 @@ import {
 } from 'three';
 import { between, makeRng } from '../rng';
 import { alight, dull, Parts, pieces, plate, shiny, type State, tube, type XYZ } from './build';
+import { COVERS, SLEEVES_TOO, type Cover, type Sleeve } from './covers';
 import { once, paint, single, soft, speckle, type Ctx } from './paint';
+import { plant } from './plants';
 import { pad, plank, upholstery, wood } from './surfaces';
+import { water, WATER_STEPS } from './water';
 
 /** Tips a standing model onto its back, face up and head away from you. */
 export function lying(group: Group): Group {
@@ -42,7 +45,7 @@ export function settled(group: Group, by: number): Group {
 export const picture = (key: string, width: number, height: number, draw: (ctx: Ctx) => void): Texture =>
   once(key, () => single(paint(width, height, draw)));
 
-function mug(look: string): Group {
+function mug(look: string, [full = 0]: State = []): Group {
   const glaze = shiny({ blue: '#4f6a80', white: '#d8d3c5', stripe: '#d8d0bc' }[look] ?? '#4f6a80', 0.28, 0, 0.45);
   glaze.side = DoubleSide;
   const parts = new Parts();
@@ -87,11 +90,13 @@ function mug(look: string): Group {
     }
   }
   // The dregs of the last cup.
-  parts.add(new CylinderGeometry(0.0368, 0.0368, 0.001, pieces(24, 8)), dull('#3a2516', 0.4), [0, 0.014, 0]);
+  if (full) water(parts, full, () => 0.0368, 0.016, 0.082);
+  else parts.add(new CylinderGeometry(0.0368, 0.0368, 0.001, pieces(24, 8)), dull('#3a2516', 0.4), [0, 0.014, 0]);
   return parts.build();
 }
 
-const BOOKS: Record<string, { cover: string; ink: string; title: string; by: string }> = {
+const BOOKS: Record<string, Omit<Cover, 'draw'> & Partial<Pick<Cover, 'draw'>>> = {
+  ...COVERS,
   red: { cover: '#7d342c', ink: '#d9bd7a', title: 'THE LONG FIELD', by: 'M. ORRELL' },
   green: { cover: '#41543f', ink: '#d8cfa6', title: 'BRITISH MOTHS', by: 'H. J. PELL' },
   navy: { cover: '#2f3a50', ink: '#cdbf95', title: 'TIDE TABLES', by: '1978' },
@@ -105,7 +110,7 @@ const BOOKS: Record<string, { cover: string; ink: string; title: string; by: str
 };
 
 function book(look: string): Group {
-  const { cover, ink, title, by } = BOOKS[look] ?? BOOKS.red!;
+  const { cover, ink, title, by, draw: art } = BOOKS[look] ?? BOOKS.red!;
   const [w, t, l] = [0.142, 0.034, 0.212];
   const cloth = (name: string, wide: number, tall: number, draw: (ctx: Ctx) => void) => {
     const map = picture(`book-${look}-${name}`, wide, tall, (ctx) => {
@@ -123,6 +128,19 @@ function book(look: string): Group {
     ctx.lineWidth = 2.5;
     ctx.strokeRect(22, 22, 240, 380);
     ctx.font = 'bold 30px Georgia, serif';
+    if (art) {
+      // Two or three lines along the top, to leave room for a picture.
+      const lines: string[] = [];
+      for (const word of title.split(' ')) {
+        if (lines.length && `${lines.at(-1)} ${word}`.length <= 13) lines[lines.length - 1] += ` ${word}`;
+        else lines.push(word);
+      }
+      lines.forEach((words, i) => ctx.fillText(words, 142, 62 + i * 35, 224));
+      ctx.font = '19px Georgia, serif';
+      ctx.fillText(by, 142, 392);
+      art(ctx);
+      return;
+    }
     title.split(' ').forEach((word, i, all) => ctx.fillText(word, 142, 150 + (i - (all.length - 1) / 2) * 38, 224));
     ctx.font = '19px Georgia, serif';
     ctx.fillText(by, 142, 350);
@@ -213,10 +231,11 @@ function gnome(look: string): Group {
   return lying(parts.build());
 }
 
-function bottle(): Group {
-  const water = shiny('#a9bdc0', 0.12, 0, 0.9);
-  water.transparent = true;
-  water.opacity = 0.62;
+/** `gone` is how much of it has been drunk, in eighths. */
+function bottle(_look: string, [gone = 0]: State = []): Group {
+  const plastic = shiny('#a9bdc0', 0.12, 0, 0.9);
+  plastic.transparent = true;
+  plastic.opacity = 0.36;
   const label = new MeshStandardMaterial({
     roughness: 0.6,
     map: picture('water-label', 512, 128, (ctx) => {
@@ -255,15 +274,16 @@ function bottle(): Group {
       [0.0135, 0.246],
       [0, 0.247],
     ],
-    water,
+    plastic,
     [0, 0, 0],
   );
+  water(parts, WATER_STEPS - gone, (y) => (y < 0.17 ? 0.0352 : Math.max(0.0352 - (y - 0.17) * 0.36, 0.0125)), 0.006, 0.226, true);
   parts.add(new CylinderGeometry(0.0384, 0.0384, 0.062, pieces(36, 9), 1, true), label, [0, 0.112, 0]);
   parts.rod(0.0155, 0.018, shiny('#4c7284', 0.5, 0, 0.4), [0, 0.249, 0], undefined, 24);
   return lying(parts.build());
 }
 
-function vase(look: string): Group {
+function vase(look: string, [full = 0]: State = []): Group {
   const glaze = shiny(look === 'white' ? '#d3cdbd' : '#40597a', 0.2, 0, 0.65);
   glaze.side = DoubleSide;
   const parts = new Parts();
@@ -295,70 +315,8 @@ function vase(look: string): Group {
   ] as const) {
     parts.add(new TorusGeometry(r, 0.0016, pieces(6, 4), pieces(44, 9)), band, [0, y, 0], [Math.PI / 2, 0, 0]);
   }
+  water(parts, full, (y) => 0.0225 + Math.max(y - 0.21, 0) * 0.13, 0.19, 0.232);
   return lying(parts.build());
-}
-
-function plant(): Group {
-  const clay = dull('#94583c', 0.95);
-  const soil = dull('#3a2c22', 1);
-  const stem = dull('#6d5434', 0.95);
-  const leaf = dull('#7f6539', 0.95);
-  leaf.side = DoubleSide;
-  const parts = new Parts();
-  parts.turned(
-    [
-      [0, 0],
-      [0.052, 0],
-      [0.072, 0.118],
-      [0.08, 0.119],
-      [0.083, 0.148],
-      [0.074, 0.149],
-      [0.07, 0.13],
-      [0, 0.13],
-    ],
-    clay,
-    [0, 0, 0],
-  );
-  parts.add(new CylinderGeometry(0.071, 0.071, 0.004, pieces(24, 8)), soil, [0, 0.133, 0]);
-  const rng = makeRng(331);
-  for (let i = 0; i < 9; i++) {
-    const angle = (i / 9) * Math.PI * 2 + between(rng, -0.3, 0.3);
-    const out = between(rng, 0.05, 0.11);
-    const tall = between(rng, 0.17, 0.29);
-    const droop = between(rng, 0.02, 0.09);
-    const [c, s] = [Math.cos(angle), Math.sin(angle)];
-    parts.add(
-      tube(
-        [
-          [c * 0.012, 0.132, s * 0.012],
-          [c * out * 0.45, 0.132 + tall * 0.7, s * out * 0.45],
-          [c * out, 0.132 + tall, s * out],
-          [c * (out + 0.03), 0.132 + tall - droop, s * (out + 0.03)],
-        ],
-        0.0021,
-        14,
-        5,
-      ),
-      stem,
-    );
-    // Curled, papery leaves hanging where they died.
-    for (const [t, size] of [
-      [0.62, 0.042],
-      [1, 0.055],
-    ] as const) {
-      const blade = new PlaneGeometry(size * 0.42, size, pieces(4, 1), pieces(6, 2));
-      const p = blade.getAttribute('position');
-      for (let k = 0; k < p.count; k++) {
-        const [x, y] = [p.getX(k), p.getY(k)];
-        const along = y / size + 0.5;
-        p.setXYZ(k, x * Math.sin(Math.PI * Math.min(0.97, along + 0.06)) * 1.2, y - size / 2, Math.abs(x) * 0.7 + Math.sin(along * 4) * 0.007);
-      }
-      blade.computeVertexNormals();
-      const reach = t === 1 ? out + 0.03 : out * 0.5;
-      parts.add(blade, leaf, [c * reach, 0.132 + (t === 1 ? tall - droop : tall * 0.72), s * reach], [0.35, -angle + Math.PI / 2 + between(rng, -0.5, 0.5), 0]);
-    }
-  }
-  return lying(parts.solid([0.15, 0.15, 0.15], [0, 0.075, 0]).solid([0.17, 0.26, 0.17], [0, 0.28, 0]).build());
 }
 
 function tableLamp(look: string, [on = 0]: State = []): Group {
@@ -503,23 +461,26 @@ function radio(look: string, [on = 0]: State = []): Group {
   return lying(parts.build());
 }
 
-const SLEEVES: Record<string, { ground: string; ink: string; title: string; under: string }> = {
+const SLEEVES: Record<string, Omit<Sleeve, 'draw'> & Partial<Pick<Sleeve, 'draw'>>> = {
   brass: { ground: '#8a4c34', ink: '#e4d3a4', title: 'BRASS AT THE BATHS', under: 'Colliery Band' },
   piano: { ground: '#3f4d57', ink: '#d8d2be', title: 'NOCTURNES', under: 'for piano' },
   choir: { ground: '#6b6a4c', ink: '#e6dcbb', title: 'EVENSONG', under: 'Cathedral Choir' },
   folk: { ground: '#a5793f', ink: '#3a2b1c', title: 'SONGS FROM THE FOLD', under: 'The Arkley Sisters' },
   jazz: { ground: '#2d3350', ink: '#d9a95a', title: 'LATE AT THE MITRE', under: 'The Cask Quartet' },
   rock: { ground: '#1f1f22', ink: '#c4513a', title: 'LOUD WEATHER', under: 'Strand' },
+  ...SLEEVES_TOO,
 };
 
 function record(look: string): Group {
-  const { ground, ink, title, under } = SLEEVES[look] ?? SLEEVES.brass!;
-  const map = picture(`sleeve-${look}`, 640, 640, (ctx) => {
+  const { ground, ink, title, under, draw } = SLEEVES[look] ?? SLEEVES.brass!;
+  const map = picture(`sleeve-${look}`, 512, 512, (ctx) => {
+    ctx.scale(0.8, 0.8);
     const rng = makeRng(347 + look.length);
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, 640, 640);
     ctx.fillStyle = ink;
-    if (look === 'brass') {
+    if (draw) draw(ctx);
+    else if (look === 'brass') {
       ctx.strokeStyle = ink;
       for (let i = 0; i < 6; i++) {
         ctx.lineWidth = 20 - i * 2;

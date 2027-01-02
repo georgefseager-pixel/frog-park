@@ -28,6 +28,7 @@ type Bar = { readonly chord: readonly number[]; readonly tune: readonly Note[]; 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const DORIAN = [0, 2, 3, 5, 7, 9, 10];
+const BLUE = [0, 2, 4, 5, 7, 9, 10];
 const triad = (step: number): Chord => [step, step + 2, step + 4];
 const seventh = (step: number): Chord => [step, step + 2, step + 4, step + 6];
 const bars = (steps: string, of: (step: number) => Chord = triad) => [...steps].map((each) => of(Number(each) - 1));
@@ -38,7 +39,8 @@ const noteOf = ({ key, scale }: Pick<Song, 'key' | 'scale'>, step: number) => ke
 const hold = (voice: Voice, chord: readonly number[], at: number, long: number, loud: number, up = 0): Note[] => chord.map((pitch) => ({ at, long, pitch: pitch + up, loud, voice }));
 const under = (pitch: number, top: number) => pitch - Math.max(Math.ceil((pitch - top) / 12), 0) * 12;
 
-const SONGS = {
+/** The first of each kind of music. */
+const FIRST = {
   /** A slow march, with the tune on top and the tuba on the beat. */
   brass: {
     beats: 4, pace: 92, key: 58, swing: 0.5, scale: MAJOR, order: 'AABA',
@@ -102,6 +104,55 @@ const SONGS = {
       ...Array.from({ length: 8 }, (_, i) => ({ at: i / 2, long: 0.1, pitch: 72, loud: i % 2 ? 0.1 : 0.16, voice: 'brush' as const })),
     ],
   },
+  /** Twelve bars of it, and a bass that never gets anywhere. */
+  blues: {
+    beats: 4, pace: 84, key: 52, swing: 0.66, scale: BLUE, order: 'AA',
+    parts: { A: [0, 3, 0, 0, 3, 3, 0, 0, 4, 3, 0, 4].map(seventh) },
+    play: ({ chord, tune, song, n }) => [
+      ...tune.filter(({ at }, i) => at < 2.5 || i % 2 === n % 2).map((note) => ({ ...note, voice: 'guitar' as const, pitch: note.pitch + 12, loud: note.loud * 0.34 })),
+      ...[0, 1, 2, 3].flatMap((at) => [{ at, long: 0.6, pitch: under(chord[at % 2 ? 2 : 0]!, 50), loud: 0.5, voice: 'bass' as const }, { at: at + song.swing, long: 0.3, pitch: under(chord[at % 2 ? 3 : 1]!, 52), loud: 0.3, voice: 'bass' as const }]),
+      ...hold('piano', chord.slice(1, 3), 1 + song.swing, 0.4, 0.2, 12), ...hold('piano', chord.slice(1, 3), 3 + song.swing, 0.3, 0.16, 12),
+      ...[1, 3].map((at) => ({ at, long: 0.2, pitch: 50, loud: 0.2, voice: 'snare' as const })),
+      ...[0, 1, 2, 3].map((at) => ({ at: at + (at % 2 ? song.swing : 0), long: 0.1, pitch: 72, loud: 0.13, voice: 'brush' as const })),
+    ],
+  },
+  /** Everything's behind the beat but the drummer. */
+  soul: {
+    beats: 4, pace: 98, key: 57, swing: 0.54, scale: MAJOR, order: 'AABA',
+    parts: { A: bars('16251625', seventh), B: bars('44332255', seventh) },
+    play: ({ chord, tune, n }) => [
+      ...tune.map((note) => ({ ...note, voice: 'vibes' as const, pitch: note.pitch + 12, loud: note.loud * 0.55 })),
+      ...[0, 0.75, 1.5, 2.5, 3.5].map((at, i) => ({ at, long: 0.5, pitch: under(chord[[0, 0, 2, 3, 2][i]!]!, 46), loud: i % 2 ? 0.4 : 0.6, voice: 'bass' as const })),
+      ...(n % 4 === 3 ? [1.5, 2, 3.5] : [2.5]).flatMap((at) => hold('horn', chord.slice(0, 3), at, 0.3, 0.2, 12)),
+      ...hold('choir', chord.slice(1), 0, 3.6, 0.09, 12),
+      ...[0, 1.5, 2].map((at) => ({ at, long: 0.3, pitch: 36, loud: 0.6, voice: 'kick' as const })),
+      ...[1, 3].map((at) => ({ at, long: 0.2, pitch: 50, loud: 0.36, voice: 'snare' as const })),
+      ...Array.from({ length: 8 }, (_, i) => ({ at: i / 2, long: 0.1, pitch: 72, loud: i % 2 ? 0.08 : 0.13, voice: 'brush' as const })),
+    ],
+  },
+  /** Boom-chick, and somebody plucking away over the top of it. */
+  country: {
+    beats: 4, pace: 142, key: 55, swing: 0.52, scale: MAJOR, order: 'AABA',
+    parts: { A: bars('11441151'), B: bars('44112255') },
+    play: ({ chord, tune }) => [
+      ...tune.map((note) => ({ ...note, voice: 'pluck' as const, pitch: note.pitch + 12, loud: note.loud * 0.85 })),
+      ...tune.filter(({ long }) => long >= 1).map((note) => ({ ...note, at: note.at + 0.5, long: 0.5, voice: 'pluck' as const, pitch: note.pitch + 7, loud: note.loud * 0.3 })),
+      ...[0, 2].map((at, i) => ({ at, long: 0.9, pitch: under(chord[i ? 2 : 0]!, 48), loud: 0.6, voice: 'bass' as const })),
+      ...[1, 3].flatMap((at) => hold('pluck', chord, at, 0.3, 0.2)),
+      ...[0, 1, 2, 3].map((at) => ({ at: at + 0.5, long: 0.1, pitch: 72, loud: 0.14, voice: 'brush' as const })),
+    ],
+  },
+} as const satisfies Record<string, Song>;
+
+/** The others go about it the same way as the first, with a tune, a key and a pace of their own. */
+const SONGS = {
+  ...FIRST,
+  brass2: { ...FIRST.brass, pace: 112, key: 56, order: 'ABAC', parts: { A: bars('1155'), B: bars('4125'), C: bars('4151') } },
+  piano2: { ...FIRST.piano, pace: 138, key: 57, scale: MINOR, order: 'AABA', parts: { A: bars('17654651'), B: bars('36472511') } },
+  choir2: { ...FIRST.choir, pace: 66, key: 53, scale: MAJOR, order: 'AAB', parts: { A: bars('14515641'), B: bars('62514551') } },
+  folk2: { ...FIRST.folk, pace: 208, key: 64, scale: MINOR, order: 'AABB', parts: { A: bars('11771157'), B: bars('36773671') } },
+  jazz2: { ...FIRST.jazz, pace: 176, key: 53, scale: DORIAN, order: 'AABA', parts: { A: bars('14147361', seventh), B: bars('44117755', seventh) } },
+  rock2: { ...FIRST.rock, pace: 158, key: 50, scale: DORIAN, order: 'ABAB', parts: { A: bars('1144'), B: bars('7745') } },
 } as const satisfies Record<string, Song>;
 export type SongKey = keyof typeof SONGS;
 export const SONG_KEYS = Object.keys(SONGS) as SongKey[];

@@ -6,6 +6,7 @@ import { dull, Parts, pieces, plate, shiny, type State, tube, type XYZ } from '.
 import { lying, settled, picture } from './ornaments';
 import { speckle } from './paint';
 import { inMetres, plank, wood } from './surfaces';
+import { water } from './water';
 
 const brass = () => shiny('#a5874a', 0.3, 0.85, 0.9);
 const black = () => shiny('#24252a', 0.42, 0, 0.4);
@@ -272,7 +273,7 @@ function jerrycan(): Group {
   return lying(parts.build());
 }
 
-function wateringCan(look: string): Group {
+function wateringCan(look: string, [full = 0]: State = []): Group {
   const metal = look === 'green' ? shiny('#4e6a4a', 0.45, 0.1, 0.45) : shiny('#8d9190', 0.48, 0.7, 0.6);
   metal.side = DoubleSide;
   const parts = new Parts();
@@ -283,6 +284,7 @@ function wateringCan(look: string): Group {
   parts.add(tube([[0.03, 0.14, 0], [0.11, 0.128, 0]], 0.004, 4, 6), metal);
   parts.turned([[0.012, 0], [0.034, 0.03], [0.034, 0.035], [0, 0.039]], metal, [0.171, 0.198, 0], [0, 0, -0.62]);
   parts.add(tube([[-0.118, 0.06, 0], [-0.17, 0.1, 0], [-0.165, 0.18, 0], [-0.1, 0.225, 0], [-0.02, 0.22, 0], [0.02, 0.165, 0]], 0.0075, 30, 8), metal);
+  water(parts, full, (y) => 0.0885 - y * 0.05, 0.01, 0.146, false, -0.04);
   return lying(parts.build());
 }
 
@@ -291,6 +293,10 @@ const SEEDS: Record<string, { name: string; ground: string; draw: string; round:
   peas: { name: 'SWEET PEAS', ground: '#d8d0c4', draw: '#a9688c', round: true },
   beans: { name: 'RUNNER BEANS', ground: '#cfd3ae', draw: '#4f7a3c', round: false },
   poppies: { name: 'POPPIES', ground: '#e0d6bd', draw: '#b23c28', round: true },
+  sunflowers: { name: 'SUNFLOWERS', ground: '#cdd7d6', draw: '#d99a24', round: true },
+  nasturtiums: { name: 'NASTURTIUMS', ground: '#dcd6b4', draw: '#cf5f22', round: true },
+  basil: { name: 'BASIL', ground: '#dfe0c6', draw: '#4c7a38', round: false },
+  spider: { name: 'SPIDER PLANT', ground: '#d6cfc2', draw: '#7d9c4c', round: false },
 };
 function seeds(look: string): Group {
   const { name, ground, draw, round } = SEEDS[look] ?? SEEDS.marrow!;
