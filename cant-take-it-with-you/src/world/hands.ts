@@ -170,8 +170,10 @@ export class Hands {
       const { done, value } = this.#search.next();
       if (done) {
         this.#search = null;
-        if (!!value?.wall !== !!this.#spot?.wall) this.#lastAim = '';
+        const turned = !!value?.wall !== !!this.#spot?.wall;
+        if (turned) this.#lastAim = '';
         this.#spot = value;
+        if (turned && typeOf(item.type).hung) this.#draw();
       } else if (performance.now() - began > PLACING.searchMilliseconds) break;
     }
     const spot = this.#spot;
@@ -249,7 +251,7 @@ export class Hands {
       return;
     }
     this.#inner.clear();
-    const other = restsOf(item.type)[this.#rest % restsOf(item.type).length]!.model;
+    const other = (this.#spot?.wall && typeOf(item.type).hung) || restsOf(item.type)[this.#rest % restsOf(item.type).length]!.model;
     for (const { geometry, material } of solidOf(item.type, item.variation, other, this.world.looks(item.id)).meshes) {
       const mesh = new Mesh(geometry, material);
       mesh.receiveShadow = true;

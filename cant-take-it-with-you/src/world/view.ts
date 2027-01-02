@@ -98,7 +98,7 @@ export class WorldView {
       return;
     }
     const { model } = restsOf(type)[location.wall ? 0 : location.rest % restsOf(type).length]!;
-    const solid = solidOf(type, variation, location.wall ? undefined : model, this.world.looks(id));
+    const solid = solidOf(type, variation, location.wall ? typeOf(type).hung : model, this.world.looks(id));
     let thing = this.#things.get(id);
     if (thing && thing.kind.solid !== solid) {
       this.#dropThing(id);
@@ -381,7 +381,7 @@ export function modelAt(world: World, id: string): Matrix4 {
   const { location, type, variation } = item;
   if (location.place !== 'world') throw new Error(`${id} isn't out in the open`);
   // The one everybody sees was centred when it was made, and the copy wasn't.
-  return matrixFor(world.posedFor(item, location.rest, location.wall), new Vector3(...location.at), new Quaternion(...location.turn), new Matrix4()).multiply(solidOf(type, variation).fit);
+  return matrixFor(world.posedFor(item, location.rest, location.wall), new Vector3(...location.at), new Quaternion(...location.turn), new Matrix4()).multiply(solidOf(type, variation, location.wall ? typeOf(type).hung : undefined).fit);
 }
 
 /** Where to draw a model so that its resting shape sits at a place, turned. */

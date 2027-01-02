@@ -15,6 +15,12 @@ import { HOUSEHOLD_MODELS } from './household';
 import { ORNAMENT_MODELS } from './ornaments';
 import { bumBag, toolBelt } from '../scene/bags';
 import { once, paint, single, soft, speckle } from './paint';
+import { CREATURE_MODELS } from './creatures';
+import { PLUSH_MODELS } from './plush';
+import { patrol, TOY_MODELS } from './toys';
+import { CURIO_MODELS } from './curios';
+import { FITTING_MODELS } from './fittings';
+import { PAPER_MODELS } from './paper';
 import { WEARABLE_MODELS } from './wearables';
 
 const FLAT: XYZ = [-Math.PI / 2, 0, 0];
@@ -540,6 +546,7 @@ function glasses(look: string): Group {
 // Toy diver ---------------------------------------------------------------------------
 
 function figure(look: string): Group {
+  if (look !== 'orange' && look !== 'yellow') return patrol(look);
   const suit = shiny(look === 'yellow' ? '#b8963c' : '#b8602f', 0.5, 0, 0.25);
   const brass = shiny('#a98445', 0.36, 0.6, 0.9);
   const dark = shiny('#2c2a2a', 0.4, 0, 0.5);
@@ -887,6 +894,12 @@ export const MODELS: Record<string, (look: string, ajar?: readonly number[]) => 
   ...MACHINE_MODELS,
   ...EVERYDAY_MODELS,
   ...WEARABLE_MODELS,
+  ...PLUSH_MODELS,
+  ...TOY_MODELS,
+  ...CREATURE_MODELS,
+  ...CURIO_MODELS,
+  ...PAPER_MODELS,
+  ...FITTING_MODELS,
   bumBag,
   toolBelt,
 };

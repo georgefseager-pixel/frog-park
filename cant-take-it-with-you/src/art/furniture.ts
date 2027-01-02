@@ -9,13 +9,13 @@ import {
   type Object3D,
   PlaneGeometry,
   SphereGeometry,
-  TorusGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { between, makeRng } from '../rng';
 import { ajarOf, behind, swing, UNITS } from '../scene/units';
 import { blanketCheck, ticking } from '../scene/textures';
-import { alight, dull, Parts, pieces, shiny, type State, type XYZ } from './build';
+import { alight, dull, Parts, pieces, shiny, type State, tube, type XYZ } from './build';
+import { BIG_SHADE_LOOKS, BIG_SHADE_SIZE, shadeOn } from './curios';
 import { once, paint, single, speckle, tiled } from './paint';
 import { inMetres, pad, plank, upholstery, wood } from './surfaces';
 
@@ -171,39 +171,25 @@ function coffeeTable(): Group {
   return parts.solid([0.98, 0.026, 0.5], [0, 0.396, 0]).solid([0.8, 0.014, 0.34], [0, 0.16, 0]).build();
 }
 
-function floorLamp(_look: string, [on = 0]: State = []): Group {
+function floorLamp(look: string, [on = 0, shade = 0]: State = []): Group {
   const brass = shiny('#8d7443', 0.38, 0.75, 0.7);
-  const shade = upholstery('#c9b88f');
-  shade.side = DoubleSide;
   const bulb = shiny('#d8d4c8', 0.2);
-  if (on) {
-    alight(shade, '#e08a34', 0.85);
-    alight(bulb, '#ffdf9e', 2.4);
-  }
+  if (on) alight(bulb, '#ffdf9e', 2.4);
   const parts = new Parts();
-  parts.turned(
-    [
-      [0, 0.042],
-      [0.03, 0.04],
-      [0.045, 0.026],
-      [0.14, 0.02],
-      [0.152, 0.01],
-      [0.152, 0],
-    ],
-    brass,
-    [0, 0, 0],
-  );
-  parts.rod(0.0105, 1.26, brass, [0, 0.66, 0], undefined, 14);
-  for (const y of [0.42, 0.98]) parts.ball([0.021, 0.014, 0.021], brass, [0, y, 0], undefined, 16);
-  parts.add(inMetres(new CylinderGeometry(0.125, 0.205, 0.27, pieces(36, 10), 1, true), 'y'), shade, [0, 1.405, 0]);
-  const trim = dull('#8f7a4c');
-  for (const [r, y] of [
-    [0.205, 1.27],
-    [0.125, 1.54],
-  ] as const) {
-    parts.add(new TorusGeometry(r, 0.004, pieces(6, 4), pieces(40, 10)), trim, [0, y, 0], [Math.PI / 2, 0, 0]);
+  if (look === 'turned') {
+    const oak = wood('oak');
+    parts.turned([[0, 0.05], [0.034, 0.05], [0.06, 0.034], [0.145, 0.026], [0.152, 0.014], [0.152, 0]], oak, [0, 0, 0]);
+    parts.turned([[0.016, 0.05], [0.028, 0.08], [0.018, 0.12], [0.022, 0.4], [0.03, 0.43], [0.018, 0.46], [0.021, 0.86], [0.029, 0.89], [0.017, 0.92], [0.016, 1.2], [0.026, 1.225], [0.012, 1.25], [0, 1.252]], oak, [0, 0, 0]);
+    parts.rod(0.0105, 0.05, brass, [0, 1.268, 0], undefined, 12);
+  } else {
+    parts.turned([[0, 0.042], [0.03, 0.04], [0.045, 0.026], [0.14, 0.02], [0.152, 0.01], [0.152, 0]], brass, [0, 0, 0]);
+    parts.rod(0.0105, 1.26, brass, [0, 0.66, 0], undefined, 14);
+    for (const y of [0.42, 0.98]) parts.ball([0.021, 0.014, 0.021], brass, [0, y, 0], undefined, 16);
   }
+  parts.rod(0.0175, 0.05, dull('#d8d2c2', 0.5), [0, 1.3, 0], undefined, 14);
   parts.ball([0.03, 0.04, 0.03], bulb, [0, 1.35, 0], undefined, 14);
+  for (const side of [-1, 1]) parts.add(tube([[side * 0.016, 1.322, 0], [side * 0.042, 1.35, 0], [side * 0.03, 1.402, 0], [0, 1.418, 0]], 0.0016, 16, 5), brass);
+  if (shade) shadeOn(parts, BIG_SHADE_LOOKS[shade - 1] ?? 'cream', 1.27, BIG_SHADE_SIZE, on);
   return parts
     .solid([0.27, 0.03, 0.27], [0, 0.015, 0])
     .solid([0.03, 1.25, 0.03], [0, 0.65, 0])

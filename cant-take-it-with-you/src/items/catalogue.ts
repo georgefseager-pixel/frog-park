@@ -5,6 +5,10 @@
 
 import { CAR_PAINTS, CAR_STYLES } from '../house/plan';
 import type { Use } from '../life/body';
+import { CURIOS } from './curios';
+import { FITTINGS } from './fittings';
+import { STANDING } from './rests';
+import { TOYS } from './toys';
 import { BAGS, DRAWER, LIFE, VAN_SQUARE, WEAR, type GridSize, type Pocket } from '../tuning';
 
 export type Kind = 'supply' | 'tool' | 'fun' | 'common' | 'furniture';
@@ -35,7 +39,7 @@ export type Wear = {
 /** What gets used up. Litres of fuel, hours of charge, hours of spring, meals of gas, cups of water and beans, and how many more times there are in anything else. */
 export type Stuff = 'fuel' | 'charge' | 'wind' | 'gas' | 'water' | 'beans' | 'goes';
 /** What can be fitted into something else. */
-export type PartKey = 'batteries' | 'fuse' | 'clockKey' | 'controller' | 'cartridge' | 'record' | 'extensionLead' | 'canister' | 'film';
+export type PartKey = 'batteries' | 'fuse' | 'clockKey' | 'controller' | 'cartridge' | 'record' | 'extensionLead' | 'canister' | 'film' | 'lampshade' | 'bigLampshade';
 /** Somewhere a part goes, and what the buttons call it. */
 export type Slot = {
   readonly takes: PartKey;
@@ -135,6 +139,8 @@ export type ItemType = {
   readonly rests?: readonly Rest[];
   /** Goes on a wall, turned like this so its back is to the wall and its front faces +z. */
   readonly hangs?: Turn;
+  /** And looks like this once it's up, if that's not how it's carried: a poster, unrolled. */
+  readonly hung?: string;
   /** How many drawers, shelves or insides it has, each a container of its own. */
   readonly drawers?: number;
   /** Fitted to the house. It can be opened but never carried off. */
@@ -445,7 +451,7 @@ const DRAWER_THINGS = {
     variations: [{ look: 'steel' }],
   },
   figure: {
-    name: 'Toy diver',
+    name: 'Fathom Patrol figure',
     kind: 'fun',
     footprint: { cols: 1, rows: 1 },
     size: [0.056, 0.026, 0.084],
@@ -453,8 +459,18 @@ const DRAWER_THINGS = {
     model: 'figure',
     rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [
-      { look: 'orange', detail: 'Orange suit' },
-      { look: 'yellow', detail: 'Yellow suit' },
+      { look: 'orange', name: 'Fathom Patrol', detail: 'Captain Brack' },
+      { look: 'yellow', name: 'Fathom Patrol', detail: 'Sparks' },
+      { look: 'lumen', name: 'Fathom Patrol', detail: 'Doctor Lumen' },
+      { look: 'ruby', name: 'Fathom Patrol', detail: 'Ruby Fathom' },
+      { look: 'weed', name: 'Fathom Patrol', detail: 'Old Weed' },
+      { look: 'inkwell', name: 'Fathom Patrol', detail: 'Inkwell' },
+      { look: 'bess', name: 'Fathom Patrol', detail: 'Iron Bess' },
+      { look: 'periwinkle', name: 'Fathom Patrol', detail: 'Periwinkle' },
+      { look: 'abyss', name: 'Fathom Patrol', detail: 'Professor Abyss' },
+      { look: 'nipper', name: 'Fathom Patrol', detail: 'Nipper' },
+      { look: 'eight', name: 'Fathom Patrol', detail: 'Mister Eight' },
+      { look: 'king', name: 'Fathom Patrol', detail: 'The Drowned King' },
     ],
   },
   photo: {
@@ -480,7 +496,6 @@ const DRAWER_THINGS = {
   },
 } as const satisfies Record<string, ItemType>;
 
-const STANDING: readonly Rest[] = [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }];
 
 /** What every house has: clothes, crockery, things for the bathroom. */
 const HOUSEHOLD = {
@@ -721,13 +736,16 @@ const ORNAMENTS = {
     kind: 'fun',
     footprint: { cols: 3, rows: 5 },
     size: [0.26, 0.26, 0.43],
-    weight: 1.6,
+    weight: 1.4,
+    slots: [{ takes: 'lampshade', fit: 'Put the shade on', out: 'Take off the shade', at: 'shade' }],
     works: { does: 'light', verbs: SWITCH, draws: 1, burns: 0.04, shines: { colour: '#ffb765', strength: 15, reach: 7 } },
     model: 'tableLamp',
     rests: STANDING,
     variations: [
       { look: 'green', detail: 'Green' },
       { look: 'brass', detail: 'Brass' },
+      { look: 'duck', detail: 'Duck' },
+      { look: 'twist', detail: 'Twisted' },
     ],
   },
   globe: {
@@ -1016,11 +1034,15 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 2, rows: 5 },
     size: [0.42, 1.56, 0.42],
-    weight: 5,
+    weight: 4.6,
+    slots: [{ takes: 'bigLampshade', fit: 'Put the shade on', out: 'Take off the shade', at: 'shade' }],
     works: { does: 'light', verbs: SWITCH, draws: 1, burns: 0.04, shines: { colour: '#ffb968', strength: 22, reach: 8 } },
     model: 'floorLamp',
     onBack: true,
-    variations: [{ look: 'cream', detail: 'Cream' }],
+    variations: [
+      { look: 'cream', detail: 'Brass' },
+      { look: 'turned', detail: 'Turned oak' },
+    ],
   },
   longcase: {
     name: 'Grandfather clock',
@@ -2393,7 +2415,7 @@ const LUGGAGE = {
   },
 } as const satisfies Record<string, ItemType>;
 
-export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS, ...MACHINES, ...EVERYDAY, ...CLOTHES, ...LUGGAGE };
+export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS, ...MACHINES, ...EVERYDAY, ...CLOTHES, ...LUGGAGE, ...TOYS, ...CURIOS, ...FITTINGS };
 export type TypeKey = keyof typeof CATALOGUE;
 export const TYPE_KEYS = Object.keys(CATALOGUE) as TypeKey[];
 export const DRAWER_KEYS = Object.keys(DRAWER_THINGS) as (keyof typeof DRAWER_THINGS)[];

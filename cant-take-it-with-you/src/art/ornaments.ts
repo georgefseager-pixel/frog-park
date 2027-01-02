@@ -18,6 +18,7 @@ import { between, makeRng } from '../rng';
 import { alight, dull, Parts, pieces, plate, shiny, type State, tube, type XYZ } from './build';
 import { COVERS, SLEEVES_TOO, type Cover, type Sleeve } from './covers';
 import { once, paint, single, soft, speckle, type Ctx } from './paint';
+import { SHADE_LOOKS, SHADE_SIZE, shadeOn } from './curios';
 import { plant } from './plants';
 import { pad, plank, upholstery, wood } from './surfaces';
 import { water, WATER_STEPS } from './water';
@@ -319,40 +320,39 @@ function vase(look: string, [full = 0]: State = []): Group {
   return lying(parts.build());
 }
 
-function tableLamp(look: string, [on = 0]: State = []): Group {
-  const base = look === 'brass' ? shiny('#93783f', 0.32, 0.8, 0.8) : shiny('#4c6353', 0.25, 0, 0.6);
+/** With whichever shade is on it, or none, and the bulb showing. */
+function tableLamp(look: string, [on = 0, shade = 0]: State = []): Group {
   const brass = shiny('#93783f', 0.32, 0.8, 0.8);
-  const shade = upholstery(look === 'brass' ? '#b7a583' : '#cbbd99');
-  shade.side = DoubleSide;
-  if (on) alight(shade, '#e08a34', 0.85);
   const bulb = shiny('#d8d4c8', 0.2);
   if (on) alight(bulb, '#ffdf9e', 2.4);
   const parts = new Parts();
-  parts.turned(
-    [
-      [0, 0.0],
-      [0.062, 0],
-      [0.064, 0.01],
-      [0.05, 0.018],
-      [0.03, 0.03],
-      [0.05, 0.07],
-      [0.056, 0.1],
-      [0.046, 0.14],
-      [0.02, 0.175],
-      [0.012, 0.19],
-      [0, 0.192],
-    ],
-    base,
-    [0, 0, 0],
-  );
+  if (look === 'duck') {
+    const [body, head, bill] = [shiny('#8d7a5c', 0.25, 0, 0.6), shiny('#2f5f46', 0.2, 0, 0.7), shiny('#c9963a', 0.3, 0, 0.6)];
+    parts.turned([[0, 0], [0.064, 0], [0.065, 0.008], [0.055, 0.016], [0, 0.017]], wood('mahogany'), [0, 0, 0]);
+    parts.ball([0.042, 0.036, 0.056], body, [0, 0.05, -0.004], [-0.1, 0, 0], 22).ball([0.016, 0.014, 0.026], body, [0, 0.068, -0.054], [0.6, 0, 0], 12);
+    parts.add(tube([[0, 0.07, 0.034], [0, 0.1, 0.044], [0, 0.126, 0.036]], 0.0165, 14, 12), head).ball([0.0215, 0.0205, 0.024], head, [0, 0.136, 0.04], undefined, 18).ball([0.0102, 0.0036, 0.0165], bill, [0, 0.131, 0.067], [0.12, 0, 0], 12);
+    parts.add(new TorusGeometry(0.0168, 0.0022, pieces(6, 4), pieces(24, 9)), dull('#e3ddcb', 0.5), [0, 0.0935, 0.0425], [Math.PI / 2 + 0.25, 0, 0]);
+    for (const side of [-1, 1]) parts.ball([0.011, 0.023, 0.041], body, [side * 0.037, 0.058, -0.01], [-0.15, side * 0.1, 0], 14).ball([0.003, 0.003, 0.002], shiny('#14110f', 0.1, 0, 1), [side * 0.0165, 0.143, 0.052], [0, side * 0.7, 0], 8);
+    parts.rod(0.006, 0.18, brass, [0, 0.165, -0.014], [0.08, 0, 0], 10);
+  } else if (look === 'twist') {
+    const oak = wood('oak');
+    parts.turned([[0, 0], [0.062, 0], [0.064, 0.008], [0.054, 0.018], [0.026, 0.026], [0.022, 0.032], [0, 0.033]], oak, [0, 0, 0]);
+    // Two strands, wound round each other.
+    for (const half of [0, Math.PI]) parts.add(tube(Array.from({ length: 30 }, (_, i) => [Math.cos(i * 0.5 + half) * 0.0115, 0.03 + i * 0.0052, Math.sin(i * 0.5 + half) * 0.0115] as XYZ), 0.0105, 90, 9), oak);
+    parts.turned([[0, 0.176], [0.02, 0.177], [0.021, 0.184], [0.012, 0.192], [0, 0.193]], oak, [0, 0, 0]);
+  } else {
+    const base = look === 'brass' ? brass : shiny('#4c6353', 0.25, 0, 0.6);
+    parts.turned([[0, 0.0], [0.062, 0], [0.064, 0.01], [0.05, 0.018], [0.03, 0.03], [0.05, 0.07], [0.056, 0.1], [0.046, 0.14], [0.02, 0.175], [0.012, 0.19], [0, 0.192]], base, [0, 0, 0]);
+  }
   parts.rod(0.006, 0.1, brass, [0, 0.23, 0], undefined, 10);
   parts.rod(0.0135, 0.04, dull('#d8d2c2', 0.5), [0, 0.262, 0], undefined, 14);
   parts.ball([0.024, 0.032, 0.024], bulb, [0, 0.305, 0], undefined, 14);
-  parts.add(new CylinderGeometry(0.076, 0.13, 0.165, pieces(40, 10), 1, true), shade, [0, 0.348, 0]);
-  const trim = dull('#7d6a43');
-  parts.add(new TorusGeometry(0.13, 0.0024, pieces(6, 4), pieces(44, 10)), trim, [0, 0.2655, 0], [Math.PI / 2, 0, 0]);
-  parts.add(new TorusGeometry(0.076, 0.0024, pieces(6, 4), pieces(36, 10)), trim, [0, 0.4305, 0], [Math.PI / 2, 0, 0]);
-  return lying(parts.solid([0.12, 0.19, 0.12], [0, 0.095, 0]).solid([0.2, 0.17, 0.2], [0, 0.348, 0]).build());
+  // The wire that holds a shade up.
+  for (const side of [-1, 1]) parts.add(tube([[side * 0.012, 0.279, 0], [side * 0.032, 0.305, 0], [side * 0.024, 0.342, 0], [0, 0.352, 0]], 0.0011, 16, 5), brass);
+  if (shade) shadeOn(parts, SHADE_LOOKS[shade - 1] ?? 'cream', 0.2655, SHADE_SIZE, on);
+  const lamp = lying(parts.solid([0.12, 0.19, 0.12], [0, 0.095, 0]).solid([0.2, 0.17, 0.2], [0, 0.348, 0]).build());
+  lamp.userData.whole = true;
+  return lamp;
 }
 
 function globe(): Group {

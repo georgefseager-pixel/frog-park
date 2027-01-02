@@ -428,7 +428,68 @@ const GAMES: Record<string, { name: string; ground: string; draw: (ctx: Ctx) => 
       ctx.fillRect(80, 150, 46, 26);
     },
   },
+  tideline: {
+    name: 'TIDELINE',
+    ground: '#2f6a7c',
+    draw: (ctx) => {
+      ctx.fillStyle = '#e0cc94';
+      ctx.fillRect(0, 0, 220, 200);
+      ctx.fillStyle = '#3f8a98';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(220, 0);
+      ctx.lineTo(220, 84);
+      for (let i = 0; i <= 11; i++) ctx.quadraticCurveTo(210 - i * 20, i % 2 ? 96 : 74, 200 - i * 20, 84 + i * 3);
+      ctx.fill();
+      ctx.strokeStyle = '#f4efdc';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.fillStyle = '#c27a5c';
+      for (const [x, y, r] of [[48, 156, 17], [172, 132, 13], [186, 178, 15]] as const) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, Math.PI, 0);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#a5321f';
+      ctx.fillRect(98, 134, 26, 36);
+      ctx.fillStyle = '#e8c09a';
+      ctx.beginPath();
+      ctx.arc(111, 124, 13, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = '#e6c84a';
+      ctx.fillRect(94, 106, 34, 12);
+      ctx.fillRect(98, 170, 10, 18);
+      ctx.fillRect(114, 170, 10, 18);
+    },
+  },
+  attic: {
+    name: 'ATTIC',
+    ground: '#8a6a2c',
+    draw: (ctx) => {
+      ctx.fillStyle = '#3c2c24';
+      ctx.fillRect(0, 0, 220, 200);
+      ctx.fillStyle = '#6b4c34';
+      ctx.beginPath();
+      ctx.moveTo(0, 130);
+      ctx.lineTo(110, 34);
+      ctx.lineTo(220, 130);
+      ctx.lineTo(220, 200);
+      ctx.lineTo(0, 200);
+      ctx.fill();
+      for (const [x, y, w, h, colour] of [[20, 160, 62, 40, '#b08a54'], [84, 150, 54, 50, '#8c3f34'], [140, 164, 60, 36, '#4f7a7c'], [44, 126, 52, 34, '#c9a24a'], [100, 116, 44, 34, '#6a8a4c'], [150, 130, 36, 34, '#a8653a']] as const) {
+        ctx.fillStyle = colour;
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = 'rgba(0,0,0,.28)';
+        ctx.fillRect(x + w / 2 - 3, y, 6, h);
+      }
+      ctx.fillStyle = '#f0dc9a';
+      ctx.beginPath();
+      ctx.arc(110, 78, 13, 0, 7);
+      ctx.fill();
+    },
+  },
 };
+export const cartridgeArt = (look: string) => GAMES[look] ?? GAMES.steeple!;
 
 function shellOfCartridge(parts: Parts, look: string, at: XYZ, turn: XYZ = [0, 0, 0], scale = 1): void {
   const { name, ground, draw } = GAMES[look] ?? GAMES.steeple!;

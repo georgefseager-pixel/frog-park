@@ -89,7 +89,7 @@ function showItems(): void {
     all.forEach(({ type, variation, state }, i) => {
       const hung = query.has('wall') ? hangingPose(type, variation) : null;
       const posed = hung ?? restingPose(type, variation, rest);
-      const { meshes, rough } = solidOf(type, variation, restsOf(type)[rest % restsOf(type).length]!.model, state);
+      const { meshes, rough } = solidOf(type, variation, (hung && typeOf(type).hung) || restsOf(type)[rest % restsOf(type).length]!.model, state);
       const holder = new Group();
       const inner = new Group();
       const shapes = query.has('rough') ? rough() : meshes.map(({ geometry }) => geometry);

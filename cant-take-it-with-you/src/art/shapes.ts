@@ -99,7 +99,8 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
   const low = new Vector3(Infinity, Infinity, Infinity);
   const high = low.clone().negate();
   const p = new Vector3();
-  for (const points of positionsOf(group)) {
+  // Something that's usually seen with more on it, like a lamp without its shade, is as big as what others bump into.
+  for (const points of group.userData.whole ? (group.userData.solids as Float32Array[]) : positionsOf(group)) {
     for (let i = 0; i < points.length; i += 3) {
       p.fromArray(points, i);
       low.min(p);
@@ -168,9 +169,9 @@ export function forgetAjar(): void {
 export function forgetLooks(kept: Iterable<{ readonly type: TypeKey; readonly variation: number }>): void {
   const wanted = new Set<string>();
   for (const { type, variation } of kept) {
-    const { model, variations } = typeOf(type);
+    const { model, hung = model, variations } = typeOf(type);
     const { look } = variations[variation] ?? variations[0]!;
-    for (const each of [model, ...restsOf(type).map((rest) => rest.model ?? model)]) wanted.add(`${each}-${look}`);
+    for (const each of [model, hung, ...restsOf(type).map((rest) => rest.model ?? model)]) wanted.add(`${each}-${look}`);
   }
   const [staying, going] = [new Set<Texture>(), new Set<Texture>()];
   const sort = (material: MeshStandardMaterial, stays: boolean) => {
@@ -239,6 +240,6 @@ export function restingPose(type: TypeKey, variation: number, rest: number): Pos
 export function hangingPose(type: TypeKey, variation: number): Posed | null {
   const { hangs } = typeOf(type);
   if (!hangs) return null;
-  const solid = solidOf(type, variation);
+  const solid = solidOf(type, variation, typeOf(type).hung);
   return pose(`${solid.key}/wall`, solid.hulls, hangs, true);
 }
