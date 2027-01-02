@@ -5,6 +5,7 @@ import { CylinderGeometry, DoubleSide, type Group, LatheGeometry, Matrix4, MeshS
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { between, makeRng } from '../rng';
 import { alight, dull, Parts, pieces, plate, shiny, type State, tube, type XYZ } from './build';
+import { PINBALL } from './fittings';
 import { lying, picture } from './ornaments';
 import { speckle, type Ctx } from './paint';
 import { pad, plank, wood } from './surfaces';
@@ -250,9 +251,11 @@ const CABINET: readonly (readonly [number, number])[] = [
   [-0.37, 0.02], [-0.37, 1.66], [-0.31, 1.73], [0.12, 1.73], [0.19, 1.69], [0.16, 1.47], [0.075, 1.43], [0.155, 1.0], [0.36, 0.945], [0.385, 0.88], [0.27, 0.76], [0.27, 0.02],
 ];
 /** Where the picture is on each kind of screen: its middle, how big, and how far it leans back. In the model as it's written. */
-export const SCREENS: Readonly<Record<string, { readonly at: XYZ; readonly size: readonly [number, number]; readonly lean: number; readonly lying?: true }>> = {
+export const SCREENS: Readonly<Record<string, { readonly at: XYZ; readonly size: readonly [number, number]; readonly lean: number; readonly lying?: true; /** Somewhere the camera has to be close to, and so see more of at once. Degrees. */ readonly fov?: number }>> = {
   arcade: { at: [0, 1.215, 0.093], size: [0.344, 0.43], lean: 0.184 },
   handheld: { at: [0, 0.1055, 0.0156], size: [0.054, 0.045], lean: 0, lying: true },
+  // Under the glass, looked down on.
+  pinball: { at: [0, PINBALL.front + (PINBALL.long / 2) * Math.tan(PINBALL.slope) - 0.0035, 0], size: PINBALL.glass, lean: Math.PI / 2 - PINBALL.slope, fov: 72 },
   television: { at: [-0.058, 0.25, 0.2275], size: [0.316, 0.237], lean: 0 },
 };
 

@@ -10,7 +10,7 @@ export const CURIOS = {
     name: 'Ornament',
     kind: 'fun',
     footprint: { cols: 1, rows: 2 },
-    size: [0.082, 0.075, 0.115],
+    size: [0.09, 0.085, 0.115],
     weight: 0.25,
     model: 'knickKnack',
     rests: STANDING,
@@ -28,8 +28,8 @@ export const CURIOS = {
   shipInBottle: {
     name: 'Ship in a bottle',
     kind: 'fun',
-    footprint: { cols: 1, rows: 3 },
-    size: [0.085, 0.095, 0.22],
+    footprint: { cols: 3, rows: 1 },
+    size: [0.216, 0.093, 0.073],
     weight: 0.7,
     model: 'shipInBottle',
     variations: [
@@ -215,7 +215,7 @@ export const CURIOS = {
     name: 'Till',
     kind: 'fun',
     footprint: { cols: 5, rows: 5 },
-    size: [0.4, 0.32, 0.38],
+    size: [0.43, 0.39, 0.38],
     weight: 9,
     byHand: true,
     model: 'till',

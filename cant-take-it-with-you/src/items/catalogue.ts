@@ -1781,12 +1781,14 @@ const MACHINES = {
     footprint: { cols: 1, rows: 1 },
     size: [0.086, 0.019, 0.078],
     weight: 0.08,
-    works: { does: 'play', games: ['steeple', 'bramble', 'longway'] },
+    works: { does: 'play', games: ['steeple', 'bramble', 'longway', 'tideline', 'attic'] },
     model: 'cartridge',
     variations: [
       { look: 'steeple', name: 'Steeple', detail: 'Puzzle' },
       { look: 'bramble', name: 'Bramble', detail: 'Action' },
       { look: 'longway', name: 'Long Way Home', detail: 'Driving' },
+      { look: 'tideline', name: 'Tideline', detail: 'Action' },
+      { look: 'attic', name: 'Attic', detail: 'Puzzle' },
     ],
   },
 

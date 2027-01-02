@@ -2,7 +2,7 @@
 import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, Group, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
 import { pictureOf } from '../art/paint';
 import { shiny } from '../art/build';
-import { GLASS, lightsOf, upright, type Opening, type RoomPlan, type Side, type WindowPlan } from '../house/plan';
+import { GLASS, LEDGE, lightsOf, upright, type Opening, type RoomPlan, type Side, type WindowPlan } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
 import { box, brass, gloss, joined, lit, paintwork } from './kit';
 import { pane, shopPane } from './outdoors';
@@ -59,7 +59,7 @@ function shopFrame(group: Group, width: number, bottom: number, height: number):
   const dark = gloss('#3c3a36');
   for (const y of [bottom + bar / 2, bottom + height - bar / 2]) group.add(box([width, bar, 0.08], [0, y, LINE], dark));
   for (const x of [-1, 1]) group.add(box([bar, height, 0.08], [x * (width / 2 - bar / 2), bottom + height / 2, LINE], dark));
-  group.add(box([width + 0.13, 0.035, 0.3], [0, bottom - 0.012, -0.08], paintwork));
+  group.add(box([width + 0.13, 0.035, LEDGE + 0.23], [0, bottom - 0.012, (LEDGE - 0.23) / 2], paintwork));
   return group;
 }
 

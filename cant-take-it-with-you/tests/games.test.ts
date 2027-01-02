@@ -32,7 +32,7 @@ describe('the games', () => {
   });
 
   it('calls each by the name on its label', () => {
-    for (const key of ['arcade', 'cartridge'] as const) {
+    for (const key of ['arcade', 'pinball', 'cartridge'] as const) {
       const { works, variations } = CATALOGUE[key];
       works.games.forEach((name, i) => {
         const variation = variations[i] as { name?: string; detail?: string };
@@ -90,6 +90,70 @@ describe('Moon Post', () => {
         return { right: across - vx > 2, left: across - vx < -2, fire: vy > down };
       }, 90);
       expect(go.score, `seed ${seed}`).toBeGreaterThan(200);
+    }
+  });
+});
+
+describe('pinball', () => {
+  type Table = Go & { balls: readonly { x: number; y: number; vx: number; vy: number }[] };
+  /** Holds the spring for a while, and hits whatever comes near. */
+  const player = (go: Go, time: number) => {
+    const { balls } = go as Table;
+    const near = (from: number, to: number) => balls.some(({ x, y, vy }) => x > from && x < to && y > 214 && y < 232 && vy > -20);
+    return { fire: time % 2 < 1.1, left: near(42, 60), right: near(57, 75) };
+  };
+  for (const name of ['gullrock', 'nightschool'] as const) {
+    it(`never loses a ball through a wall, and can be kept going, on ${name}`, () => {
+      const scores = Array.from({ length: 12 }, (_, seed) => {
+        let out = 0;
+        const { go, time } = play(GAMES[name]!, seed + 1, (each, now) => {
+          for (const { x, y } of (each as Table).balls) if (x < 3 || x > 125 || y < 15 || !Number.isFinite(x + y)) out++;
+          return player(each, now);
+        }, 900);
+        expect(out).toBe(0);
+        return { score: go.score, time };
+      });
+      const middle = scores.map(({ score }) => score).sort((a, b) => a - b)[6]!;
+      const long = scores.map(({ time }) => time).sort((a, b) => a - b)[6]!;
+      expect(middle, JSON.stringify(scores)).toBeGreaterThan(8000);
+      expect(long, JSON.stringify(scores)).toBeGreaterThan(45);
+      expect(long, JSON.stringify(scores)).toBeLessThan(600);
+    });
+  }
+});
+
+describe('Tideline', () => {
+  it('pays anyone who watches the water', () => {
+    for (let seed = 1; seed < 5; seed++) {
+      const { go } = play(GAMES.tideline!, seed, (go) => {
+        const { x, edge, warned, full, next } = (go as Go & { where: { x: number; edge: number; warned: boolean; full: number; next: number[] } }).where;
+        const safe = next.filter((at) => at < edge - 44).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0];
+        if (edge - x < 20 || (warned && edge - x < 46) || full >= 5 || safe === undefined) return { left: true };
+        if (Math.abs(safe - x) < 3) return { fire: true };
+        return safe > x ? { right: true } : { left: true };
+      }, 150);
+      expect(go.score, `seed ${seed}`).toBeGreaterThan(400);
+    }
+  });
+});
+
+describe('Attic', () => {
+  it('can be kept tidy', () => {
+    for (let seed = 1; seed < 5; seed++) {
+      let was = false;
+      const { go, time } = play(GAMES.attic!, seed, (go) => {
+        const { tops, x, wide, high, ready } = (go as Go & { room: { tops: number[]; x: number; wide: number; high: number; ready: boolean } }).room;
+        was = !was;
+        if (!ready || !was) return {};
+        const costs = Array.from({ length: 10 - wide }, (_, at) => {
+          const under = tops.slice(at, at + wide);
+          const top = Math.max(...under);
+          return { at, cost: under.reduce((sum, each) => sum + (top - each) * 3, 0) + (top + high) * 2 };
+        }).sort((a, b) => a.cost - b.cost);
+        const to = costs[0]!.at;
+        return to === x ? { fire: true } : to > x ? { right: true } : { left: true };
+      }, 240);
+      expect(go.score, `seed ${seed} ${time}`).toBeGreaterThan(300);
     }
   });
 });

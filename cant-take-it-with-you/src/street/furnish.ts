@@ -4,6 +4,7 @@
  */
 import { COUNTER, houseOf, inGarden, isOuthouse, plotAt, upright, wellOf, windowsOf, type Plan, type Side, type WindowPlan } from '../house/plan';
 import { restsOf, typeOf, type Stuff, type TypeKey } from '../items/catalogue';
+import { RACKS } from '../items/racks';
 import { makeRng, type Rng } from '../rng';
 import { fillContainer, freshOn, oneLike, oneOf, whole, type ContentKind } from '../rummage/fill';
 import { LEFT, SHEDS } from '../tuning';
@@ -16,6 +17,8 @@ import { INTERESTS, someone, type Odds, type Owner } from './owners';
 import { stock } from './outhouses';
 import { hide } from './prizes';
 import { everyday } from './everyday';
+import { lately } from './lately';
+import { trade } from './trades';
 
 /** Where something goes. Lengths are metres, angles degrees. */
 export type Spot =
@@ -28,7 +31,7 @@ export type Spot =
   /** Set down from a height, onto a worktop, a mantelpiece or a windowsill. */
   | { readonly how: 'set'; readonly x: number; readonly z: number; readonly from: number; readonly face: number; readonly rest: number }
   | { readonly how: 'hang'; readonly room: number; readonly side: Side; readonly along: number; readonly y: number }
-  /** Next along on a shelf of a bookcase. */
+  /** Next along on a shelf of something in `RACKS`. */
   | { readonly how: 'shelf'; readonly unit: Thing; readonly level: number; readonly rest: number; readonly gap: number }
   | { readonly how: 'in'; readonly unit: Thing; readonly drawer: number }
   /** The back of a parked car, by its place in the plan. */
@@ -81,6 +84,7 @@ export const OPENS: Partial<Record<TypeKey, readonly (readonly number[])[]>> = {
 /** How much room things need in front of them to be got at. */
 const REACH: Partial<Record<TypeKey, number>> = {
   chest: 0.64, cabinet: 0.64, sideboard: 0.64, wardrobe: 0.64, fridge: 0.66, larder: 0.64, blanketBox: 0.64, cooker: 0.6, bookcase: 0.5, longcase: 0.4,
+  shopShelves: 0.5, jukebox: 0.6, pinball: 0.62, dollsHouse: 0.4,
   sofa: 0.42, armchair: 0.36, bed: 0.4, mattress: 0, suitcase: 0.6, cardboardBox: 0.6, railway: 0.3, telescope: 0, arcade: 0.62, generator: 0.4,
 };
 /** What's worth walking back to the van with. */
@@ -127,7 +131,7 @@ const WALLS: Readonly<Record<RoomKind, Odds>> = {
   shop: { wallClock: 1, picture: 1 },
   stock: { wallClock: 1 },
 };
-const HUNG_AT: Partial<Record<TypeKey, number>> = { wallClock: 1.8, mirror: 1.5, picture: 1.58, stagHead: 1.8, roadSign: 1.52, guitar: 1.35, coat: 1.4, flatCap: 1.62, trousers: 1.35, schoolBag: 1.2, hikingRucksack: 1.2 };
+const HUNG_AT: Partial<Record<TypeKey, number>> = { wallClock: 1.8, dartboard: 1.73, mirror: 1.5, picture: 1.58, stagHead: 1.8, roadSign: 1.52, guitar: 1.35, coat: 1.4, flatCap: 1.62, trousers: 1.35, schoolBag: 1.2, hikingRucksack: 1.2 };
 
 const SHELVES = 5;
 
@@ -216,6 +220,7 @@ export class House {
 
   /** Stands something with its back to a wall. `likes` scores each place it could go, the more the better. */
   against(type: TypeKey, room: number, likes: (side: Side, along: number, x: number, z: number) => number = () => 0, more: { readonly variation?: number; readonly turn?: number; readonly out?: number; readonly sides?: readonly Side[] } = {}): Thing | null {
+    if (room < 0) return null;
     const floor = this.floor(room);
     const { x0, x1, z0, z1 } = floor.room;
     const [wide, high, deep] = typeOf(type).size;
@@ -318,7 +323,8 @@ export class House {
   #notice(unit: Thing, room: number, { wide, deep }: Stood): void {
     const { drawers = 0 } = typeOf(unit.type);
     for (let drawer = 0; drawer < drawers; drawer++) this.boxes.push({ unit, drawer, room });
-    if (['chest', 'cabinet', 'sideboard', 'coffeeTable', 'diningTable', 'bedside', 'blanketBox'].includes(unit.type)) this.top(unit, room, wide - 0.05, deep - 0.06);
+    if (unit.type === 'pubTable') this.top(unit, room, wide - 0.2, deep - 0.2);
+    if (['counter', 'chest', 'cabinet', 'sideboard', 'coffeeTable', 'diningTable', 'bedside', 'blanketBox'].includes(unit.type)) this.top(unit, room, wide - 0.05, deep - 0.06);
   }
 
   top(under: Thing, room: number, wide: number, deep: number): void {
@@ -418,6 +424,7 @@ export class House {
 
   /** Hangs something where there's bare wall. */
   hang(type: TypeKey, room: number, likes: (side: Side, along: number) => number = () => 0): Thing | null {
+    if (room < 0) return null;
     const { plan } = this;
     const plans = plan.rooms[room]!;
     const { chimney } = plan.houses[this.index]!;
@@ -461,6 +468,25 @@ export class House {
 
   put(unit: Thing, drawer: number, kind: ContentKind): void {
     for (const { type, variation } of fillContainer(this.rng, kind, this.fresh)) this.add(type, unit.room, { how: 'in', unit, drawer }, variation);
+  }
+
+  readonly #full = new Map<string, number>();
+  /** Next along on a shelf, if there's room there for it. */
+  line(unit: Thing, level: number, type: TypeKey, { variation, rest = 0, gap = this.between(0.015, 0.05) }: { readonly variation?: number | undefined; readonly rest?: number; readonly gap?: number } = {}): Thing | null {
+    const { from, to, levels, deep } = RACKS[unit.type]!;
+    const key = `${this.things.indexOf(unit)}/${level}`;
+    const [wide, out, high] = sizeOn(type, rest);
+    const along = this.#full.get(key) ?? 0;
+    const above = (levels[level + 1] ?? levels[level]! + 0.5) - levels[level]! - 0.04;
+    if (typeOf(type).cloth || out > deep || high > above || along + wide > to - from - 0.01) return null;
+    this.#full.set(key, along + wide + gap);
+    return this.add(type, unit.room, { how: 'shelf', unit, level, rest, gap }, variation);
+  }
+
+  /** Leaves a bit of a shelf empty. */
+  skip(unit: Thing, level: number, by: number): void {
+    const key = `${this.things.indexOf(unit)}/${level}`;
+    this.#full.set(key, (this.#full.get(key) ?? 0) + by);
   }
 
   /** Books, mostly, with whatever else there was. `extras` go on the shelves too. */
@@ -928,6 +954,8 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
   const { cars } = hide(houses, sheds, plan, seed, trip, owned);
   everyday(houses, owners, sheds, seed, owned, learning);
   clothes(houses, owners, sheds, seed);
+  trade(houses, owners, seed);
+  lately(houses, owners, seed);
   // Padlocked, or left open by whoever had been through the house.
   const own = makeRng(seed ^ 0x7f4a7c15);
   plan.doors.forEach(({ kind, x }, i) => {

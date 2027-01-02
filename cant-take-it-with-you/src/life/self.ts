@@ -8,9 +8,9 @@ import { MOODS } from '../tuning';
 /** The four things anybody has a taste in. */
 export const ARTS = ['books', 'music', 'films', 'games'] as const;
 export type Art = (typeof ARTS)[number];
-const MADE_OF: Readonly<Partial<Record<TypeKey, Art>>> = { book: 'books', record: 'music', film: 'films', cartridge: 'games', arcade: 'games', handheld: 'games' };
+const MADE_OF: Readonly<Partial<Record<TypeKey, Art>>> = { book: 'books', record: 'music', film: 'films', cartridge: 'games', arcade: 'games', pinball: 'games', handheld: 'games' };
 /** What kind of game each is. A book says so on the cover. */
-export const GAME_KINDS: Readonly<Record<string, string>> = { steeple: 'Puzzle', eel: 'Puzzle', bramble: 'Action', lamplighter: 'Action', longway: 'Driving', moonpost: 'Space' };
+export const GAME_KINDS: Readonly<Record<string, string>> = { steeple: 'Puzzle', eel: 'Puzzle', bramble: 'Action', lamplighter: 'Action', longway: 'Driving', moonpost: 'Space', tideline: 'Action', attic: 'Puzzle', gullrock: 'Pinball', nightschool: 'Pinball' };
 
 export const artOf = (type: TypeKey): Art | null => MADE_OF[type] ?? null;
 /** What sort of book, record, film or game one is. */

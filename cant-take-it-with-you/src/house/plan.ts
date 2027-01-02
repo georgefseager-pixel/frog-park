@@ -700,6 +700,9 @@ export type WindowPlan = {
   readonly opens: boolean;
 };
 
+/** How far the shelf inside a shop window sticks out into the room, in metres. */
+export const LEDGE = 0.2;
+
 /** Every window there is. The order never changes, so they can be known by number. */
 export function windowsOf({ rooms }: Plan): WindowPlan[] {
   return rooms.flatMap((room, index) =>
@@ -731,6 +734,9 @@ export function windowsOf({ rooms }: Plan): WindowPlan[] {
     ),
   );
 }
+
+/** The big window at the front of a shop, if it has one. */
+export const frontOfShop = ({ rooms }: Pick<Plan, 'rooms'>, room: number): Opening | null => rooms[room]!.openings.front?.find(({ plate }) => plate) ?? null;
 
 /** How many panes wide a window is. */
 export const lightsOf = ({ width, plate }: Pick<Opening, 'width' | 'plate'>): number => (plate ? 1 : width > 1.5 ? 3 : width < 0.9 ? 1 : 2);
@@ -891,10 +897,10 @@ export function solids(plan: Plan): Solid[] {
       out.push({ kind: 'skirting', ...offWall(room, side, from, to, 0, 0.155, 0, 0.026), out: upright(side) ? [inwards, 0] : [0, inwards] });
     }
     for (const side of SIDES) {
-      for (const { kind, at, width, bottom } of room.openings[side] ?? []) {
+      for (const { kind, at, width, bottom, plate } of room.openings[side] ?? []) {
         if (kind !== 'window') continue;
         // Window boards. The glass can be opened or broken, so it's in `Windows`.
-        wall('fixture', side, at - width / 2 - 0.06, at + width / 2 + 0.06, bottom - 0.03, bottom + 0.0055, -0.23, 0.07);
+        wall('fixture', side, at - width / 2 - 0.06, at + width / 2 + 0.06, bottom - 0.03, bottom + 0.0055, -0.23, plate ? LEDGE : 0.07);
       }
     }
   });

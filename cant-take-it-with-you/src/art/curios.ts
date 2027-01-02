@@ -677,7 +677,7 @@ function till(look: string): Group {
       if (i && i < 4 && row && row < 4) say(ctx, String((3 - row) * 3 + i), 22 + i * 35, 23 + row * 36, 17, '#2a2825', 'Helvetica, Arial, sans-serif');
     }
   });
-  parts.add(new BoxGeometry(0.29, 0.001, 0.205), new Standard({ map: keys, roughness: 0.5 }), [0, 0.1988, 0.062], [0.445, 0, 0]);
+  parts.add(new BoxGeometry(0.29, 0.001, 0.205), new Standard({ map: keys, roughness: 0.5 }), [0, 0.2022, 0.062], [0.445, 0, 0]);
   parts.add(new RoundedBoxGeometry(0.15, 0.05, 0.05, pieces(2, 1), 0.008), dark, [-0.06, 0.285, -0.12]).rod(0.01, 0.04, dark, [-0.06, 0.255, -0.12], undefined, 10);
   const shown = picture('till-shown', 128, 32, (ctx) => {
     ctx.fillStyle = '#0c1a14';

@@ -459,6 +459,40 @@ export const HIGH_STREET = {
   alley: 1.75,
 } as const;
 
+/** Toys and ornaments in people's houses, as chances for each house unless it says. */
+export const LATELY = {
+  /** How many toys there are in a child's room, and in the house of somebody who never stopped. */
+  toys: { child: [4, 8], keen: [7, 13] },
+  dollsHouse: 0.16,
+  giantToy: 0.06,
+  /** One out of each of the sets, put away somewhere. */
+  stray: 0.4,
+  guide: 0.06,
+  /** For a whole street. */
+  pinball: 0.06,
+  jukebox: 0.05,
+  inCase: 0.75,
+  shaded: 0.9,
+} as const;
+
+/** What's left in shops. */
+export const STOCK = {
+  /** How much is still on the shelves, by what's happened there since. */
+  left: { nothing: 0.72, rummaged: 0.5, looted: 0.3, hideout: 0.45 },
+  /** And how much of that is left of anything to eat. */
+  food: 0.42,
+  /** How often a shelf has nothing on it at all. */
+  bare: 0.14,
+  /** The most there ever is of some things on one shop's shelves. */
+  most: { figure: 4, fenling: 5, tin: 5, jar: 3, packet: 3, longLife: 2, bottle: 3, bread: 3, batteries: 2, film: 34, gameCase: 12, cartridge: 2, record: 28, radio: 2, console: 1, handheld: 1, setGuide: 1, hero: 9, lessonBook: 4, book: 190 } as Readonly<Record<string, number>>,
+  /** A shop keeps the games themselves behind the counter, and somebody's had those. */
+  inCase: 0.12,
+  giantToy: 0.3,
+  jukebox: 0.35,
+  pinball: 0.4,
+  arcade: 0.2,
+} as const;
+
 /** The van, in metres, seconds and radians. */
 export const DRIVING = {
   /** Flat out, creeping along, and backwards. */

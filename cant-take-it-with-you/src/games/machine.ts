@@ -1,15 +1,18 @@
 /** A machine with a game in it: the title, a go at it, how you did, and another go. */
 import { makeRng } from '../rng';
+import { ATTIC } from './attic';
 import { BRAMBLE } from './bramble';
 import { EEL } from './eel';
 import { NO_PADS, Pen, type Bleeps, type Cartridge, type Go, type Pads } from './kit';
 import { LAMPLIGHTER } from './lamplighter';
 import { LONG_WAY_HOME } from './longway';
 import { MOON_POST } from './moonpost';
+import { GULL_ROCK, NIGHT_SCHOOL } from './pinball';
 import { STEEPLE } from './steeple';
+import { TIDELINE } from './tideline';
 
 /** By the names the catalogue uses. */
-export const GAMES: Readonly<Record<string, Cartridge>> = { lamplighter: LAMPLIGHTER, moonpost: MOON_POST, eel: EEL, steeple: STEEPLE, bramble: BRAMBLE, longway: LONG_WAY_HOME };
+export const GAMES: Readonly<Record<string, Cartridge>> = { lamplighter: LAMPLIGHTER, moonpost: MOON_POST, eel: EEL, steeple: STEEPLE, bramble: BRAMBLE, longway: LONG_WAY_HOME, tideline: TIDELINE, attic: ATTIC, gullrock: GULL_ROCK, nightschool: NIGHT_SCHOOL };
 
 const TICK = 1 / 60;
 /** How long you have to look at how you did before a button starts another. */

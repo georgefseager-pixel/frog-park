@@ -3,6 +3,7 @@ import { Quaternion, Vector3 } from 'three';
 import { solidOf } from '../art/shapes';
 import { BOOT, carOf, footOf, houseOf, offWall } from '../house/plan';
 import { typeOf, type TypeKey } from '../items/catalogue';
+import { RACKS } from '../items/racks';
 import { drawerOf, type Item } from '../items/store';
 import type { Rng } from '../rng';
 import { bootFor } from '../street/boots';
@@ -161,12 +162,13 @@ export function furnishStreet(world: World, things: readonly Thing[]): void {
       const place = unit && facingOf(unit);
       if (!place) continue;
       const key = `${unit.id}/${spot.level}`;
-      const across = along.get(key) ?? -0.37;
+      const { from, to, levels, out } = RACKS[unit.type]!;
+      const across = along.get(key) ?? from;
       const { low, high } = world.posedFor({ id: '', type, variation }, spot.rest);
       const wide = high.x - low.x;
-      if (across + wide > 0.38) continue;
-      const on = new Vector3(across + wide / 2, 0, 0.02).applyQuaternion(place.turn).add(place.at);
-      item = kept(set(thing, on.x, on.z, place.face, floor + SHELVES[spot.level]! + 0.012, spot.rest)!);
+      if (across + wide > to) continue;
+      const on = new Vector3(across + wide / 2, 0, out).applyQuaternion(place.turn).add(place.at);
+      item = kept(set(thing, on.x, on.z, place.face, floor + levels[spot.level]! + 0.012, spot.rest)!);
       along.set(key, across + wide + spot.gap);
     } else {
       const unit = made.get(spot.unit);
@@ -194,8 +196,6 @@ function hangUp(world: World, { type, variation }: Thing, { room, side, along, y
 
 /** Which way up a book is with its spine out. */
 const UPRIGHT = 2;
-/** Heights of a bookcase's shelves. */
-const SHELVES = [0.085, 0.45, 0.78, 1.1, 1.41];
 
 /** Fills the shelves of a bookcase from the bottom up, left to right. A number is how many books, stood on end. */
 export function shelve(world: World, unit: Item, rng: Rng, shelves: readonly (readonly (TypeKey | number)[])[]): void {
@@ -203,15 +203,16 @@ export function shelve(world: World, unit: Item, rng: Rng, shelves: readonly (re
   if (location.place !== 'world') return;
   const turn = new Quaternion(...location.turn);
   const facing = (2 * Math.atan2(turn.y, turn.w) * 180) / Math.PI;
+  const { from, to, levels, out } = RACKS[unit.type]!;
   shelves.forEach((row, i) => {
-    let across = -0.37;
+    let across = from;
     const add = (type: TypeKey, rest: number, gap: number) => {
       const variation = Math.floor(rng() * typeOf(type).variations.length);
       const { low, high } = world.posedFor({ id: '', type, variation }, rest);
       const wide = high.x - low.x;
-      if (across + wide > 0.38) return;
-      const at = new Vector3(across + wide / 2 - (low.x + high.x) / 2, 0, 0.02).applyQuaternion(turn).add(new Vector3(...location.at));
-      lower(world, type, variation, { x: at.x, z: at.z, face: facing, from: SHELVES[i]! + 0.012, rest });
+      if (across + wide > to) return;
+      const at = new Vector3(across + wide / 2 - (low.x + high.x) / 2, 0, out).applyQuaternion(turn).add(new Vector3(...location.at));
+      lower(world, type, variation, { x: at.x, z: at.z, face: facing, from: levels[i]! + 0.012, rest });
       across += wide + gap;
     };
     row.forEach((what) => {

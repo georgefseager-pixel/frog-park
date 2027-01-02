@@ -1,5 +1,6 @@
 /** Houses: rooms, windows, doors, what's fitted, and everything outside them. Furniture is separate. */
 import {
+  BoxGeometry,
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
@@ -22,7 +23,7 @@ import {
 } from 'three';
 import { shiny } from '../art/build';
 import { once } from '../art/paint';
-import { wood } from '../art/surfaces';
+import { inMetres, wood } from '../art/surfaces';
 import { around, BATH, COUNTER, doorOf, HEIGHT, houseOf, hungIn, inGarden, isOuthouse, LAVATORY, lavatoryBowl, outhousesOf, SIDES, skirtings, stairsIn, STOREY, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Lump, type Plan, type RoomPlan } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
@@ -65,6 +66,34 @@ function flooring({ floor, floorTint }: RoomPlan): MeshStandardMaterial {
   return new MeshStandardMaterial({ map: boards.map, bumpMap: boards.bump, bumpScale: 0.7, roughness: 0.58, ...shaded });
 }
 
+/** Pubs have dark wood halfway up the walls. */
+const panelled = (plan: Plan, index: number) => plan.rooms[index]!.name === 'shop' && plan.houses[houseOf(plan, index)]!.shop?.trade === 'pub';
+const PANELS = { high: 0.93, every: 0.46 };
+/** One stretch of it, between doors. */
+function panelling(line: number, inwards: number, along: boolean, from: number, to: number): Group {
+  const group = new Group();
+  const oak = wood('mahogany');
+  const { high } = PANELS;
+  const add = (a: number, b: number, low: number, top: number, deep: number) => {
+    const [middle, off, tall] = [(a + b) / 2, line + (inwards * deep) / 2, top - low];
+    const size: [number, number, number] = along ? [deep, tall, b - a] : [b - a, tall, deep];
+    const mesh = new Mesh(inMetres(new BoxGeometry(...size), b - a > tall ? (along ? 'z' : 'x') : 'y'), oak);
+    mesh.position.set(...(along ? ([off, (low + top) / 2, middle] as const) : ([middle, (low + top) / 2, off] as const)));
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  add(from, to, 0.15, high - 0.02, 0.01);
+  add(from, to, high - 0.03, high, 0.034);
+  add(from, to, high - 0.12, high - 0.03, 0.018);
+  add(from, to, 0.15, 0.24, 0.018);
+  const many = Math.max(Math.round((to - from) / PANELS.every), 1);
+  for (let i = 0; i <= many; i++) {
+    const at = from + ((to - from) * i) / many;
+    add(Math.max(at - 0.035, from), Math.min(at + 0.035, to), 0.24, high - 0.12, 0.018);
+  }
+  return group;
+}
+
 /** Four walls, a floor and a ceiling, with a hole in one or the other where the stairs go through. Built on the ground, wherever it's going. */
 function shell(plan: Plan, index: number, room: RoomPlan, paper: Material): { group: Group; ceiling: Group } {
   const group = new Group();
@@ -103,6 +132,7 @@ function shell(plan: Plan, index: number, room: RoomPlan, paper: Material): { gr
     };
     run(0.13, 0.022, 0.065);
     run(0.025, 0.015, 0.142);
+    if (panelled(plan, index)) group.add(panelling(line, inwards, along, from, to));
   }
 
   // Coving, a little proud of the wall.
@@ -500,8 +530,8 @@ function traces(plan: Plan): Group {
   return group;
 }
 
-/** A lampshade in the middle of the ceiling. */
-function pendant({ x0, x1, z0, z1 }: RoomPlan, colour: string): Group {
+/** A lampshade in the middle of the ceiling, or so much of the way across it. */
+function pendant({ x0, x1, z0, z1 }: RoomPlan, colour: string, across = 0.5): Group {
   const group = new Group();
   const shadeCloth = new MeshStandardMaterial({ color: colour, roughness: 1, side: DoubleSide });
   const cord = new Mesh(new CylinderGeometry(0.004, 0.004, 0.36, 6), matt('#cbc5b6'));
@@ -512,7 +542,7 @@ function pendant({ x0, x1, z0, z1 }: RoomPlan, colour: string): Group {
   cone.position.y = HEIGHT - 0.44;
   cone.castShadow = true;
   group.add(cord, rose, cone);
-  group.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  group.position.set(x0 + (x1 - x0) * across, 0, (z0 + z1) / 2);
   return group;
 }
 
@@ -610,7 +640,16 @@ export function buildHouse(plan: Plan): House {
 
 /** Once you've left. The next one will be a different street. */
 export function forgetStreet(): void {
-  away?.root.traverse((object) => object instanceof Mesh && object.geometry.dispose());
+  away?.root.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    object.geometry.dispose();
+    // Shop signs belong to the one street.
+    for (const material of [object.material].flat() as MeshStandardMaterial[]) {
+      if (!material.userData.mine) continue;
+      material.map?.dispose();
+      material.dispose();
+    }
+  });
   away?.van.cab.free();
   forgetCars();
   away = null;
@@ -635,7 +674,8 @@ function build(plan: Plan): House {
     for (const each of plan.counters) if (each.room === i) drawn.add(against(counter(each), room, each.side, (each.from + each.to) / 2));
     if (chimney?.room === i) drawn.add(fireplace(paper, room, chimney));
     if (bath === i) drawn.add(bathroom(room));
-    if (plan.name === 'street') drawn.add(pendant(room, SHADES[Math.abs(i * 5 + Math.round(room.x0 * 3)) % SHADES.length]!));
+    // One's enough for most rooms.
+    if (plan.name === 'street') for (const across of room.x1 - room.x0 > 7 ? [0.25, 0.75] : [0.5]) drawn.add(pendant(room, SHADES[Math.abs(i * 5 + Math.round(room.x0 * 3)) % SHADES.length]!, across));
     else for (const { room: where, from } of plan.counters) if (where === i) drawn.add(linoPatch(room, from - 0.25));
     for (const stair of plan.stairs ?? []) {
       if (stair.hall === i) drawn.add(flight(stair, room, paper));

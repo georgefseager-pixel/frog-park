@@ -82,7 +82,8 @@ function shopShelves(look: string): Group {
     parts.add(new PlaneGeometry(w - 0.02, 0.026), edge, [0, y - 0.016, d / 2 + 0.0005]).box([w - 0.014, 0.03, 0.003], dark, [0, y - 0.016, d / 2 - 0.0025]);
   }
   parts.box([w - 0.05, 0.11, 0.01], enamel, [0, 0.06, d / 2 - 0.03]);
-  return parts.solid([w - 0.03, h, 0.02], [0, h / 2, -d / 2 + 0.01]).build();
+  // The feet, as one, all the way to the front.
+  return parts.solid([w - 0.03, h, 0.02], [0, h / 2, -d / 2 + 0.01]).solid([w, 0.11, d - 0.03], [0, 0.055, 0]).build();
 }
 
 /** You stand on the other side of it from the front. */
@@ -136,7 +137,10 @@ function barStool(look: string): Group {
       const [x, z] = [Math.cos(a), Math.sin(a)];
       parts.turned([[0.0125, 0], [0.018, 0.1], [0.0145, 0.24], [0.022, 0.3], [0.0145, 0.36], [0.02, 0.66], [0.016, 0.7]], frame, [x * 0.185, 0, z * 0.185], [-z * 0.1, 0, x * 0.1]);
     }
-    for (const [y, r] of [[0.25, 0.228], [0.47, 0.193]] as const) for (const turn of [0, Math.PI / 2]) for (const side of sides) plank(parts, turn ? [0.018, 0.022, r * 1.34] : [r * 1.34, 0.022, 0.018], frame, turn ? [side * r * 0.69, y, 0] : [0, y + 0.03, side * r * 0.69]);
+    for (const y of [0.25, 0.47]) for (const turn of [0, 1]) for (const side of sides) {
+      const r = (0.185 - (y + turn * 0.03) * 0.1) * Math.SQRT1_2;
+      plank(parts, turn ? [0.018, 0.022, r * 2] : [r * 2, 0.022, 0.018], frame, turn ? [side * r, y + 0.03, 0] : [0, y, side * r]);
+    }
     parts.rod(0.165, 0.025, frame, [0, 0.695, 0], undefined, 28);
   }
   parts.turned([[0, 0.7], [0.165, 0.7], [0.178, 0.712], [0.18, 0.735], [0.165, 0.757], [0.1, 0.766], [0, 0.768]], cover, [0, 0, 0]);
@@ -328,7 +332,7 @@ const TABLES: Readonly<Record<string, Table>> = {
   },
 };
 /** Looking up the table from the front: the glass slopes away, and the box at the back stands up. */
-export const PINBALL = { wide: 0.66, long: 1.34, front: 0.86, slope: 0.1, glass: [0.5, 1.02] } as const;
+export const PINBALL = { wide: 0.66, long: 1.34, front: 0.86, slope: 0.1, glass: [0.51, 1.02] } as const;
 function pinball(look: string, [on = 0]: State = []): Group {
   const { name, body, trim, glow, art } = TABLES[look] ?? TABLES.gullrock!;
   const { wide, long, front, slope, glass } = PINBALL;

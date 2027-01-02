@@ -608,9 +608,9 @@ export class Game {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     const aspect = width / Math.max(height, 1);
     const wide = aspect > 1;
-    const { fov } = SCREENS_ON;
-    const spread = 2 * Math.tan(MathUtils.degToRad(fov / 2));
     const held = on === id && !typeOf(this.store.get(id).type).works!.verbs;
+    const fov = (held ? undefined : SCREENS[typeOf(this.store.get(on).type).model]?.fov) ?? SCREENS_ON.fov;
+    const spread = 2 * Math.tan(MathUtils.degToRad(fov / 2));
     const size = held ? HELD_SCREEN : live.faceOf(on);
     // A handheld needs its edges seen, or it's only a small grey picture.
     const across = held ? SCREENS_ON.held : SCREENS_ON.across;
