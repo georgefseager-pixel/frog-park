@@ -651,7 +651,7 @@ function tableFootball(look: string): Group {
     plank(parts, [0.026, 0.06, 0.24], side_, [s * (w / 2 - 0.013), top - 0.19, 0]);
     parts.box([0.004, 0.13, 0.22], dull('#14120f', 1), [s * (w / 2 - 0.004), top - 0.105, 0]);
     for (const k of sides) {
-      plank(parts, [0.07, floor, 0.07], side_, [s * (w / 2 - 0.1), floor / 2, k * (d / 2 - 0.07)]);
+      plank(parts, [0.07, floor - 0.01, 0.07], side_, [s * (w / 2 - 0.1), floor / 2 + 0.005, k * (d / 2 - 0.07)]);
       parts.rod(0.036, 0.016, rubber(), [s * (w / 2 - 0.1), 0.008, k * (d / 2 - 0.07)], undefined, 14);
     }
     plank(parts, [0.04, 0.05, d - 0.2], side_, [s * (w / 2 - 0.1), 0.2, 0]);
@@ -659,7 +659,7 @@ function tableFootball(look: string): Group {
     parts.add(strut([s * (w / 2 - 0.012), top + 0.016, -0.14], [s * (w / 2 - 0.012), top + 0.016, 0.14], 0.0022, 5), chrome());
     for (let i = 0; i < 8; i++) parts.add(new CylinderGeometry(0.0085, 0.0085, 0.013, pieces(10, 6)), shiny(s < 0 ? '#b0362e' : '#31567e', 0.35, 0, 0.5), [s * (w / 2 - 0.012), top + 0.016, (i < (s < 0 ? 3 : 5) ? -0.13 : 0.03) + i * 0.0138], FACE);
   }
-  plank(parts, [w - 0.2, 0.05, 0.03], side_, [0, 0.2, 0]);
+  plank(parts, [w - 0.242, 0.05, 0.03], side_, [0, 0.2, 0]);
   const metal = chrome();
   const grip = rubber('#26221f');
   const kits = look === 'stripes' ? (['#e0b83c', '#6a4a8a'] as const) : (['#b0362e', '#31567e'] as const);

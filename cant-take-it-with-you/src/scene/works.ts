@@ -294,7 +294,7 @@ export function shedSkin(plan: Plan, house: HousePlan): Group {
       const low = what === 'window' ? bottom : YARD.ground;
       for (const x of [p - edge / 2, q + edge / 2]) root.add(box(sized(edge, head + edge - low, 0.05), at(x, (head + edge + low) / 2, -0.022), trim));
       root.add(box(sized(width, edge, 0.05), at(middle, head + edge / 2, -0.022), trim));
-      if (what === 'window') root.add(box(sized(width + edge * 2, 0.05, 0.14), at(middle, bottom - 0.026, 0.0), trim));
+      if (what === 'window') root.add(box(sized(width + edge * 2, 0.05, 0.14), at(middle, bottom - 0.03, 0.0), trim));
       // Somewhere to stand out of the rain with your keys.
       else if (!shutter && side === 'front') root.add(box([width + 0.9, 0.06, 0.8], [middle, head + 0.34, line - 0.4], trim), box([width + 0.86, 0.02, 0.76], [middle, head + 0.3, line - 0.4], grey));
     }
@@ -398,7 +398,7 @@ export function apron(root: Group, plan: Plan, house: HousePlan, rng: Rng, { law
     ramp.rotation.x = -0.17;
     root.add(ramp);
   }
-  for (const [a, b] of [[plot.x0 + 0.3, drive![0]], [drive![1], plot.x1 - 0.3]] as const) {
+  for (const [a, b] of [[plot.x0 + 0.3, drive![0] - 0.3], [drive![1] + 0.3, plot.x1 - 0.3]] as const) {
     if (b - a < 2.1) continue;
     for (let x = a; x < b + 0.1; x += Math.max((b - a) / Math.max(1, Math.floor((b - a) / 2.3)), 1)) root.add(panel(0.08, 3.6, [x, ground + 0.004, outer.z0 - 3], 'up', white));
   }

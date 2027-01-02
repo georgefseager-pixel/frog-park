@@ -406,7 +406,7 @@ describe('the van and them', () => {
 
 describe('getting in and out', () => {
   it('leaves you standing beside the van, wherever it is along the street', () => {
-    for (const [seed, region] of [[3, 'suburbs'], [7, 'suburbs'], [11, 'suburbs'], [7, 'highStreet'], [9, 'highStreet']] as const) {
+    for (const [seed, region] of [[3, 'suburbs'], [7, 'suburbs'], [11, 'suburbs'], [7, 'highStreet'], [9, 'highStreet'], [1, 'estate'], [2, 'estate'], [3, 'estate'], [4, 'estate']] as const) {
       const { world } = street(RAPIER, seed, 1, region);
       const van = ride(world);
       van.arrive();
@@ -430,7 +430,7 @@ describe('getting in and out', () => {
       expect(world.vanParked).toBe(true);
       world.free();
     }
-  });
+  }, 60000);
 
   it('knows its back from its front, whichever way it’s pointing', () => {
     for (const yaw of [0, 0.7, 2, -2.4]) {

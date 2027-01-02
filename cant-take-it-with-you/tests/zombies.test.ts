@@ -656,7 +656,7 @@ describe('the street', () => {
     world.free();
   });
 
-  it.each(['suburbs', 'highStreet'] as const)('starts with more about on each trip in the %s, none of them near you or seeing you, and leaves a new player alone for half a minute', (region) => {
+  it.each(['suburbs', 'highStreet', 'estate'] as const)('starts with more about on each trip in the %s, none of them near you or seeing you, and leaves a new player alone for half a minute', (region) => {
     let noticed = 0;
     const counts = [1, 9].map((trip) => {
       let total = 0;

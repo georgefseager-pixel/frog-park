@@ -177,7 +177,7 @@ function factoryFence(root: Group, x0: number, x1: number, z: number): void {
   const { ground } = YARD;
   const tall = 2.5;
   const post = painted('#5f645f', 0.35);
-  root.add(box([x1 - x0, tall, 0.05], [(x0 + x1) / 2, ground + tall / 2, z], cladding('#7f8a80')), box([x1 - x0, 0.06, 0.1], [(x0 + x1) / 2, ground + tall + 0.02, z], post), box([x1 - x0, 0.3, 0.12], [(x0 + x1) / 2, ground + 0.12, z], matt('#8a8577')));
+  root.add(box([x1 - x0, tall, 0.05], [(x0 + x1) / 2, ground + tall / 2, z], cladding('#7f8a80')), box([x1 - x0 - 0.02, 0.06, 0.1], [(x0 + x1) / 2, ground + tall + 0.02, z], post), box([x1 - x0 - 0.02, 0.3, 0.12], [(x0 + x1) / 2, ground + 0.12, z], matt('#8a8577')));
   for (let x = x0 + 1.5; x < x1; x += 3) root.add(box([0.12, tall + 0.05, 0.14], [x, ground + tall / 2, z + 0.02], post));
 }
 

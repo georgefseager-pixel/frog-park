@@ -131,7 +131,12 @@ class Place {
 
   /** And on the floor. */
   loose(of: Odds, many: readonly [number, number]): void {
-    for (let i = whole(this.house.rng, many); i > 0; i--) this.house.loose(oneOf(this.house.rng, of), this.room);
+    for (let i = whole(this.house.rng, many); i > 0; i--) {
+      const type = oneOf(this.house.rng, of);
+      // A big rucksack takes up as much floor as a chair does.
+      if (typeOf(type).kind === 'furniture') this.big(type);
+      else this.house.loose(type, this.room);
+    }
   }
 
   hung(of: Odds, many: readonly [number, number]): void {
@@ -188,7 +193,7 @@ function office(place: Place): void {
 /** Most of them have been drunk dry, and one that hasn't is days and days of water. */
 function cooler(place: Place): void {
   const one = place.big('waterCooler');
-  if (one) one.level = { water: place.house.chance(LEFT.coolerFull) ? whole(place.house.rng, [14, 64]) : 0 };
+  if (one) one.level = { water: place.house.chance(LEFT.coolerFull) ? whole(place.house.rng, LEFT.coolerHolds) : 0 };
 }
 
 function vending(place: Place): void {

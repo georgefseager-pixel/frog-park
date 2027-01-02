@@ -102,9 +102,9 @@ export class Arms {
     const thing = new Group();
     for (const { geometry, material } of meshes) thing.add(new Mesh(geometry, material));
     // It lies along z as it's made, held by one end or the other.
-    const { grip } = typeOf(weapon).weapon!;
-    thing.rotation.y = grip ? 0 : Math.PI;
-    thing.position.set(0, grip ? -grip[0] : -0.01, grip ? -grip[1] : 0.11);
+    const [up, along] = typeOf(weapon).weapon!.grip ?? [0.01, 0.11];
+    thing.rotation.y = along < 0 ? 0 : Math.PI;
+    thing.position.set(0, -up, Math.abs(along));
     this.#grip.add(thing);
   }
 

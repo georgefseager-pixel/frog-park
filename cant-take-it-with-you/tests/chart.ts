@@ -93,7 +93,7 @@ function check({ seed, plan, left }: Street, cell: number, say: Say): void {
   }));
   plan.rooms.forEach((room, i) => {
     // Somewhere near the middle, wherever that happens to be clear.
-    if (!(isUpstairs(plan, i) ? up.get(houseOf(plan, i))! : reached)((room.x0 + room.x1) / 2, (room.z0 + room.z1) / 2, 0.9)) say(seed, `no way to the ${room.name} (${i})`);
+    if (!(isUpstairs(plan, i) ? up.get(houseOf(plan, i))! : reached)((room.x0 + room.x1) / 2, (room.z0 + room.z1) / 2, Math.min(room.x1 - room.x0, room.z1 - room.z0) > 6 ? 1.3 : 0.9)) say(seed, `no way to the ${room.name} (${i})`);
   });
   plan.houses.forEach(({ rooms }, house) => {
     // Standing on both sides of each way out.

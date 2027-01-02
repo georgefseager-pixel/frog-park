@@ -14,7 +14,7 @@ beforeAll(async () => {
 });
 
 describe('getting there', () => {
-  it.each([[2, 31], [4, 32], [6, 33], [9, 34], [9, 35], [1, 41, 'highStreet'], [3, 42, 'highStreet'], [6, 43, 'highStreet'], [9, 44, 'highStreet']] as [number, number, Region?][])('there’s somewhere you can walk to without anyone after you, on trip %i', (trip, seed, bound) => {
+  it.each([[2, 31], [4, 32], [6, 33], [9, 34], [9, 35], [1, 41, 'highStreet'], [3, 42, 'highStreet'], [6, 43, 'highStreet'], [9, 44, 'highStreet'], [1, 51, 'estate'], [3, 52, 'estate'], [6, 53, 'estate'], [9, 54, 'estate']] as [number, number, Region?][])('there’s somewhere you can walk to without anyone after you, on trip %i', (trip, seed, bound) => {
     const { world, journey } = street(RAPIER, seed, trip, bound);
     const { plan } = world;
     const from = besideVan(world)!;

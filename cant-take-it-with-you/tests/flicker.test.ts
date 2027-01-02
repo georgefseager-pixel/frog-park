@@ -55,11 +55,11 @@ describe('surfaces in the same place, which flicker', () => {
     expect(clashes(drawLump({ kind, x: 0, z: 0, turn: 0, seed: 3 }, new MeshStandardMaterial(), ESTATE))).toEqual([]);
   });
 
-  const PLACES = [[0, 'suburbs'], [7, 'suburbs'], [11, 'suburbs'], [23, 'suburbs'], [42, 'suburbs'], [3, 'highStreet'], [7, 'highStreet'], [12, 'highStreet'], [28, 'highStreet']] as const;
+  const PLACES = [[0, 'suburbs'], [7, 'suburbs'], [11, 'suburbs'], [23, 'suburbs'], [42, 'suburbs'], [3, 'highStreet'], [7, 'highStreet'], [12, 'highStreet'], [28, 'highStreet'], [1, 'estate'], [2, 'estate'], [3, 'estate'], [6, 'estate']] as const;
   it.each(PLACES)('there are none in the buildings or out of doors, at home or in street %i of the %s', (seed, region) => {
     const { root, van, dome, doors } = buildHouse(seed ? streetFrom(seed, region).plan : HOME);
     for (const each of [van.root, dome]) each.removeFromParent();
-    doors.forEach((door, i) => door.position.set(i * 2, 40, 0));
+    doors.forEach((door, i) => door.position.set(i * 5, 40, 0));
     // Leaves go through each other all over the place, and it doesn't show.
     const leaves: Mesh[] = [];
     root.traverse((each) => each instanceof Mesh && (each.material as MeshStandardMaterial).alphaTest > 0 && leaves.push(each));

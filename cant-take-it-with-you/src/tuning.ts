@@ -493,7 +493,9 @@ export const PREMISES_LEFT = {
   toLet: 0.12,
   /** A water cooler in an office, and whether there's anything in it. And a vending machine, and how much of that. */
   cooler: 0.5,
-  coolerFull: 0.3,
+  coolerFull: 0.25,
+  /** In cups. */
+  coolerHolds: [6, 42],
   vendor: 0.45,
   vending: 0.4,
   /** How full the racking is, how many piles of boxes there are, and how many things come in each. */
@@ -1156,6 +1158,15 @@ export const EVENING = {
     binoculars: { eases: 0.05, lasts: 0.88, least: 0.4 },
     railway: { eases: 0.12, lasts: 0.92, least: 0.5 },
     newspaper: { eases: 0.04, lasts: 0.3, least: 0 },
+    tableFootball: { eases: 0.1, lasts: 0.88, least: 0.45 },
+    bicycle: { eases: 0.08, lasts: 0.92, least: 0.5 },
+    punchbag: { eases: 0.08, lasts: 0.92, least: 0.5 },
+    skateboard: { eases: 0.07, lasts: 0.92, least: 0.45 },
+    rollerSkates: { eases: 0.07, lasts: 0.9, least: 0.45 },
+    racket: { eases: 0.06, lasts: 0.9, least: 0.45 },
+    ball: { eases: 0.05, lasts: 0.88, least: 0.4 },
+    exerciseBike: { eases: 0.05, lasts: 0.94, least: 0.5 },
+    dumbbell: { eases: 0.04, lasts: 0.94, least: 0.5 },
   },
   /** An instrument: trying to play it, for as many evenings as anyone would, then how good it is once you've learnt from each book. */
   tries: { eases: 0.03, gives: 4 },

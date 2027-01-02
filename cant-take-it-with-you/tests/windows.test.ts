@@ -14,10 +14,11 @@ beforeAll(async () => {
 describe('every window in a street', () => {
   // Two of these used to have houses so close together there was nowhere to land.
   const shops = [1, 2, 3, 4, 5, 7, 8, 9].map((seed) => [seed, 'highStreet'] as const);
-  it.each([...[1, 7, 11, 21, 107, 212, 6, 214, 30, 31, 32, 33].map((seed) => [seed, 'suburbs'] as const), ...shops])('can be got to, and out of, on street %i in the %s', (seed, region) => {
+  const estates = [1, 2, 3, 4].map((seed) => [seed, 'estate'] as const);
+  it.each([...[1, 7, 11, 21, 107, 212, 6, 214, 30, 31, 32, 33].map((seed) => [seed, 'suburbs'] as const), ...shops, ...estates])('can be got to, and out of, on street %i in the %s', (seed, region) => {
     const { world } = street(RAPIER, seed, 1, region);
     const { left, right } = linesOf(world.plan);
-    expect(world.windows.plans.length).toBeGreaterThan(region === 'suburbs' ? 12 : 9);
+    expect(world.windows.plans.length).toBeGreaterThan({ suburbs: 12, highStreet: 9, estate: 5 }[region]);
     world.windows.plans.forEach((window, i) => {
       const { along, x, y, z, out, opening, climbs, room } = window;
       const which = `${world.plan.rooms[room]!.name} window ${i}`;

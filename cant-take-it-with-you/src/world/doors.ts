@@ -397,7 +397,10 @@ export class Doors {
     const { at, turn } = hang(plan, angle);
     this.solids.prop(
       name,
-      { low: new Vector3(0.01, 0.01, -THICK / 2), high: new Vector3(plan.width - 0.01, plan.height - 0.01, THICK / 2) },
+      // A shutter runs in a rail up each side, so there's no seeing or reaching round the edge of one.
+      isShutter(plan)
+        ? { low: new Vector3(-0.06, 0.01, -SHUTTER.off + 0.005), high: new Vector3(plan.width + 0.06, plan.height + 0.06, SHUTTER.off - 0.005) }
+        : { low: new Vector3(0.01, 0.01, -THICK / 2), high: new Vector3(plan.width - 0.01, plan.height - 0.01, THICK / 2) },
       at,
       new Quaternion().setFromAxisAngle(UP, turn),
       plan.kind === 'greenhouse' ? 'glass' : 'fixture',

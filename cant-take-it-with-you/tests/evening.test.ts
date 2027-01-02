@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import './canvas';
 import { TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
 import { drawerOf, ItemStore, type Location } from '../src/items/store';
+import { contentsOf, cropOf, hasSoil, isReady, namedFor, sownIn } from '../src/items/vessels';
 import { Workings } from '../src/items/workings';
 import { Life } from '../src/life/body';
 import { read } from '../src/life/chooser';
@@ -402,6 +403,61 @@ describe('something growing', () => {
     expect(said.at(-1)).toContain('The sunflowers have died.');
     expect(store.get(id).growing).toBeUndefined();
     expect(store.has(id)).toBe(true);
+  });
+});
+
+describe('a planter', () => {
+  /** With compost in it, and carrots. */
+  const bed = () => {
+    const { id } = put('planter');
+    store.mark(id, { level: { soil: 1 }, growing: { seed: 0, nights: 0, dry: 0 } });
+    return id;
+  };
+  const douse = (id: string) => store.mark(id, { growing: { ...store.get(id).growing!, watered: true } });
+
+  it('grows something to eat, and says when it’s ready', () => {
+    const id = bed();
+    const crop = cropOf('planter', store.get(id).growing!);
+    expect(isReady(store.get(id))).toBe(false);
+    const said = Array.from({ length: GROWING.stages.at(-1)! }, () => {
+      douse(id);
+      return night();
+    });
+    expect(isReady(store.get(id))).toBe(true);
+    expect(said.at(-1)!.some((line) => /ready to pick/.test(line)), crop).toBe(true);
+    expect(namedFor(store.get(id))).toEqual({ name: crop, detail: 'Ready to pick' });
+    // And shows what's been had from it already.
+    store.mark(id, { growing: { ...store.get(id).growing!, picked: 2 } });
+    expect(contentsOf(store.get(id)).at(-1)).toBe(2);
+    douse(id);
+    night();
+    expect(store.get(id).growing!.picked).toBe(2);
+  });
+
+  it('only takes vegetable seeds, and only with compost in it', () => {
+    const { id } = put('planter');
+    expect(hasSoil(store.get(id))).toBe(false);
+    expect([sownIn('planter'), sownIn('plant'), sownIn('bucket')]).toEqual(['vegSeeds', 'seeds', null]);
+    store.mark(id, { level: { soil: 1 } });
+    expect(hasSoil(store.get(id))).toBe(true);
+  });
+
+  it('dies without water, like anything else, and leaves the compost', () => {
+    const id = bed();
+    for (let i = 0; i < GROWING.dies; i++) night();
+    expect(store.get(id).growing).toBeUndefined();
+    expect(hasSoil(store.get(id))).toBe(true);
+  });
+});
+
+describe('exercise', () => {
+  it('is something to do of an evening, with a ball to go with the racket', () => {
+    put('bicycle');
+    expect(night()).toContain('Rode round and round the yard.');
+    put('racket');
+    for (let i = 0; i < 3; i++) expect(night().join()).not.toContain('Hit a ball');
+    put('ball');
+    expect(Array.from({ length: 4 }, () => night().join()).join()).toContain('Hit a ball against the fence.');
   });
 });
 

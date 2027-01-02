@@ -467,11 +467,12 @@ function bathtub({ x0, x1, z1 }: RoomPlan): Group {
   return group;
 }
 
-function lavatory({ x1, z1 }: RoomPlan): Group {
+function lavatory(room: RoomPlan, washroom?: boolean): Group {
+  const { x1 } = room;
   const group = new Group();
   const china = shiny('#c4bfae', 0.18, 0, 0.55);
   const steel = shiny('#a3a29b', 0.3, 0.85, 0.9);
-  const z = LAVATORY.z(z1);
+  const z = LAVATORY.z(room, washroom);
   const spun = (outline: readonly (readonly [number, number])[], x: number, y: number, material: Material): Mesh => {
     const geometry = new LatheGeometry(outline.map(([r, h]) => new Vector2(r, h)), 28);
     geometry.scale(LAVATORY.long, 1, 1);
@@ -694,7 +695,7 @@ function build(plan: Plan): House {
     for (const { room: where, side, at, width } of plan.radiators) if (where === i) drawn.add(against(radiator(width), room, side, at));
     for (const each of plan.counters) if (each.room === i) drawn.add(against(counter(each), room, each.side, (each.from + each.to) / 2));
     if (chimney?.room === i) drawn.add(fireplace(paper, room, chimney));
-    if (bath === i) drawn.add(lavatory(room), ...(plan.houses[houseOf(plan, i)]!.washroom ? [] : [bathtub(room)]));
+    if (bath === i) drawn.add(lavatory(room, plan.houses[houseOf(plan, i)]!.washroom), ...(plan.houses[houseOf(plan, i)]!.washroom ? [] : [bathtub(room)]));
     // One's enough for most rooms.
     if (plan.houses[houseOf(plan, i)]!.unit) drawn.add(strips(room));
     else if (plan.name === 'street') for (const across of room.x1 - room.x0 > 7 ? [0.25, 0.75] : [0.5]) drawn.add(pendant(room, SHADES[Math.abs(i * 5 + Math.round(room.x0 * 3)) % SHADES.length]!, across));

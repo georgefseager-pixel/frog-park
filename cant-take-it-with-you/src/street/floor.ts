@@ -142,8 +142,8 @@ export class Floor {
       this.#block(lump.turn ? around(lump.x, lump.z, wide, long) : around(lump.x, lump.z, long, wide));
     }
     if (house.bathroom === index) {
-      this.#block({ x0, x1, z0: z1 - BATH.wide, z1 });
-      const z = LAVATORY.z(z1);
+      if (!house.washroom) this.#block({ x0, x1, z0: z1 - BATH.wide, z1 });
+      const z = LAVATORY.z({ z0, z1 }, house.washroom);
       this.#block({ x0: x1 - LAVATORY.out - 0.24, x1, z0: z - 0.22, z1: z + 0.22 });
     }
     // Doors get left standing open, and there has to be a way round them. Some small rooms haven't one, so those go without.

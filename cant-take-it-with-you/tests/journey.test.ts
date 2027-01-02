@@ -385,7 +385,7 @@ describe('tools', () => {
   });
 
   it('take furniture apart into boxes where it stood, and put it back together', () => {
-    const streets = [setOut(), setOut(7, 'highStreet'), setOut(8, 'highStreet')];
+    const streets = [setOut(), setOut(7, 'highStreet'), setOut(8, 'highStreet'), setOut(9, 'estate'), setOut(10, 'estate')];
     const inStreet = ({ journey }: { journey: Journey }, type: TypeKey) => journey.store.all().some((item) => item.type === type && item.location.place === 'world' && siteOf(item.location) === 'street');
     for (const type of TYPE_KEYS.filter((key) => typeOf(key).apart)) {
       const { journey, world } = streets.find((street) => inStreet(street, type)) ?? streets[0]!;

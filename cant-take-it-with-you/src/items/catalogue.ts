@@ -174,7 +174,7 @@ export type ItemType = {
   /**
    * How much it hurts, out of 1, and how far it knocks anyone back. Anything with this is held ready to swing. `lasts` is how many
    * blows there are in it, and `worn` what it says once most of them have gone. Anything `heavy` takes that much more out of you
-   * with every swing. `grip` is for one made with its handle towards you: how high the middle of that is, and how far along you hold it.
+   * with every swing. `grip` is how high the middle of its handle is, and how far along you hold it: less than nothing for one made with its handle away from you.
    */
   readonly weapon?: { readonly hurts: number; readonly pushes: number; readonly reach: number; readonly lasts: number; readonly worn: string; readonly heavy?: number; readonly grip?: readonly [up: number, along: number] };
   /** You can spend the night on it. */
@@ -690,7 +690,7 @@ const ORNAMENTS = {
     footprint: { cols: 1, rows: 5 },
     size: [0.077, 0.042, 0.433],
     weight: 0.9,
-    weapon: { hurts: 0.19, pushes: 1.25, reach: 0.16, lasts: 45, worn: 'Cracked', grip: [0.0155, 0.135] },
+    weapon: { hurts: 0.19, pushes: 1.25, reach: 0.16, lasts: 45, worn: 'Cracked', grip: [0.0155, -0.135] },
     model: 'cricketBat',
     rests: [{ turn: [0, 0, 0] }, { turn: [-90, 0, 0] }],
     variations: [{ look: 'willow', detail: 'Child’s' }],

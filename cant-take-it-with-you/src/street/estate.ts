@@ -42,7 +42,7 @@ export const PREMISES: Readonly<Record<Works, Sketch>> = {
     ],
     extras: [],
     chimney: null,
-    worktop: { from: 12.9, sink: 1 },
+    worktop: { from: 12.845, sink: 1 },
     shutters: [
       ['depot', 'front', 3.1, 3.3, 3.2],
       ['depot', 'front', 8.3, 3.3, 3.2],
@@ -86,7 +86,7 @@ export const PREMISES: Readonly<Record<Works, Sketch>> = {
     ],
     extras: [],
     chimney: null,
-    worktop: { from: 14.1, sink: 1 },
+    worktop: { from: 13.845, sink: 1 },
     shutters: [['depot', 'front', 14.3, 3, 3]],
     high: { showroom: 3.4, depot: 3.9 },
     eaves: 4.1,

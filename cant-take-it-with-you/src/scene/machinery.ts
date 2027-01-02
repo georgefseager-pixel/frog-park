@@ -197,12 +197,12 @@ export function container({ seed }: Lump): Group {
   group.add(box([long - 0.1, high - 0.24, wide - 0.1], [0, high / 2, 0], sheet), box([long - 0.06, 0.04, wide - 0.06], [0, high - 0.09, 0], frame));
   for (const x of [-1, 1]) {
     for (const z of [-1, 1]) {
-      group.add(box([0.16, high, 0.16], [x * (long / 2 - 0.08), high / 2, z * (wide / 2 - 0.08)], frame));
+      group.add(box([0.16, high - 0.012, 0.16], [x * (long / 2 - 0.08), high / 2, z * (wide / 2 - 0.08)], frame));
       for (const y of [0.06, high - 0.06]) group.add(box([0.18, 0.12, 0.17], [x * (long / 2 - 0.085), y, z * (wide / 2 - 0.08)], painted(IRON)));
     }
-    for (const y of [0.1, high - 0.07]) group.add(box([0.14, 0.14, wide - 0.2], [x * (long / 2 - 0.07), y, 0], frame));
+    for (const y of [0.1, high - 0.08]) group.add(box([0.14, 0.14, wide - 0.2], [x * (long / 2 - 0.07), y, 0], frame));
   }
-  for (const z of [-1, 1]) for (const y of [0.1, high - 0.07]) group.add(box([long - 0.3, 0.14, 0.09], [0, y, z * (wide / 2 - 0.045)], frame));
+  for (const z of [-1, 1]) for (const y of [0.1, high - 0.08]) group.add(box([long - 0.3, 0.14, 0.09], [0, y, z * (wide / 2 - 0.045)], frame));
   // The doors, and the bars that hold them.
   const end = long / 2 - 0.03;
   for (const z of [-0.86, -0.34, 0.34, 0.86]) {
@@ -220,7 +220,7 @@ export function board({ x, seed }: Lump, plan: Plan): Group {
   const { wide, face } = nameBoard(plan, x, seed);
   const tall = (wide * 240) / 320;
   const y = LUMPS.board[1] - tall / 2;
-  for (const side of [-1, 1]) group.add(box([0.07, LUMPS.board[1], 0.07], [side * (wide / 2 - 0.1), LUMPS.board[1] / 2, 0.03], painted('#6e736d')));
+  for (const side of [-1, 1]) group.add(box([0.07, LUMPS.board[1] - 0.02, 0.07], [side * (wide / 2 - 0.1), LUMPS.board[1] / 2 - 0.01, 0.03], painted('#6e736d')));
   const sign = panel(wide - 0.04, tall - 0.04, [0, y, -0.036], 'front', face);
   const uv = sign.geometry.getAttribute('uv');
   const at = sign.geometry.getAttribute('position');

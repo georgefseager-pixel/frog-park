@@ -23,7 +23,7 @@ function camera(x: number, y: number, z: number, yaw: number, pitch: number, asp
 describe('what you can see into', () => {
   it('is every room with anything in a straight line from you, and the right part of the picture', () => {
     let [met, most, rooms] = [0, 0, 0];
-    for (const [seed, region] of [[3, 'suburbs'], [7, 'suburbs'], [11, 'suburbs'], [12, 'suburbs'], [21, 'suburbs'], [30, 'suburbs'], [5, 'highStreet'], [9, 'highStreet'], [17, 'highStreet']] as const) {
+    for (const [seed, region] of [[3, 'suburbs'], [7, 'suburbs'], [11, 'suburbs'], [12, 'suburbs'], [21, 'suburbs'], [30, 'suburbs'], [5, 'highStreet'], [9, 'highStreet'], [17, 'highStreet'], [1, 'estate'], [2, 'estate'], [3, 'estate']] as const) {
       const { world } = street(RAPIER, seed, 1, region);
       const { plan, doors, windows } = world;
       const rng = makeRng(seed);
@@ -55,7 +55,9 @@ describe('what you can see into', () => {
           const far = way.length();
           // Only through doorways: out of one window and in at another is further than anyone could make out.
           const indoors = Array.from({ length: 60 }, (_, k) => view.position.clone().addScaledVector(way, k / 60)).every((p) => plan.houses.some(({ outer }) => p.x > outer.x0 && p.x < outer.x1 && p.z > outer.z0 && p.z < outer.z1));
-          if (!indoors || world.solids.ray(view.position, way.clone().divideScalar(far), far)) continue;
+          // A hand's width either side too, as there's a crack down the edge of every door.
+          const aside = new Vector3(way.z, 0, -way.x).normalize();
+          if (!indoors || [0, -0.03, 0.03].some((off) => world.solids.ray(view.position.clone().addScaledVector(aside, off), way.clone().divideScalar(far), far))) continue;
           met++;
           const piece = seen.get(room);
           expect(piece, `${seed}: ${here} to ${room}`).toBeDefined();

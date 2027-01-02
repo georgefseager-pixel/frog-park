@@ -69,7 +69,7 @@ function running({ works, store }: Household, id: string): Spent[] {
 }
 
 /** Different things, but all much the same of an evening. */
-const SORTS: Readonly<Partial<Record<TypeKey, string>>> = { arcade: 'game', pinball: 'game', cartridge: 'game', handheld: 'game', comic: 'book', boxSet: 'film' };
+const SORTS: Readonly<Partial<Record<TypeKey, string>>> = { arcade: 'game', pinball: 'game', cartridge: 'game', handheld: 'game', comic: 'book', boxSet: 'film', bicycle: 'wheels', skateboard: 'wheels', rollerSkates: 'wheels', racket: 'ball', punchbag: 'exercise', exerciseBike: 'exercise', dumbbell: 'exercise' };
 
 /** Everything there is to do, and what each would be worth tonight. */
 function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pastime[] {
@@ -114,11 +114,11 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   each('handheld', 'Played', (item) => (works && works.missing(item.id) === null ? item.id : null));
 
   /** And those it's all the same which one you have. */
-  const one = (type: 'radio' | 'jukebox' | 'cards' | 'telescope' | 'binoculars' | 'railway' | 'newspaper', text: string, can: (item: Item) => boolean = () => true) => {
+  const one = (type: 'radio' | 'jukebox' | 'cards' | 'telescope' | 'binoculars' | 'railway' | 'newspaper' | 'tableFootball' | 'bicycle' | 'punchbag' | 'skateboard' | 'rollerSkates' | 'racket' | 'ball' | 'exerciseBike' | 'dumbbell', text: string, can: (item: Item) => boolean = () => true) => {
     const item = handy.find((each) => each.type === type && can(each));
     if (!item) return;
     const rule = EVENING.things[type];
-    all.push({ key: type, sort: type, feels: null, text, worth: rule.eases * faded(rule, self.had.get(type)?.n ?? 0), spent: type === 'radio' || type === 'jukebox' ? running(home, item.id) : [] });
+    all.push({ key: type, sort: SORTS[type] ?? type, feels: null, text, worth: rule.eases * faded(rule, self.had.get(type)?.n ?? 0), spent: type === 'radio' || type === 'jukebox' ? running(home, item.id) : [] });
   };
   one('radio', 'Listened to the radio.', (item) => !!works && works.missing(item.id) === null);
   one('jukebox', 'Put the jukebox on.', (item) => out.includes(item) && !!works && works.missing(item.id) === null);
@@ -127,6 +127,16 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   one('newspaper', self.had.has('newspaper') ? 'Read the old newspaper again.' : 'Read an old newspaper.');
   if (!cloudy) one('telescope', 'Looked at the stars through the telescope.', (item) => out.includes(item));
   one('binoculars', 'Watched the birds through the binoculars.');
+  one('tableFootball', 'Played table football, left hand against right.', (item) => out.includes(item));
+  one('bicycle', 'Rode round and round the yard.', (item) => out.includes(item));
+  one('punchbag', 'Hit the punchbag until it stopped coming back.', (item) => out.includes(item));
+  one('skateboard', self.had.has('skateboard') ? 'Stayed on the skateboard a bit longer.' : 'Fell off the skateboard.');
+  one('rollerSkates', 'Went round the yard on roller skates.');
+  // There's nobody to play with, but there's a fence.
+  if (handy.some(({ type }) => type === 'ball')) one('racket', 'Hit a ball against the fence.');
+  one('ball', 'Threw a ball about.');
+  one('exerciseBike', 'Rode the exercise bike. Got nowhere.', (item) => out.includes(item));
+  one('dumbbell', 'Lifted a dumbbell, and put it down again.');
 
   for (const { id, type } of handy) {
     if (!typeOf(type).instrument || all.some(({ key }) => key === type) || (typeOf(type).works && works?.missing(id) !== null)) continue;
@@ -312,7 +322,7 @@ export function wants(home: Household, self: Self): string[] {
     fun.size < 3 && 'something to do',
     !any('bed') && 'a proper bed',
     !any('pillow', 'blanket') && 'something to put on the bed',
-    !any('sofa', 'armchair', 'chair') && 'somewhere to sit',
+    !any('sofa', 'armchair', 'chair', 'recliner', 'beanBag', 'officeChair') && 'somewhere to sit',
     !any('tableLamp', 'floorLamp', 'lantern') && 'a lamp',
     !home.left('soap') && 'soap',
   ];

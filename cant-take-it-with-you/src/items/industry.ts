@@ -185,6 +185,7 @@ export const INDUSTRY = {
   neonSign: {
     name: 'Neon sign',
     kind: 'fun',
+    byHand: true,
     footprint: { cols: 6, rows: 5 },
     size: [0.54, 0.05, 0.42],
     weight: 2.2,
@@ -221,6 +222,7 @@ export const INDUSTRY = {
   enamelSign: {
     name: 'Enamel sign',
     kind: 'fun',
+    byHand: true,
     footprint: { cols: 5, rows: 6 },
     size: [0.42, 0.01, 0.54],
     weight: 2.2,

@@ -38,7 +38,7 @@ export const REGIONS: Readonly<Record<Region, Place>> = {
   estate: {
     name: 'Industrial estate',
     danger: 'Medium',
-    likely: 'Warehouses, showrooms and storage units',
+    likely: 'Warehouses and storage units',
     at: [508, 300],
     ring: 44,
     route: 'M112 332 C134 334 142 352 166 352 C196 352 204 330 232 324 L262 322 C306 318 336 342 380 340 C424 338 440 300 470 290 C482 299 494 306 508 313',

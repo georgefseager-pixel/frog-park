@@ -982,7 +982,7 @@ export function solids(plan: Plan): Solid[] {
       box('fixture', x0, x0 + 0.1, low, rim, front, z1);
       box('fixture', x1 - 0.1, x1, low, rim, front, z1);
     }
-    const z = LAVATORY.z(z1);
+    const z = LAVATORY.z(plan.rooms[bathroom]!, washroom);
     box('fixture', x1 - 0.2, x1, y + 0.4, y + 0.8, z - 0.2, z + 0.2);
     // The bowl's open too, and its lid is up.
     const [from, to, seat] = [x1 - LAVATORY.out - 0.22, x1 - 0.18, y + 0.41];
@@ -997,7 +997,7 @@ export function solids(plan: Plan): Solid[] {
 
 export const BATH = { wide: 0.72, high: 0.55 };
 /** `out` is how far the middle of the bowl is from the wall, and it's this many times as `long` as it's wide. */
-export const LAVATORY = { z: (back: number) => back - 0.96, out: 0.34, long: 1.22 };
+export const LAVATORY = { /** In front of the bath, or up at the far end from the door where there isn't one. */ z: ({ z0, z1 }: Pick<RoomPlan, 'z0' | 'z1'>, washroom = false) => (washroom ? z0 + 0.42 : z1 - 0.96), out: 0.34, long: 1.22 };
 
 /** Somewhere in a house that water could be standing. The surface is as big as `at` says when there's `share` of it in there. */
 export type Basin = {
@@ -1032,7 +1032,7 @@ export function basinsOf(plan: Plan): Basin[] {
         return { x: (a + b) / 2, y: y + 0.2 + up * (BATH.high - 0.23), z: (front + z1) / 2, wide: b - a, deep: BATH.wide - 0.28 + lean * 2 };
       },
     });
-    const [x, z] = [x1 - LAVATORY.out, LAVATORY.z(z1)];
+    const [x, z] = [x1 - LAVATORY.out, LAVATORY.z(plan.rooms[room]!, washroom)];
     basins.push({
       kind: 'toilet', room,
       low: [x - 0.23, y + 0.1, z - 0.21],
