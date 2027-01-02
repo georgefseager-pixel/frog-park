@@ -10,11 +10,14 @@ import { Strain } from './lean';
 import { choose } from './life/chooser';
 import { list, wants } from './life/evening';
 import { Household } from './life/comfort';
+import { showGuide } from './life/guide';
 import { showNight } from './life/rundown';
+import { gathered, setOf } from './life/sets';
 import { forget, homeFromText, Keeper, readHome, type Home, type Shelf } from './save';
 import { Backdrop } from './scene/backdrop';
 import type { Cab } from './scene/cab';
 import { buildHouse, forgetStreet } from './scene/house';
+import { portraits } from './scene/portraits';
 import { paintedLight } from './scene/yard';
 import { fillScreen, screenTrouble } from './screen';
 import { Sound } from './sound';
@@ -166,6 +169,12 @@ async function start() {
             keeper?.write();
             return showNight(night);
           }),
+        read: (id) => {
+          reading = true;
+          game.interrupt();
+          const set = setOf(journey.store.get(id).variation);
+          void showGuide(set, gathered(journey.store, set), (things) => portraits(renderer, things, 192)).then(() => (reading = false));
+        },
         died: () => {
           // At once, so that closing the game now changes nothing.
           keeper?.stop();
@@ -224,6 +233,8 @@ async function start() {
   let cutting = false;
   /** Nothing happens while it goes dark: you're in bed by then. */
   let still = false;
+  /** Looking through something, with everything else stopped. */
+  let reading = false;
   /** On the road, when there's nowhere to draw. */
   let between = false;
   /** From setting off until you're there. What's saved is where you set off from, so nothing's written. */
@@ -496,7 +507,7 @@ async function start() {
     last = now;
     if (between) return;
     renderer.info.reset();
-    if (!paused && !still) {
+    if (!paused && !still && !reading) {
       game.step(dt);
       // Writing everything down can cost a frame, so it waits until you've let go.
       if (!away && !game.rummage.busy) keeper?.step(dt);

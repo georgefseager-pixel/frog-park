@@ -45,7 +45,7 @@ function atHome(full = true) {
     tell: (words) => said.push(words),
     sync: () => {},
     useUp: (id) => world.vanish(id),
-    play: (id) => played.push(id),
+    read: () => undefined, play: (id) => played.push(id),
     saveNow: () => {},
     drawn: () => {},
     cool: () => {},

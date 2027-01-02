@@ -27,7 +27,7 @@ const OUT: readonly { readonly type: TypeKey; readonly often: number; readonly r
 
 /** Somewhere to put it away, out of the kinds of furniture given. */
 function away(house: House, units: readonly TypeKey[], type: TypeKey): Thing | null {
-  const into = house.boxes.filter(({ unit }) => units.includes(unit.type) && house.things.includes(unit));
+  const into = house.boxes.filter(({ unit, drawer }) => units.includes(unit.type) && house.things.includes(unit) && !unit.ajar?.[drawer]);
   if (!into.length) return null;
   const { unit, drawer, room } = house.pick(into);
   return house.add(type, room, { how: 'in', unit, drawer });
@@ -55,6 +55,9 @@ export function lately(houses: readonly House[], owners: readonly Owner[], seed:
       if (house.chance(LATELY.dollsHouse)) house.against('dollsHouse', childs);
       if (house.chance(LATELY.giantToy)) house.against('giantToy', childs) ?? house.against('giantToy', lived('living'));
     } else if (house.chance(0.14)) house.hang('poster', lived('bedroom'));
+    // There used to be one of the Fathom Patrol in every other drawer, and nobody has to look for what's everywhere.
+    const shop = lived('shop');
+    for (let n = house.things.length - 1; n >= 0; n--) if (house.things[n]!.type === 'figure' && house.things[n]!.room !== shop && !house.chance(keen ? LATELY.figures.keen : LATELY.figures.left)) house.things.splice(n, 1);
     // Out of two sets that somebody was collecting. They get everywhere.
     for (const type of ['figure', 'fenling'] as const) if (house.chance(LATELY.stray)) away(house, ODD, type);
     if (house.chance(LATELY.guide)) away(house, ODD, 'setGuide');

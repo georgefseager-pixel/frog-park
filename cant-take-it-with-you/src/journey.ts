@@ -447,6 +447,7 @@ export class Journey {
       locked: { ...this.#locked, [this.#site]: world.doors.locked },
       hurt: { ...this.#hurt, [this.#site]: world.doors.hurts },
       windows: { ...this.#windows, [this.#site]: world.windows.save() },
+      shades: true,
       ...(this.#street && { street: this.#street }),
       store: this.store.save(),
       falling: world.falling(),

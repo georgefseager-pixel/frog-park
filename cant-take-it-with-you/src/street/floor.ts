@@ -112,6 +112,9 @@ export class Floor {
       const { side, z, width, depth } = house.chimney;
       const [near, far] = side === 'left' ? [x0, x0 + depth] : [x1 - depth, x1];
       this.#block({ x0: near, x1: far, z0: z - width / 2, z1: z + width / 2 });
+      // You can't walk through the mantelpiece either, though things can go under the ends of it.
+      const shelf = 0.19;
+      this.#stamp({ x0: side === 'left' ? near : near - shelf, x1: side === 'left' ? far + shelf : far, z0: z - width / 2 - 0.05, z1: z + width / 2 + 0.05 });
       const hearth = side === 'left' ? { x0: far, x1: far + 0.62 } : { x0: near - 0.62, x1: near };
       this.#clear.push({ ...hearth, z0: z - width / 2 + 0.1, z1: z + width / 2 - 0.1 });
       this.#built.push({ ...(side === 'left' ? { x0: far, x1: far + 0.38 } : { x0: near - 0.38, x1: near }), z0: z - 0.55, z1: z + 0.55 });

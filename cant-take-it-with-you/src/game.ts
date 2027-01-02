@@ -151,6 +151,8 @@ export type Outside = {
   readonly drive: () => void;
   /** Going to bed. */
   readonly sleep: () => void;
+  /** Opening something up to look at, with everything stopped till it's shut. */
+  readonly read: (id: string) => void;
   /** You're dead. There's no going back from here. */
   readonly died: () => void;
   /** And the lights have gone out. */
@@ -334,6 +336,7 @@ export class Game {
       sync: () => this.#syncHands(),
       useUp: (id) => this.#useUp(id),
       play: (id) => this.#sitDown(id),
+      read: (id) => outside.read(id),
       saveNow: () => outside.saveNow(),
       drawn: (basin) => this.#basins.fill(basin, journey.inBasin(basin)),
       cool: (id) => this.#cool(id),
@@ -651,7 +654,7 @@ export class Game {
   /** Whatever you're holding could be switched on, or played, as it is. Anything with a plug has to be put down first. */
   #heldUse({ id, type }: Item): Offer | null {
     const { works, instrument } = typeOf(type);
-    if (instrument) return this.powered.handling.uses(id).find(({ deed }) => deed.does === 'perform') ?? null;
+    if (instrument || type === 'setGuide') return this.powered.handling.uses(id).find(({ deed }) => deed.does === 'perform' || deed.does === 'read') ?? null;
     if (!works || works.draws || works.gives) return null;
     return this.powered.handling.uses(id).find(({ deed }) => deed.does === 'on' || deed.does === 'off' || deed.does === 'play') ?? null;
   }

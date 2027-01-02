@@ -249,7 +249,10 @@ const FITTED: Readonly<Record<Trade, (shop: Shop) => void>> = {
     shop.stock(shop.shelves(0, 7), [SOFT, ACTION, SMALL, PLAY, SOFT, { comic: 2, gameCase: 1, cards: 1 }, { fenling: 1 }, { figure: 3, toyCar: 1 }]);
     shop.window({ ...SOFT, ...ACTION, locomotive: 1, duck: 1 }, [6, 9]);
     shop.hung({ poster: 1 }, [2, 3]);
-    shop.about({ setGuide: 1.2, fenling: 2, duck: 2, figure: 1 }, [1, 3]);
+    shop.about({ fenling: 2, duck: 2, figure: 1, comic: 1 }, [1, 2]);
+    // They gave these away at the till.
+    if (house.chance(STOCK.guide)) shop.onCounter('setGuide') ?? house.about(shop.room, 'setGuide');
+    if (house.chance(0.35)) house.loose('toySword', shop.room);
     shop.boxes(['toys', 'playroom', 'sidings'], [1, 3]);
     shop.behind([SOFT, { toyCar: 1, figure: 1 }, { ...PLAY }], shop.left * 0.6);
   },
@@ -274,7 +277,7 @@ const FITTED: Readonly<Record<Trade, (shop: Shop) => void>> = {
     shop.counter(1);
     shop.onCounter('till', 0);
     if (house.chance(STOCK.jukebox)) shop.big('jukebox');
-    for (const type of ['guitar', 'guitar', 'violin'] as const) if (house.chance(0.45)) house.hang(type === 'violin' ? 'poster' : type, room);
+    for (let i = whole(house.rng, [0, 2]); i > 0; i--) house.hang('guitar', room);
     for (const type of ['keyboard', 'violin'] as const) if (house.chance(0.35)) house.about(room, type) ?? house.loose(type, room);
     shop.stock(shop.shelves(0, 6), [{ record: 1 }, { record: 5, lessonBook: 1 }, { film: 1 }, { gameCase: 3, cartridge: 1, film: 1 }, { radio: 1, recordPlayer: 0.5, controller: 0.5, console: 0.15, handheld: 0.15, filmPlayer: 0.4 }]);
     shop.window({ record: 4, radio: 1, recordPlayer: 0.6, film: 1, gameCase: 1 }, [4, 7]);
@@ -312,11 +315,11 @@ const FITTED: Readonly<Record<Trade, (shop: Shop) => void>> = {
     shop.onCounter('till', house.pick([0, 1]));
     tables(shop, [4, 5], { mug: 4, plate: 3, newspaper: 1.4, cutlery: 2, jar: 0.3, glasses: 0.5 });
     const [unit] = shop.shelves(1, 1);
-    if (unit) shop.stock([unit], [{ mug: 3, glass: 1 }, { plate: 2, mug: 1 }, { teapot: 2, jar: 1, packet: 0.5, knickKnack: 0.6 }, { beans: 1, jar: 1, tin: 1, longLife: 0.6 }]);
+    if (unit) shop.stock([unit], [{ mug: 3, glass: 1 }, { plate: 2, mug: 1 }, { teapot: 2, jar: 1, packet: 0.5, knickKnack: 0.6 }, { beans: 2, jar: 0.5, tin: 0.5, longLife: 0.4, glass: 2 }]);
     shop.window({ plant: 2, knickKnack: 1, teapot: 1.4, mug: 1 }, [2, 5]);
     shop.hung({ picture: 4, poster: 1.4, wallClock: 1, mirror: 0.6 }, [3, 5]);
-    shop.boxes(['tins', 'dry', 'crockery', 'stash'], [1, 2]);
-    shop.behind([{ tin: 3, jar: 1, longLife: 1 }, { mug: 1, plate: 1 }], shop.left * 0.4);
+    shop.boxes(['dry', 'crockery', 'crockery', 'stash', 'table'], [1, 2]);
+    shop.behind([{ tin: 1, glass: 2, longLife: 0.5, teaTowel: 1 }, { mug: 1, plate: 1 }], shop.left * 0.4);
     if (house.chance(0.25)) house.loose('radio', room);
     shop.board(house.pick([0, 2]));
   },
@@ -349,7 +352,7 @@ const FITTED: Readonly<Record<Trade, (shop: Shop) => void>> = {
     shop.hung({ picture: 5, pubSign: 1, stagHead: 1, mirror: 1, wallClock: 0.6, poster: 0.6 }, [4, 6]);
     shop.about({ shipInBottle: 2, tankard: 2, knickKnack: 1, stuffedFox: 0.5, stuffedOwl: 0.5, mantelClock: 0.8, photo: 1, glass: 2, teaTowel: 1 }, [3, 6]);
     shop.boxes(['bottles', 'stash', 'crockery', 'tricks'], [1, 3]);
-    shop.behind([{ bottle: 2, glass: 1 }, { tin: 1, packet: 1, jar: 1 }, { tankard: 1, toiletRoll: 1 }], left * 0.55);
+    shop.behind([{ bottle: 2, glass: 2 }, { tankard: 2, glass: 2, packet: 0.5 }, { tankard: 1, toiletRoll: 1, teaTowel: 1 }], left * 0.55);
     if (house.chance(0.6)) shop.board(house.pick([0, 1, 2]));
   },
 };
@@ -359,6 +362,9 @@ function tables(shop: Shop, many: readonly [number, number], of: Odds): void {
   const { house, room } = shop;
   const placed: { x: number; z: number }[] = [];
   const { z0 } = house.plan.rooms[room]!;
+  // Always a way through the middle of it all.
+  const middle = shop.middle;
+  house.floor(room).keep({ x0: middle.x - 0.3, x1: middle.x + 0.3, z0: middle.z - 0.3, z1: middle.z + 0.3 });
   for (let i = whole(house.rng, many); i > 0; i--) {
     const table = house.amid('pubTable', room, (x, z) => {
       const near = Math.min(...placed.map((each) => Math.hypot(each.x - x, each.z - z)), 9);

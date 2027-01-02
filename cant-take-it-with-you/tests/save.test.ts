@@ -33,7 +33,7 @@ const person = { x: 0.31, z: 1.7, yaw: 0.6123, pitch: -0.2 };
 
 function keep(world: World, shelf: Shelf) {
   return new Keeper(shelf, {
-    main: () => ({ seed: 7, person, store: world.store.save(), falling: world.falling() }),
+    main: () => ({ seed: 7, shades: true, person, store: world.store.save(), falling: world.falling() }),
     lately: () => ({ person }),
     shapes: world.shapes,
     heaps: new Map(),
@@ -190,6 +190,22 @@ describe('saving', () => {
     const { location } = packedOut.store.get('mirror-0');
     expect(['world', 'grid']).toContain(location.place);
     if (location.place === 'world') expect(packedOut.home.falling).toEqual(['mirror-0']);
+  });
+
+  it('gives lamps from before shades came off the ones they had, just the once', () => {
+    const shelf = new Box();
+    const lamp = (id: string, type: 'tableLamp' | 'floorLamp', variation: number, location: Item['location']): Item => ({ id, type, variation, location });
+    const at = { place: 'world', at: [0, 0, 0], turn: [0, 0, 0, 1], rest: 0, wall: false } as const;
+    const items = [lamp('tableLamp-1', 'tableLamp', 0, at), lamp('tableLamp-2', 'tableLamp', 1, { place: 'grid', space: 'van', col: 0, row: 0, turned: false }), lamp('floorLamp-3', 'floorLamp', 1, at)];
+    const write = (extra: object) => shelf.setItem('cant-take-it-with-you/save', JSON.stringify({ version: 1, seed: 7, person, falling: [], store: { next: 9, items }, ...extra }));
+    write({});
+    const { store } = readHome(shelf)!;
+    const loaded = ItemStore.load(store);
+    expect(['tableLamp-1', 'tableLamp-2', 'floorLamp-3'].map((id) => loaded.partsOf(id).map((part) => part && `${part.type} ${part.variation}`))).toEqual([['lampshade 0'], ['lampshade 1'], ['bigLampshade 0']]);
+    expect(store.next).toBe(12);
+    // Once they've come off, they don't grow back.
+    write({ shades: true });
+    expect(readHome(shelf)!.store.items).toHaveLength(3);
   });
 
   it('refuses a save it can’t read instead of guessing', () => {

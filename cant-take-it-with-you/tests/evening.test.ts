@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import './canvas';
 import { TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
-import { ItemStore, type Location } from '../src/items/store';
+import { drawerOf, ItemStore, type Location } from '../src/items/store';
 import { Workings } from '../src/items/workings';
 import { Life } from '../src/life/body';
 import { read } from '../src/life/chooser';
@@ -9,6 +9,7 @@ import { comfortOf, comfortsOf, Household } from '../src/life/comfort';
 import { wants } from '../src/life/evening';
 import { spendNight } from '../src/life/night';
 import { ARTS, genreOf, genresOf, Self, type SavedSelf } from '../src/life/self';
+import { gathered, SETS, setOf } from '../src/life/sets';
 import { COMFORTS, EVENING, GROWING, MOODS, RUNDOWN } from '../src/tuning';
 
 const at = (x = 0, z = 0): Location => ({ place: 'world', at: [x, 0, z], turn: [0, 0, 0, 1], rest: 0, wall: false });
@@ -126,6 +127,21 @@ describe('an evening', () => {
     expect(self.today.size).toBe(0);
     night();
     expect(store.levelOf(batteries.id, 'charge')).toBeLessThan(1);
+  });
+
+  it('reads comics too, plays pinball, and puts the jukebox on', () => {
+    self = new Self({ tastes: { books: { loves: 'Horror' } } });
+    put('book', 0);
+    put('comic', 3);
+    expect(night()).toContain('Read *Bog Horror*. Loved it.');
+    power();
+    const [pinball, jukebox] = [put('pinball', 1), put('jukebox')];
+    expect(night().join()).not.toMatch(/Night School|jukebox/);
+    for (const { id } of [pinball, jukebox]) store.add('fuse', 0, { place: 'container', container: drawerOf(id, 0) });
+    self.boredom = 1;
+    const lines = night();
+    expect(lines).toContain('Played *Night School*.');
+    expect(lines).toContain('Put the jukebox on.');
   });
 
   it('can’t see the stars through cloud', () => {
@@ -282,6 +298,37 @@ describe('a collection', () => {
     put('gnome', 1);
     expect(night()).toContain('Another garden gnome for the collection.');
     expect(self.boredom).toBeGreaterThan(first);
+  });
+
+  it('calls things what you’d call them', () => {
+    for (let i = 0; i < 4; i++) for (const type of ['fenling', 'shipInBottle', 'comic'] as const) put(type, i % 3);
+    for (const type of ['bear', 'pudge', 'folk', 'fieldToy', 'rabbit'] as const) put(type);
+    const text = night().join(' ');
+    // Another the same doesn't count towards a set.
+    expect(text).not.toContain('Fenlings');
+    expect(text).toContain('Four ships in bottles. That’s a collection.');
+    expect(text).toContain('Four comics. That’s a collection.');
+    expect(text).toContain('Five soft toys. That’s a collection.');
+    put('fenling', 7);
+    expect(night()).toContain('Four Fenlings. That’s a collection.');
+  });
+
+  it('is finished when it’s a set that has an end', () => {
+    for (let i = 0; i < 11; i++) put('figure', i);
+    self.boredom = 1;
+    expect(night()).toContain('Eleven Fathom Patrol figures. That’s a collection.');
+    const before = (self.boredom = 1);
+    put('figure', 0);
+    expect(night().join()).not.toContain('Fathom Patrol');
+    expect(gathered(store, 'patrol').size).toBe(11);
+    put('figure', 11);
+    self.boredom = before;
+    expect(night()).toContain('All twelve Fathom Patrol figures. That’s the whole set!');
+    expect(self.boredom).toBeLessThan(0.65);
+    expect(gathered(store, 'patrol').size).toBe(12);
+    // A booklet for each, with a page for everybody in it.
+    expect([0, 1].map(setOf)).toEqual(['patrol', 'fenlings']);
+    for (const { type } of Object.values(SETS)) expect(new Set(typeOf(type).variations.map(({ detail }) => detail)).size).toBe(12);
   });
 
   it('is never of anything practical', () => {

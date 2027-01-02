@@ -467,6 +467,8 @@ export const LATELY = {
   giantToy: 0.06,
   /** One out of each of the sets, put away somewhere. */
   stray: 0.4,
+  /** How many of the Fathom Patrol are left where somebody once had one, and where somebody cared. */
+  figures: { left: 0.07, keen: 0.4 },
   guide: 0.06,
   /** For a whole street. */
   pinball: 0.06,
@@ -480,14 +482,16 @@ export const STOCK = {
   /** How much is still on the shelves, by what's happened there since. */
   left: { nothing: 0.72, rummaged: 0.5, looted: 0.3, hideout: 0.45 },
   /** And how much of that is left of anything to eat. */
-  food: 0.42,
+  food: 0.24,
   /** How often a shelf has nothing on it at all. */
   bare: 0.14,
   /** The most there ever is of some things on one shop's shelves. */
-  most: { figure: 4, fenling: 5, tin: 5, jar: 3, packet: 3, longLife: 2, bottle: 3, bread: 3, batteries: 2, film: 34, gameCase: 12, cartridge: 2, record: 28, radio: 2, console: 1, handheld: 1, setGuide: 1, hero: 9, lessonBook: 4, book: 190 } as Readonly<Record<string, number>>,
+  most: { figure: 4, fenling: 5, tin: 3, jar: 2, packet: 2, longLife: 1, bottle: 3, bread: 2, batteries: 2, film: 34, gameCase: 12, cartridge: 2, record: 28, radio: 2, console: 1, handheld: 1, setGuide: 1, hero: 9, lessonBook: 4, book: 190 } as Readonly<Record<string, number>>,
   /** A shop keeps the games themselves behind the counter, and somebody's had those. */
   inCase: 0.12,
   giantToy: 0.3,
+  /** A toy shop with one of the booklets still in it. */
+  guide: 0.55,
   jukebox: 0.35,
   pinball: 0.4,
   arcade: 0.2,
@@ -1083,7 +1087,10 @@ export const EVENING = {
     record: { eases: 0.08, lasts: 0.85, least: 0.45 },
     cartridge: { eases: 0.13, lasts: 0.85, least: 0.45 },
     arcade: { eases: 0.14, lasts: 0.85, least: 0.45 },
+    pinball: { eases: 0.14, lasts: 0.87, least: 0.45 },
     handheld: { eases: 0.08, lasts: 0.88, least: 0.4 },
+    comic: { eases: 0.07, lasts: 0.55, least: 0.2 },
+    jukebox: { eases: 0.07, lasts: 0.92, least: 0.5 },
     radio: { eases: 0.05, lasts: 0.9, least: 0.5 },
     cards: { eases: 0.05, lasts: 0.88, least: 0.4 },
     telescope: { eases: 0.08, lasts: 0.9, least: 0.5 },
@@ -1100,7 +1107,7 @@ export const EVENING = {
   /** How many evenings each book takes. */
   book: [3, 4, 5],
   /** Collections: how many make one, what one more is worth, and how much less the next is. */
-  collection: { from: 4, eases: 0.09, lasts: 0.88 },
+  collection: { from: 4, eases: 0.09, lasts: 0.88, /** Every one of a set. */ whole: 0.5 },
   /** Something growing. */
   plant: { eases: 0.015, most: 3 },
 } as const;

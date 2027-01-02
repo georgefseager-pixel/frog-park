@@ -13,7 +13,7 @@ import { STANDING_WATER } from './tuning';
 export type Tank = 'van' | number;
 
 export type Deed =
-  | { readonly does: 'on' | 'off' | 'play' | 'brew' | 'wind' | 'perform'; readonly id: string }
+  | { readonly does: 'on' | 'off' | 'play' | 'brew' | 'wind' | 'perform' | 'read'; readonly id: string }
   | { readonly does: 'out'; readonly id: string; readonly index: number }
   /** With what's in your hands. `heat` eats it. */
   | { readonly does: 'fit' | 'fill' | 'heat'; readonly id: string; readonly with: string }
@@ -52,6 +52,7 @@ export class Handling {
     const offers: Offer[] = [];
     // Nobody sits down with a guitar in somebody else's house, with those things about.
     if (instrument && this.journey.site === 'home') offers.push({ says: 'Play', deed: { does: 'perform', id } });
+    if (type === 'setGuide') offers.push({ says: 'Look through it', deed: { does: 'read', id } });
     if (works) {
       const { verbs, does } = works;
       const game = does === 'screen' && on ? this.playedOn(id) : null;
@@ -70,7 +71,7 @@ export class Handling {
   worthIt(id: string): boolean {
     const { on, type } = this.#store.get(id);
     const does = typeOf(type).works?.does;
-    return !!on || (does !== 'tell' && does !== 'cook' && this.#works.missing(id) === null);
+    return type === 'setGuide' || !!on || (does !== 'tell' && does !== 'cook' && this.#works.missing(id) === null);
   }
 
   /** The console or the film player that's showing on a television. */

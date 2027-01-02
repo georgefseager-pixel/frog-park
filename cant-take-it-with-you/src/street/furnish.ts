@@ -780,7 +780,11 @@ function hall(house: House, room: number): void {
 /** What's kept behind the stairs. The larder's in there as well, if they had one. */
 function store(house: House, room: number): void {
   const { rng } = house;
-  house.shelve(house.chance(0.7) ? house.against('bookcase', room, () => 0, { variation: 1 }) : null, { jar: 3, wateringCan: 1, seeds: 1, batteries: 0.4, teaTowel: 1, kettle: 0.5, screwdriver: 0.25, spanner: 0.25 }, 0.9);
+  // Behind a shop it's for the tea and the mop, and behind a house it's for jam.
+  const shelved: Odds = house.plan.houses[house.index]!.shop
+    ? { jar: 0.3, mug: 2, glass: 1, teaTowel: 1.5, bucket: 1, kettle: 0.8, toiletRoll: 0.5, soap: 0.5, batteries: 0.4, newspaper: 1.5, vase: 0.6, screwdriver: 0.25, spanner: 0.25 }
+    : { jar: 3, wateringCan: 1, seeds: 1, batteries: 0.4, teaTowel: 1, kettle: 0.5, screwdriver: 0.25, spanner: 0.25 };
+  house.shelve(house.chance(0.7) ? house.against('bookcase', room, () => 0, { variation: 1 }) : null, shelved, 0.9);
   for (let i = whole(rng, [0, 2]); i > 0; i--) house.fill(house.against('cardboardBox', room, () => 0, { turn: Math.round(house.between(-8, 8)), out: 0.08 }), [house.pick(['odds', 'papers', 'linen', 'shoes'] as const)]);
   if (house.chance(0.3)) house.loose(house.pick(['shoes', 'wateringCan', 'cone'] as const), room);
 }

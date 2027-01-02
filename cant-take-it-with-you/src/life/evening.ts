@@ -7,6 +7,7 @@ import type { Item } from '../items/store';
 import { DAILY, EVENING, MOODS, POWER } from '../tuning';
 import { comfortOf, comfortsOf, type Comforts, type Household } from './comfort';
 import { artOf, keyOf, type Self } from './self';
+import { isSet } from './sets';
 
 export type Line = { readonly text: string; readonly bad?: true };
 export type Spent = { readonly id: string; readonly stuff: Stuff; readonly amount: number };
@@ -67,13 +68,16 @@ function running({ works, store }: Household, id: string): Spent[] {
   return outlet && 'generator' in outlet ? [{ id: outlet.generator, stuff: 'fuel', amount: (POWER.idle + burns) * EVENING.hours }] : [];
 }
 
+/** Different things, but all much the same of an evening. */
+const SORTS: Readonly<Partial<Record<TypeKey, string>>> = { arcade: 'game', pinball: 'game', cartridge: 'game', handheld: 'game', comic: 'book' };
+
 /** Everything there is to do, and what each would be worth tonight. */
 function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pastime[] {
   const all: Pastime[] = [];
   const { handy, out, works } = home;
   const named = ({ type, variation }: Item) => nameOf(type, variation).name;
   /** One kind of thing that there are lots of. */
-  const each = (type: 'book' | 'film' | 'record' | 'cartridge' | 'arcade' | 'handheld', verb: string, by: (item: Item) => string | null) => {
+  const each = (type: 'book' | 'comic' | 'film' | 'record' | 'cartridge' | 'arcade' | 'pinball' | 'handheld', verb: string, by: (item: Item) => string | null) => {
     const met = new Set<string>();
     for (const item of handy) {
       const key = keyOf(item);
@@ -84,11 +88,11 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
       const { eases } = EVENING.things[type];
       const n = self.had.get(key)?.n ?? 0;
       const feels = self.feels(type, item.variation);
-      const title = type === 'handheld' ? 'on the handheld' : `*${type === 'arcade' ? nameOf(type, item.variation).detail : named(item)}*`;
+      const title = type === 'handheld' ? 'on the handheld' : `*${type === 'arcade' || type === 'pinball' ? nameOf(type, item.variation).detail : named(item)}*`;
       const after = feels === 'hates' ? ' Hated it.' : n ? '' : feels === 'loves' ? ' Loved it.' : '';
       all.push({
         key,
-        sort: type === 'arcade' || type === 'cartridge' || type === 'handheld' ? 'game' : type,
+        sort: SORTS[type] ?? type,
         worth: eases * faded(EVENING.things[type], n) * (feels ? EVENING[feels] : 1),
         feels,
         text: `${verb} ${title}${n && type !== 'handheld' && !after ? ' again' : ''}.${after}`,
@@ -100,20 +104,23 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   const screen = home.working('television');
   const [records, films, console] = [player('recordPlayer', 'record'), screen ? player('filmPlayer', 'film') : null, screen ? player('console', 'cartridge') : null];
   each('book', 'Read', () => '');
+  each('comic', 'Read', () => '');
   each('record', 'Listened to', () => records);
   each('film', 'Watched', () => films);
   each('cartridge', 'Played', () => console);
   each('arcade', 'Played', (item) => (wouldGo(home, item, 'arcade') ? item.id : null));
+  each('pinball', 'Played', (item) => (wouldGo(home, item, 'pinball') ? item.id : null));
   each('handheld', 'Played', (item) => (works && works.missing(item.id) === null ? item.id : null));
 
   /** And those it's all the same which one you have. */
-  const one = (type: 'radio' | 'cards' | 'telescope' | 'binoculars' | 'railway' | 'newspaper', text: string, can: (item: Item) => boolean = () => true) => {
+  const one = (type: 'radio' | 'jukebox' | 'cards' | 'telescope' | 'binoculars' | 'railway' | 'newspaper', text: string, can: (item: Item) => boolean = () => true) => {
     const item = handy.find((each) => each.type === type && can(each));
     if (!item) return;
     const rule = EVENING.things[type];
-    all.push({ key: type, sort: type, feels: null, text, worth: rule.eases * faded(rule, self.had.get(type)?.n ?? 0), spent: type === 'radio' ? running(home, item.id) : [] });
+    all.push({ key: type, sort: type, feels: null, text, worth: rule.eases * faded(rule, self.had.get(type)?.n ?? 0), spent: type === 'radio' || type === 'jukebox' ? running(home, item.id) : [] });
   };
   one('radio', 'Listened to the radio.', (item) => !!works && works.missing(item.id) === null);
+  one('jukebox', 'Put the jukebox on.', (item) => out.includes(item) && !!works && works.missing(item.id) === null);
   one('cards', 'Played patience.');
   one('railway', 'Ran the model railway.', (item) => out.includes(item));
   one('newspaper', self.had.has('newspaper') ? 'Read the old newspaper again.' : 'Read an old newspaper.');
@@ -180,10 +187,20 @@ function pass(home: Household, self: Self, day: number, cloudy: boolean): { line
   return { lines: done.map(({ text }) => ({ text })), spent: done.flatMap(({ spent = [] }) => spent), eased };
 }
 
-/** Machines, parts and things that get used up aren't for collecting, and nor is anything you can only have by its title. */
+/** Machines, parts and things that get used up aren't for collecting, and nor is anything you can only have by its title, or that's only any use with something else. */
+const NOT_COLLECTED: readonly TypeKey[] = ['controller', 'seeds', 'plant', 'lessonBook', 'gameCase', 'setGuide', 'lampshade', 'bigLampshade', 'till'];
 const COLLECTED = (type: TypeKey): boolean => {
   const { kind, works, holds, fills, instrument } = typeOf(type);
-  return kind === 'fun' && (!artOf(type) || type === 'record') && !works && !holds && !fills && !instrument && !['controller', 'seeds', 'plant', 'lessonBook'].includes(type);
+  return kind === 'fun' && (!artOf(type) || type === 'record' || type === 'comic') && !works && !holds && !fills && !instrument && !NOT_COLLECTED.includes(type);
+};
+/** Soft toys are soft toys, whoever made them. */
+const TOGETHER: Readonly<Partial<Record<TypeKey, TypeKey>>> = { bear: 'pudge', rabbit: 'pudge', folk: 'pudge', fieldToy: 'pudge' };
+/** One, and more than one, for those you couldn't work out. */
+const CALLED: Readonly<Partial<Record<TypeKey, readonly [string, string]>>> = {
+  pudge: ['soft toy', 'soft toys'],
+  figure: ['Fathom Patrol figure', 'Fathom Patrol figures'],
+  fenling: ['Fenling', 'Fenlings'],
+  shipInBottle: ['ship in a bottle', 'ships in bottles'],
 };
 
 /** Enough of one kind of thing is a collection, and every one you add is worth something. */
@@ -191,15 +208,26 @@ function collections(home: Household, self: Self): { lines: Line[]; eased: numbe
   const lines: Line[] = [];
   let eased = 0;
   const counts = new Map<TypeKey, number>();
-  for (const { type } of home.handy) if (COLLECTED(type)) counts.set(type, (counts.get(type) ?? 0) + 1);
-  const { from, eases, lasts } = EVENING.collection;
+  const met = new Set<string>();
+  for (const item of home.handy) {
+    // Another of one you've got doesn't get you any nearer to a set.
+    if (!COLLECTED(item.type) || (isSet(item.type) && met.has(keyOf(item)))) continue;
+    met.add(keyOf(item));
+    const type = TOGETHER[item.type] ?? item.type;
+    counts.set(type, (counts.get(type) ?? 0) + 1);
+  }
+  const { from, eases, lasts, whole } = EVENING.collection;
   for (const [type, n] of counts) {
     const was = self.kept.get(type) ?? 0;
     if (n < from || n <= was) continue;
     for (let i = Math.max(was, from - 1); i < n; i++) eased += eases * lasts ** (i - from + 1);
     const name = typeOf(type).name.toLowerCase();
-    lines.push({ text: was ? `${n - was === 1 ? 'Another' : sentence(count(n - was)).slice(0, -1) + ' more'} ${plural(name, n - was)} for the collection.` : `${sentence(`${count(n)} ${plural(name, n)}`)} That’s a collection.` });
+    const [one, several] = CALLED[type] ?? [name, plural(name, 2)];
     self.kept.set(type, n);
+    if (isSet(type) && n === typeOf(type).variations.length) {
+      eased += whole;
+      lines.push({ text: `All ${count(n)} ${several}. That’s the whole set!` });
+    } else lines.push({ text: was ? `${n - was === 1 ? 'Another' : sentence(count(n - was)).slice(0, -1) + ' more'} ${n - was === 1 ? one : several} for the collection.` : `${sentence(`${count(n)} ${several}`)} That’s a collection.` });
   }
   return { lines, eased };
 }

@@ -26,7 +26,7 @@ export function setOutMachines({ store, works }: Journey, world: World): void {
   fit(console, 'cartridge', 0);
 
   put('fridge', 5.55, 3.7, 180);
-  put('floorLamp', 2.75, 3.5);
+  fit(put('floorLamp', 2.75, 3.5), 'bigLampshade');
   put('armchair', 3.9, 1.9, 0);
 
   put('diningTable', 4.6, -0.5, 0);
@@ -36,7 +36,7 @@ export function setOutMachines({ store, works }: Journey, world: World): void {
   const stove = on('campingStove', 0.05, -0.2);
   fit(stove, 'canister');
   on('recordPlayer', 0.5, -0.12);
-  on('tableLamp', -0.55, 0.26);
+  fit(on('tableLamp', -0.55, 0.26), 'lampshade');
   const radio = on('radio', -0.2, 0.26);
   fit(radio, 'batteries');
   on('handheld', 0.05, 0.26);

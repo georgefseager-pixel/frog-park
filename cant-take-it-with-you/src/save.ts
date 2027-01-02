@@ -5,7 +5,7 @@
 import type { Plan, VanPose } from './house/plan';
 import { footprintOf } from './items/catalogue';
 import { type Packed, refit } from './items/packing';
-import { gridFor, type Item, ItemStore, type Location, type SavedStore, type Site } from './items/store';
+import { drawerOf, gridFor, type Item, ItemStore, type Location, type SavedStore, type Site } from './items/store';
 import type { Stop } from './items/workings';
 import type { Body } from './life/body';
 import type { SavedSelf } from './life/self';
@@ -68,6 +68,8 @@ export type Home = {
   readonly battered?: number;
   /** What's happened to things that were left running since you last slept. */
   readonly running?: Running;
+  /** A lamp's shade is a thing of its own. From before they came off, this isn't here. */
+  readonly shades?: true;
   /** The walls of the street you're in, whole. Without it, it's the one street there used to be. */
   readonly street?: Plan;
   readonly store: SavedStore;
@@ -103,7 +105,7 @@ export function readHome(shelf: Shelf): Home | null {
   try {
     const saved = JSON.parse(text) as Main;
     if (saved.version !== SAVE_VERSION) throw new Error(`version ${saved.version}`);
-    const main = repacked(saved);
+    const main = shaded(repacked(saved));
     // Checks that nothing is in two places, or in a place it can't be.
     ItemStore.load(main.store);
     const shapes = new Map<string, Int16Array>();
@@ -148,6 +150,21 @@ function repacked(main: Main): Main {
   }
   const items = main.store.items.map((item) => (moves.has(item.id) ? { ...item, location: moves.get(item.id)! } : item));
   return { ...main, store: { ...main.store, items }, falling: [...main.falling, ...falling] };
+}
+
+/** Lamps used to come with their shades on for good. Each gets the same one back, to take off or not. */
+function shaded(main: Main): Main {
+  if (main.shades) return main;
+  const { items } = main.store;
+  let { next } = main.store;
+  const full = new Set(items.flatMap(({ location }) => (location.place === 'container' ? [location.container] : [])));
+  const shades = items.flatMap(({ id, type, variation }): Item[] => {
+    const container = drawerOf(id, 0);
+    if ((type !== 'tableLamp' && type !== 'floorLamp') || full.has(container)) return [];
+    const shade = type === 'floorLamp' ? 'bigLampshade' : 'lampshade';
+    return [{ id: `${shade}-${next++}`, type: shade, variation: type === 'tableLamp' && variation === 1 ? 1 : 0, location: { place: 'container', container } }];
+  });
+  return { ...main, shades: true, store: { next, items: [...items, ...shades] } };
 }
 
 /** How you are is written more often than the rest, on its own. Only good if it's from the same place and the same trip. */

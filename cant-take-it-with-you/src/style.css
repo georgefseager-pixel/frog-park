@@ -1404,3 +1404,145 @@ button:active {
   white-space: pre;
   pointer-events: none;
 }
+
+/* A booklet that came with a set, open on your lap. */
+#guide {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  overflow: auto;
+  padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px)
+    calc(env(safe-area-inset-left) + 12px);
+  background: rgb(13 11 9 / 0.78);
+  touch-action: manipulation;
+}
+
+#guide > div {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 420px);
+  margin: auto;
+  padding: 0 0 14px;
+  border-radius: 3px;
+  background:
+    radial-gradient(circle 74px at 84% 78%, transparent 60px, rgb(120 78 36 / 0.16) 63px, rgb(120 78 36 / 0.22) 66px, transparent 69px),
+    linear-gradient(100deg, rgb(90 70 40 / 0.22), transparent 7%, transparent 93%, rgb(90 70 40 / 0.18)),
+    #dacfb2;
+  box-shadow: 0 10px 50px rgb(0 0 0 / 0.6);
+  color: #33291c;
+  text-align: center;
+}
+
+#guide header {
+  position: relative;
+  padding: 13px 16px 11px;
+  border-radius: 3px 3px 0 0;
+  background: #1f5a60;
+  color: #f4e9cc;
+}
+
+#guide.fenlings header {
+  background: #4d6a3a;
+}
+
+#guide h2 {
+  margin: 0;
+  font: 900 25px/1.1 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+#guide header p {
+  margin: 3px 0 0;
+  font: italic 15px/1.2 Georgia, 'Times New Roman', serif;
+}
+
+/* How many, in the corner, in pencil. */
+#guide header b {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  color: #ffd27a;
+}
+
+#guide ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px 4px;
+  margin: 12px 10px 10px;
+  padding: 0;
+  list-style: none;
+}
+
+#guide li {
+  position: relative;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+#guide li canvas {
+  display: block;
+  width: min(100%, 104px);
+  margin: 0 auto 2px;
+  /* Only printed, until you have it. */
+  filter: grayscale(1) sepia(0.55) contrast(0.75) brightness(1.15);
+  opacity: 0.42;
+}
+
+#guide .have canvas {
+  filter: none;
+  opacity: 1;
+}
+
+#guide li:not(.have) span {
+  opacity: 0.66;
+}
+
+#guide li svg {
+  position: absolute;
+  top: 2px;
+  right: 9%;
+  width: 30px;
+  fill: none;
+  stroke: #b5351f;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#guide button {
+  border-color: rgb(51 41 28 / 0.35);
+}
+
+@media (orientation: landscape) {
+  #guide > div {
+    width: min(100%, 720px);
+    padding-bottom: 10px;
+  }
+
+  #guide header {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 14px;
+    padding: 8px 16px;
+  }
+
+  #guide header :is(p, b) {
+    margin: 0;
+  }
+
+  #guide ul {
+    grid-template-columns: repeat(6, 1fr);
+    margin: 8px 10px 6px;
+  }
+
+  #guide li canvas {
+    width: min(100%, 92px);
+  }
+
+  #guide button {
+    height: 44px;
+  }
+}

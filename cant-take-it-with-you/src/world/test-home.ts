@@ -5,7 +5,7 @@
 import { Vector3 } from 'three';
 import { HOME } from '../house/plan';
 import { TYPE_KEYS, typeOf, type TypeKey } from '../items/catalogue';
-import { ItemStore } from '../items/store';
+import { drawerOf, ItemStore } from '../items/store';
 import { makeRng } from '../rng';
 import type { Home } from '../save';
 import { BODY } from '../tuning';
@@ -48,7 +48,7 @@ export function buildTestHome(rapier: Rapier): Home {
   for (const x of [2.9, 3.76, 4.62, 5.48]) books(x, 3.92, 180);
   for (const z of [-0.85, 0, 0.85]) books(7.16, z, 270);
   put('wardrobe', 6.0, -2.17 + 0.03, 0);
-  put('floorLamp', 3, -2, 0);
+  store.add('bigLampshade', 0, { place: 'container', container: drawerOf(put('floorLamp', 3, -2, 0), 0) });
 
   const small = TYPE_KEYS.filter((type) => typeOf(type).kind !== 'furniture');
   const onShelves = small.filter((type) => !typeOf(type).cloth && Math.max(...typeOf(type).size) < 0.33);
