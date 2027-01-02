@@ -32,7 +32,7 @@ export async function showNight(night: Night): Promise<void> {
     bar.className = 'bar';
     // What was there before, what's there now, and the difference between them.
     const [now, change] = [document.createElement('i'), document.createElement('b')];
-    change.className = good(is) >= good(was) ? 'up' : 'down';
+    change.className = good(is) >= good(was) ? (is < was ? 'up less' : 'up') : 'down';
     const label = Object.assign(document.createElement('span'), { textContent: name });
     bar.append(now, change);
     row.append(box, label, bar);

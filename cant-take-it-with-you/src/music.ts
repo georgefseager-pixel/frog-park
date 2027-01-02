@@ -2,11 +2,11 @@
  * What's on the records, and what's still coming out of the radio. Every tune is made up as it goes, a bar at a
  * time, and is the same each time it's played. Nothing here makes a sound: it's only what the notes are.
  */
-import { makeRng } from './rng';
+import { makeRng, type Rng } from './rng';
 
-export type Voice = 'horn' | 'tuba' | 'piano' | 'choir' | 'pluck' | 'reed' | 'vibes' | 'bass' | 'brush' | 'guitar' | 'kick' | 'snare';
+export type Voice = 'horn' | 'tuba' | 'piano' | 'choir' | 'pluck' | 'reed' | 'vibes' | 'bass' | 'brush' | 'guitar' | 'kick' | 'snare' | 'strings' | 'keys' | 'bow';
 /** `at` and `long` are in beats, `pitch` in semitones, where 69 is the A an orchestra tunes to. */
-export type Note = { readonly at: number; readonly long: number; readonly pitch: number; readonly loud: number; readonly voice: Voice };
+export type Note = { readonly at: number; readonly long: number; readonly pitch: number; readonly loud: number; readonly voice: Voice; /** How far out of tune, in hundredths of a semitone, and how badly it's played, from 0 to 1. */ readonly off?: number; readonly rough?: number };
 
 type Chord = readonly [root: number, ...rest: number[]];
 type Song = {
@@ -221,8 +221,8 @@ function tuneOf(key: SongKey, part: string): readonly Phrase[] {
   return tune;
 }
 
-/** Everything played in one bar. */
-export function barOf(key: SongKey, bar: number): Note[] {
+/** One bar's chord and tune, before anybody's played it. */
+function written(key: SongKey, bar: number): Bar {
   const song: Song = SONGS[key];
   let n = bar % barsIn(key);
   let part = '';
@@ -238,5 +238,58 @@ export function barOf(key: SongKey, bar: number): Note[] {
     at += halves;
     return note;
   });
-  return song.play({ chord: chords[n]!.map((step) => noteOf(song, step)), tune, n, song, last: n === chords.length - 1 });
+  return { chord: chords[n]!.map((step) => noteOf(song, step)), tune, n, song, last: n === chords.length - 1 };
+}
+
+/** Everything played in one bar. */
+export function barOf(key: SongKey, bar: number): Note[] {
+  const all = written(key, bar);
+  return all.song.play(all);
+}
+
+/** What you'd play on each instrument, and how it sounds. */
+const PIECES: Readonly<Record<string, { readonly voice: Voice; readonly songs: readonly SongKey[]; readonly up: number }>> = {
+  guitar: { voice: 'strings', songs: ['folk', 'folk2', 'piano'], up: 0 },
+  keyboard: { voice: 'keys', songs: ['piano', 'jazz', 'piano2'], up: 12 },
+  violin: { voice: 'bow', songs: ['folk', 'choir2', 'folk2'], up: 12 },
+};
+/** How many of the notes come out wrong, how far behind the beat you get, and how slowly you have to take it: for each level from knowing nothing to being good. */
+const PLAYING = [
+  { wrong: 1, late: 0.5, pace: 0.5, off: 45, rough: 1 },
+  { wrong: 0.14, late: 0.16, pace: 0.56, off: 22, rough: 0.6 },
+  { wrong: 0.03, late: 0.05, pace: 0.8, off: 8, rough: 0.25 },
+  { wrong: 0, late: 0.015, pace: 0.95, off: 0, rough: 0 },
+] as const;
+
+/** You, playing something as well as you can. Returns a bar of it, and how many seconds that takes. */
+export function playedBar(instrument: string, level: number, which: number, bar: number, rng: Rng): { readonly notes: readonly Note[]; readonly seconds: number } {
+  const { voice, songs, up } = PIECES[instrument]!;
+  const key = songs[which % songs.length]!;
+  const { wrong, late, pace, off, rough } = PLAYING[level]!;
+  const beat = secondsABeat(key) / pace;
+  const beats = beatsABar(key);
+  const { chord, tune, n } = written(key, bar);
+  const notes: Note[] = [];
+  const play = (note: Pick<Note, 'at' | 'long' | 'pitch' | 'loud'>) => notes.push({ ...note, at: (note.at + rng() * late) * beat, long: note.long * beat, loud: note.loud * (1 - rng() * rough * 0.4), voice, off: (rng() * 2 - 1) * off, rough });
+  if (!level) {
+    // Not a tune. Feeling about for one, and stopping, and trying the same wrong thing again.
+    const near = chord[0]! + up + Math.floor(rng() * 8);
+    for (let at = rng() * 0.6; at < beats; at += 0.5 + rng() * 1.8) play({ at, long: 0.3 + rng(), pitch: near + [0, 0, 1, 2, -1, 5, 6][Math.floor(rng() * 7)]!, loud: 0.3 + rng() * 0.4 });
+    return { notes, seconds: beats * beat };
+  }
+  for (const { at, long, pitch, loud } of tune) {
+    const slip = rng() < wrong ? (rng() < 0.5 ? 1 : -1) : 0;
+    play({ at, long: long * (level > 1 ? 1 : 0.8), pitch: pitch + up + slip, loud });
+    // You hear it, and put it right.
+    if (slip && level === 1) play({ at: at + Math.min(long * 0.55, 0.6), long: long * 0.45, pitch: pitch + up, loud: loud * 0.8 });
+  }
+  const low = under(chord[0]!, voice === 'bow' ? 70 : 57);
+  if (voice === 'bow') {
+    // Two strings at once, for the long ones.
+    if (level > 2) for (const { at, long, pitch, loud } of tune) if (long >= 1) play({ at, long, pitch: pitch + up - ([0, 4, 7].includes((pitch - chord[0]! + 120) % 12) ? 12 : 5), loud: loud * 0.4 });
+  } else if (level > 1) {
+    play({ at: 0, long: beats * 0.9, pitch: low, loud: 0.5 });
+    if (level > 2) for (let at = 0.5; at < beats; at += 0.5) play({ at, long: 0.9, pitch: under(chord[(Math.floor(at * 2) + n) % chord.length]!, 64), loud: at % 1 ? 0.2 : 0.3 });
+  }
+  return { notes, seconds: beats * beat };
 }

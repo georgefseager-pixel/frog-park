@@ -13,7 +13,7 @@ import { STANDING_WATER } from './tuning';
 export type Tank = 'van' | number;
 
 export type Deed =
-  | { readonly does: 'on' | 'off' | 'play' | 'brew' | 'wind'; readonly id: string }
+  | { readonly does: 'on' | 'off' | 'play' | 'brew' | 'wind' | 'perform'; readonly id: string }
   | { readonly does: 'out'; readonly id: string; readonly index: number }
   /** With what's in your hands. `heat` eats it. */
   | { readonly does: 'fit' | 'fill' | 'heat'; readonly id: string; readonly with: string }
@@ -48,12 +48,14 @@ export class Handling {
   /** What you could do with something standing in front of you, likeliest first. */
   uses(id: string): readonly Offer[] {
     const { type, on } = this.#store.get(id);
-    const { works, slots = [] } = typeOf(type);
+    const { works, slots = [], instrument } = typeOf(type);
     const offers: Offer[] = [];
+    // Nobody sits down with a guitar in somebody else's house, with those things about.
+    if (instrument && this.journey.site === 'home') offers.push({ says: 'Play', deed: { does: 'perform', id } });
     if (works) {
       const { verbs, does } = works;
       const game = does === 'screen' && on ? this.playedOn(id) : null;
-      if (game) offers.push({ says: 'Play', deed: { does: 'play', id: game } });
+      if (game && typeOf(this.#store.get(game).type).works!.does === 'play') offers.push({ says: 'Play', deed: { does: 'play', id: game } });
       if (does === 'play' && slots.length && (on || !verbs)) offers.push({ says: 'Play', deed: { does: 'play', id } });
       if (verbs) offers.push({ says: on ? verbs[1] : verbs[0], deed: { does: on ? 'off' : 'on', id } });
       if (does === 'brew') offers.push({ says: 'Make coffee', deed: { does: 'brew', id } });
@@ -71,7 +73,7 @@ export class Handling {
     return !!on || (does !== 'tell' && does !== 'cook' && this.#works.missing(id) === null);
   }
 
-  /** The console that's being played on a television. */
+  /** The console or the film player that's showing on a television. */
   playedOn(television: string): string | null {
     for (const id of this.#store.going) {
       const { works } = typeOf(this.#store.get(id).type);
@@ -81,11 +83,11 @@ export class Handling {
   }
 
   /** The television something would be played on. One that's already on is better than a nearer one that isn't. */
-  screenFor(id: string): string | null {
+  screenFor(id: string, on = false): string | null {
     const { beside } = typeOf(this.#store.get(id).type).works ?? {};
     if (beside?.type !== 'television') return null;
     const near = this.#works.where.near(id, 'television', beside.near);
-    return near.find((each) => this.#works.working(each)) ?? near[0] ?? null;
+    return near.find((each) => this.#works.working(each)) ?? (on ? null : near[0]) ?? null;
   }
 
   /** What you could do to something with what's in your hands. */

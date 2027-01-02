@@ -5,6 +5,7 @@
 import { BIRD_RATE, birdsong, nextSinger, SINGER_KEYS, type Singer } from './birdsong';
 import type { Bleep } from './games/kit';
 import { Hums, type Going } from './hums';
+import type { Note } from './music';
 import type { Cry } from './zombies/mind';
 
 type Spot = { readonly x: number; readonly z: number };
@@ -189,6 +190,19 @@ export class Sound {
   /** Everything that's on, every frame. */
   running(dt: number, going: readonly Going[]): void {
     if (this.#ready) this.#hums?.step(dt, going, this.#ear);
+  }
+
+  /** What time it is for music, or null if there isn't any sound. */
+  get beat(): number | null {
+    return this.#ready && this.#hums ? this.#hums.context.currentTime : null;
+  }
+
+  /** You, playing something. */
+  perform(notes: readonly Note[], from: number): void {
+    if (this.#ready) this.#hums?.perform(notes, from);
+  }
+  fadeOut(seconds: number): void {
+    this.#hums?.fadeOut(seconds);
   }
 
   /** Stops everything, as when the game's put away or for the last look round. */

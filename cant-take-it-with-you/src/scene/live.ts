@@ -8,6 +8,7 @@ import { dull } from '../art/build';
 import { bulge } from '../art/furniture';
 import { DIALS, SCREENS } from '../art/machines';
 import { solidOf } from '../art/shapes';
+import { FILM_SIZE, showFilm } from '../games/films';
 import { GAMES, Machine, makePen } from '../games/machine';
 import type { Bleeps, Pen } from '../games/kit';
 import type { Handling } from '../handling';
@@ -88,6 +89,8 @@ export class Live {
   readonly #hands = new Map<string, { readonly hour: Object3D; readonly minute: Object3D }>();
   readonly #cables = new Map<string, { readonly run: Run; readonly mesh: Mesh }>();
   readonly #snow = makePen({ wide: 64, tall: 48 });
+  /** What's on in the film player, and how far through it is. */
+  readonly #films = new Map<string, { readonly pen: Pen; readonly look: string; time: number }>();
   readonly #steel = dull('#1f1a15', 0.5);
   readonly #rubber = dull('#232221', 0.65);
   readonly #hand = new BoxGeometry(1, 1, 1).translate(0, 0.38, 0);
@@ -126,6 +129,17 @@ export class Live {
       if (session && session.machine === machine) this.bleep(session.on)(bleep, pitch);
     }, from.best ?? 0, Math.floor(Math.random() * 1e6))));
     return { machine, keeps: from.id };
+  }
+
+  #filmIn(id: string): { readonly pen: Pen; readonly look: string; time: number } | null {
+    const { store } = this.works;
+    const film = store.partsOf(id).find((part) => part?.type === 'film');
+    if (!film) return null;
+    const { look } = typeOf('film').variations[film.variation]!;
+    let showing = this.#films.get(id);
+    // A different one starts from the beginning.
+    if (showing?.look !== look) this.#films.set(id, (showing = { pen: showing?.pen ?? makePen(FILM_SIZE), look, time: 0 }));
+    return showing;
   }
 
   /** Starts watching one. Null if there's nothing to play it on. */
@@ -184,6 +198,13 @@ export class Live {
       }
       this.#place(screen.mesh, id, model);
       const from = typeOf(works.store.get(id).type).works!.does === 'screen' ? this.handling.playedOn(id) : id;
+      const film = from ? this.#filmIn(from) : null;
+      if (film) {
+        if (due) film.time += 1 / SCREENS_ON.rate;
+        showFilm(film.look, film.pen, film.time);
+        screen.show(film.pen);
+        continue;
+      }
       const machine = from ? this.#machineFor(from)?.machine : null;
       if (machine) {
         if (!watched) machine.step(1 / SCREENS_ON.rate);

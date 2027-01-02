@@ -4,9 +4,11 @@ import type { Deed, Tank } from './handling';
 import { litres } from './handling';
 import { cupsIn, fullness, isVessel } from './items/vessels';
 import { typeOf, useOf, type Stuff } from './items/catalogue';
+import { playedBar } from './music';
 import type { Powered } from './powered';
+import { makeRng } from './rng';
 import type { Sound } from './sound';
-import { COOKING, FUEL, LIFE, NOISE_METRES, WATERING } from './tuning';
+import { COOKING, EVENING, FUEL, LIFE, NOISE_METRES, WATERING } from './tuning';
 import { wordsFor } from './ui';
 
 /** Something that takes a while. Walking off stops it. */
@@ -75,6 +77,8 @@ export class Tinker {
         return this.#works.working(deed.id) || !typeOf(this.#store.get(deed.id).type).works!.verbs ? this.#play(deed.id) : this.hands.tell(this.#works.missing(deed.id) ?? 'Needs switching on');
       case 'brew':
         return this.#brew(deed.id);
+      case 'perform':
+        return this.#perform(deed.id);
       case 'wind':
         return this.#wind(deed.id);
       case 'out':
@@ -376,6 +380,37 @@ export class Tinker {
         this.#lastOf(id, 'gas', 'That was the last of the gas');
         this.hands.saveNow();
       },
+    });
+  }
+
+  /** Has a go on something, as well as you can play it. */
+  #perform(id: string): void {
+    const { type } = this.#store.get(id);
+    const lacks = this.#works.missing(id);
+    if (lacks) return this.hands.tell(lacks);
+    const { self } = this.powered.journey;
+    const level = self.plays(type);
+    const rng = makeRng(Math.floor(Math.random() * 1e9));
+    const which = Math.floor(rng() * 12);
+    let [bar, next] = [0, (this.sound.beat ?? 0) + 0.25];
+    this.hands.begin({
+      ids: [id], words: `${level ? 'Playing' : 'Trying to play'} the ${typeOf(type).name.toLowerCase()}`, seconds: EVENING.sits, every: 0.2,
+      beat: () => {
+        const now = this.sound.beat;
+        if (now === null) return;
+        if (next < now) next = now + 0.05;
+        while (next < now + 0.5) {
+          const { notes, seconds } = playedBar(type, level, which, bar++, rng);
+          this.sound.perform(notes, next);
+          next += seconds;
+        }
+      },
+      finish: () => {
+        self.today.add(type);
+        if (typeOf(type).works?.uses) this.#works.use(id, 'charge', typeOf(type).works!.uses!.each * 0.1);
+        this.hands.saveNow();
+      },
+      after: () => this.sound.fadeOut(0.7),
     });
   }
 

@@ -635,7 +635,8 @@ export class Game {
 
   /** Whatever you're holding could be switched on, or played, as it is. Anything with a plug has to be put down first. */
   #heldUse({ id, type }: Item): Offer | null {
-    const { works } = typeOf(type);
+    const { works, instrument } = typeOf(type);
+    if (instrument) return this.powered.handling.uses(id).find(({ deed }) => deed.does === 'perform') ?? null;
     if (!works || works.draws || works.gives) return null;
     return this.powered.handling.uses(id).find(({ deed }) => deed.does === 'on' || deed.does === 'off' || deed.does === 'play') ?? null;
   }

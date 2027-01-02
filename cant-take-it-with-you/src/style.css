@@ -403,6 +403,11 @@ body {
   background: #8fb06a;
 }
 
+/* What's gone, and good riddance. */
+#night .bar .less {
+  opacity: 0.4;
+}
+
 #night .bar .down {
   background: #b8452c;
 }

@@ -48,7 +48,7 @@ type Start = { readonly home: Home | null; readonly shelf: Shelf | null; readonl
 
 /** Finds the home to open. `?test=500`, `?test=power`, `?seed=7` and `?street` are for trying things out, and never touch a saved home. */
 async function findHome(): Promise<Start> {
-  if (query.get('test') === 'power' || query.get('test') === 'rain') return { home: null, shelf: null, note: 'Test home. Nothing here is saved.' };
+  if (['power', 'rain', 'home'].includes(query.get('test') ?? '')) return { home: null, shelf: null, note: 'Test home. Nothing here is saved.' };
   if (query.has('test')) {
     const home = homeFromText(await (await fetch(testHome)).text());
     return { home, shelf: null, note: 'Test home. Nothing here is saved.' };
@@ -136,6 +136,7 @@ async function start() {
     if (journey.trips === 0 && !set) {
       set = true;
       if (query.get('test') === 'power') (await import('./world/test-power')).setOutMachines(journey, world);
+      if (query.get('test') === 'home') (await import('./world/test-life')).setOutHome(journey, world);
       if (query.get('test') === 'rain') (await import('./world/test-rain')).setOutVessels(journey, world);
     }
     await breathe();

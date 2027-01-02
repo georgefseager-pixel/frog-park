@@ -907,7 +907,28 @@ export const COMFORTS: {
 };
 
 /** The most the screen in the morning says, however much there is. */
-export const RUNDOWN = { most: 11 } as const;
+export const RUNDOWN = { most: 10 } as const;
+
+/** Where everyday things turn up on a street. Shares are for each house, unless they say otherwise. */
+export const EVERYDAY = {
+  /** How many of the toilet rolls there'd have been are still there: out, and put away. */
+  rolls: { out: 0.34, stored: 0.13 },
+  /** What share of the rest somebody who'd been living there since would have left. */
+  looted: 0.45,
+  chance: {
+    toothbrush: 0.55, toothpaste: 0.3, soap: 0.4, bathMat: 0.45, doormat: 0.5, pillow: 0.4, blanket: 0.45, glass: 0.55, washingUpBowl: 0.3, bucket: 0.22, matches: 0.3,
+    smoker: 0.32, films: 0.25,
+    /** In a house with a television: if you haven't got one, and if you have. */
+    filmPlayer: [0.28, 0.06],
+  },
+  /** For each street and each instrument, in the same way. */
+  instruments: [0.13, 0.03],
+  /** A book in the same house as the instrument, one you could use next, and any at all. The last two are for the street. */
+  lessons: { beside: 0.6, next: 0.55, any: 0.25 },
+  outdoors: { waterButt: 0.16, standing: 0.25, tinBath: 0.07, bucket: 0.35 },
+  /** How much is left in them, as a share of a new one. */
+  left: { toiletRoll: [0.2, 1], toothpaste: [0.2, 0.9], soap: [0.3, 1], cigarettes: [0.1, 1], matches: [0.1, 1], lighter: [0.05, 0.7] },
+} as const;
 
 /** What gets used up by just living somewhere, each night. */
 export const DAILY = { paper: 1, paste: 1, soap: 1, smokes: 3 } as const;
@@ -944,6 +965,8 @@ export const EVENING = {
   },
   /** An instrument: trying to play it, for as many evenings as anyone would, then how good it is once you've learnt from each book. */
   tries: { eases: 0.03, gives: 4 },
+  /** How long you sit and play it for yourself, in seconds. */
+  sits: 24,
   plays: [0, 0.07, 0.11, 0.17],
   lesson: 0.12,
   /** How many evenings each book takes. */

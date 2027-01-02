@@ -14,6 +14,7 @@ import type { RoomKind } from './layouts';
 import { INTERESTS, someone, type Odds, type Owner } from './owners';
 import { stock } from './outhouses';
 import { hide } from './prizes';
+import { everyday } from './everyday';
 
 /** Where something goes. Lengths are metres, angles degrees. */
 export type Spot =
@@ -834,7 +835,7 @@ function big(house: House, room: number, type: TypeKey): void {
 // The whole street ------------------------------------------------------------------------
 
 /** Everything in a street, from one number. On the first trip the nearest house is always open, and the later it is, the less has kept. */
-export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, trip = 2, owned: ReadonlySet<TypeKey> = new Set()): Furnishing {
+export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, trip = 2, owned: ReadonlySet<TypeKey> = new Set(), learning: readonly number[] = []): Furnishing {
   const rng = makeRng(seed ^ 0x5bd1e995);
   const windows = windowsOf(plan);
   const glass = windows.map(() => 0);
@@ -917,6 +918,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
   });
   const sheds = stock(plan, houses, seed);
   const { cars } = hide(houses, sheds, plan, seed, trip, owned);
+  everyday(houses, owners, sheds, seed, owned, learning);
   // Padlocked, or left open by whoever had been through the house.
   const own = makeRng(seed ^ 0x7f4a7c15);
   plan.doors.forEach(({ kind, x }, i) => {

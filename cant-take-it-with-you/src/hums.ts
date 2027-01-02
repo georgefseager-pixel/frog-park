@@ -1,13 +1,13 @@
 /** Everything that goes on making a noise for as long as it's on: engines, fridges, radios and records. */
 import { barOf, beatsABar, secondsABeat, type Note, type SongKey } from './music';
 
-export type Hum = 'generator' | 'fridge' | 'arcade' | 'radio' | 'record';
+export type Hum = 'generator' | 'fridge' | 'arcade' | 'radio' | 'record' | 'film';
 /** Something that's going, and where. `walls` is whether there are any between you. */
 export type Going = { readonly id: string; readonly hum: Hum; readonly x: number; readonly z: number; readonly walls: boolean; readonly song?: SongKey };
 type Ear = { readonly x: number; readonly z: number; readonly yaw: number };
 
 /** How far each can be heard, in metres, and how loud it is up close. */
-const HEARD: Readonly<Record<Hum, readonly [reach: number, loud: number]>> = { generator: [26, 0.5], fridge: [6, 0.07], arcade: [6, 0.06], radio: [13, 0.55], record: [16, 0.62] };
+const HEARD: Readonly<Record<Hum, readonly [reach: number, loud: number]>> = { generator: [26, 0.5], fridge: [6, 0.07], arcade: [6, 0.06], radio: [13, 0.55], record: [16, 0.62], film: [9, 0.34] };
 /** How far ahead a tune is got ready, in seconds. */
 const AHEAD = 0.7;
 
@@ -129,6 +129,9 @@ export class Hums {
       for (const [hertz, loud] of hum === 'fridge' ? [[100, 0.7], [200.4, 0.5], [401, 0.12]] : [[120, 0.5], [240, 0.3], [3920, 0.035]]) note(gain, 'sine', hertz!, loud!);
       if (hum === 'fridge') hiss(this.#to('lowpass', 500, gain), 0.22, 0.6);
       else hiss(this.#to('lowpass', 900, gain), 0.3, 0.8);
+    } else if (hum === 'film') {
+      // Out of the one small speaker in the front of the television.
+      tune = { song: song ?? 'piano', to: this.#to('bandpass', 1100, gain, 0.45), bar: 0, next: context.currentTime + 1.2 };
     } else if (hum === 'radio') {
       const box = this.#to('bandpass', 1350, gain, 0.6);
       hiss(box, 0.2);
@@ -179,10 +182,30 @@ export class Hums {
     return filter;
   }
 
+  #stage: GainNode | null = null;
+  /** You, playing something: some notes, in seconds from `from`. */
+  perform(notes: readonly Note[], from: number): void {
+    if (!this.#stage) {
+      this.#stage = this.context.createGain();
+      this.#stage.gain.value = 0.85;
+      this.#stage.connect(this.out);
+    }
+    for (const note of notes) this.#play(this.#stage, note, from + note.at, note.long);
+  }
+
+  /** Whatever's still ringing dies away, in this many seconds. */
+  fadeOut(seconds: number): void {
+    const stage = this.#stage;
+    this.#stage = null;
+    if (!stage) return;
+    stage.gain.setTargetAtTime(0, this.context.currentTime, seconds / 3);
+    setTimeout(() => stage.disconnect(), seconds * 1000 + 400);
+  }
+
   /** Plays one note, on whatever it's for. */
-  #play(to: AudioNode, { pitch, loud, voice }: Note, at: number, long: number): void {
+  #play(to: AudioNode, { pitch, loud, voice, off = 0, rough = 0 }: Note, at: number, long: number): void {
     const { context } = this;
-    const hertz = 440 * 2 ** ((pitch - 69) / 12);
+    const hertz = 440 * 2 ** ((pitch - 69 + off / 100) / 12);
     const gain = context.createGain();
     gain.connect(to);
     gain.gain.setValueAtTime(0, at);
@@ -241,6 +264,57 @@ export class Hums {
         const until = shape(0.003, false, 0.75, loud * 0.5);
         tone('triangle', 1, 1, until);
         tone('sine', 2, 0.35, until);
+        break;
+      }
+      case 'strings': {
+        // Somebody's fingers. Without the strength to hold a string down, it buzzes and dies.
+        const until = shape(0.004, false, (1.9 - rough * 1.1) * Math.min(260 / hertz, 1.3), loud * 0.62);
+        const body = this.#to('lowpass', 2400 - rough * 900, gain, 0.8);
+        body.frequency.setValueAtTime(4200, at);
+        body.frequency.exponentialRampToValueAtTime(900, at + 0.35);
+        tone('triangle', 1, 1, until, body);
+        tone('sawtooth', 1.001, 0.16, until, body, 3);
+        tone('sine', 2, 0.3, until, body);
+        rustle(2100, 1.2, at + 0.02 + rough * 0.03);
+        break;
+      }
+      case 'keys': {
+        const until = shape(0.005, false, Math.max(long + 0.2, 1), loud * 0.5);
+        tone('sine', 1, 1, until);
+        tone('triangle', 2, 0.16, until);
+        tone('sine', 14, 0.05, at + 0.12);
+        break;
+      }
+      case 'bow': {
+        const until = shape(0.05 + rough * 0.05, true, 0.1, loud * 0.5);
+        const wood = this.#filter('lowpass', 3600, 0.6);
+        wood.connect(gain);
+        // What's hollow about a fiddle, and what's sharp about it.
+        for (const [hollow, share] of [[470, 1.1], [1150, 0.8], [2700, 0.5]] as const) {
+          const band = this.#filter('bandpass', hollow, 1.3);
+          const much = context.createGain();
+          much.gain.value = share;
+          wood.connect(band).connect(much).connect(gain);
+        }
+        const string = tone('sawtooth', 1, 0.5, until, wood);
+        // Somebody good leans on a long note, and lets it waver.
+        if (long > 0.35) {
+          const waver = context.createOscillator();
+          const depth = context.createGain();
+          waver.frequency.value = rough ? 3.1 : 5.6;
+          depth.gain.setValueAtTime(0, at);
+          depth.gain.linearRampToValueAtTime(rough ? 26 * rough : 13, at + Math.min(long, 0.5));
+          waver.connect(depth).connect(string.detune);
+          waver.start(at);
+          waver.stop(until);
+        }
+        // And somebody who isn't scrapes.
+        if (rough) {
+          string.detune.setValueAtTime(-90 * rough, at);
+          string.detune.linearRampToValueAtTime(0, at + 0.12);
+          tone('square', 2.02, 0.1 * rough, until, wood);
+          rustle(3100, 1.4, at + 0.05 + long * 0.5 * rough);
+        }
         break;
       }
       case 'reed': {

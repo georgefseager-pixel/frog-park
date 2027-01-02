@@ -8,6 +8,7 @@ import { inside, overlapping } from './items/packing';
 import { ItemStore, siteOf, type Item, type Placed, type Site } from './items/store';
 import { nowhere, Workings, type Near, type Stop } from './items/workings';
 import { Life } from './life/body';
+import { lessonIn } from './life/evening';
 import { Self } from './life/self';
 import { Weather, type Spell } from './life/weather';
 import type { Heap, Home, Person } from './save';
@@ -197,7 +198,7 @@ export class Journey {
   #explore(): readonly Thing[] {
     const seed = this.seed * 31 + this.#trips * 7919;
     const { plan, kinds } = streetFrom(seed);
-    const { things, angles, locked, hurt, windows, cars, basins } = furnish(plan, kinds, seed, this.#trips, this.owned());
+    const { things, angles, locked, hurt, windows, cars, basins } = furnish(plan, kinds, seed, this.#trips, this.owned(), this.#learning());
     this.#street = plan;
     this.#doors.street = angles;
     this.#locked.street = locked;
@@ -211,6 +212,16 @@ export class Journey {
   /** Every kind of thing you already have. */
   owned(): Set<TypeKey> {
     return new Set(this.store.all().map(({ type }) => type));
+  }
+
+  /** Whichever lesson books would get you further on something you've got, and haven't got already. */
+  #learning(): number[] {
+    const has = this.owned();
+    const books = new Set(this.store.all().flatMap(({ type, variation }) => (type === 'lessonBook' ? [variation] : [])));
+    return typeOf('lessonBook').variations.flatMap((_, i) => {
+      const { instrument, level } = lessonIn(i);
+      return has.has(instrument) && this.self.plays(instrument) === level && !books.has(i) ? [i] : [];
+    });
   }
 
   // Fuel --------------------------------------------------------------------------------

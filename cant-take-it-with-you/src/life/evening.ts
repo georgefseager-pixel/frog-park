@@ -121,7 +121,7 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   one('binoculars', 'Watched the birds through the binoculars.');
 
   for (const { id, type } of handy) {
-    if (!typeOf(type).instrument || all.some(({ sort }) => sort === type) || (typeOf(type).works && works?.missing(id) !== null)) continue;
+    if (!typeOf(type).instrument || all.some(({ key }) => key === type) || (typeOf(type).works && works?.missing(id) !== null)) continue;
     const level = self.plays(type);
     const name = typeOf(type).name.toLowerCase();
     const books = handy.filter((item) => item.type === 'lessonBook' && lessonIn(item.variation).instrument === type);
@@ -132,7 +132,7 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
       const done = (self.skills.get(type)?.evenings ?? 0) + 1 >= EVENING.book[level]!;
       const title = `*${named(next)}*`;
       const can = ['Can play a few tunes now.', 'Getting good.', 'Can really play now.'][level];
-      all.push({ ...shared, key: type, worth: EVENING.lesson, text: done ? `Finished ${title}. ${can}` : `Practised the ${name} with ${title}.`, learns: type });
+      all.push({ ...shared, sort: 'lesson', key: type, worth: EVENING.lesson, text: done ? `Finished ${title}. ${can}` : `Practised the ${name} with ${title}.`, learns: type });
     } else if (level) {
       // Somebody who can really play never gets tired of it.
       const n = self.had.get(type)?.n ?? 0;

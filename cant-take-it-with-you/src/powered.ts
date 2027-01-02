@@ -19,9 +19,12 @@ import type { Hands } from './world/hands';
 import type { WorldView } from './world/view';
 import type { World } from './world/world';
 
-const HUMS: Partial<Record<Works['does'], Hum>> = { power: 'generator', cool: 'fridge', play: 'arcade', music: 'record', wireless: 'radio' };
+const HUMS: Partial<Record<Works['does'], Hum>> = { power: 'generator', cool: 'fridge', play: 'arcade', music: 'record', wireless: 'radio', show: 'film' };
 /** How loud each is to anyone listening out for you. */
 const CARRIES: Partial<Record<Hum, number>> = { generator: NOISE_METRES.runGenerator, radio: NOISE_METRES.radio, record: NOISE_METRES.radio };
+
+/** What goes with each film. */
+const SCORES: Readonly<Record<string, SongKey>> = { ferry: 'piano2', teeth: 'choir', aunt: 'jazz2', letters: 'piano', orbit: 'choir2', gold: 'folk2', bridge: 'brass', otters: 'folk' };
 
 export type Thumb = { readonly left: boolean; readonly right: boolean; readonly fire: boolean };
 
@@ -135,7 +138,9 @@ export class Powered {
       // A games console doesn't hum, and nor does anything that goes on batteries, unless it's meant to.
       if (!hum || (hum === 'arcade' && !typeOf(type).works!.shines)) continue;
       const at = this.spotOf(id);
-      const song = hum === 'record' || hum === 'radio' ? this.#songOn(id) : undefined;
+      const song = hum === 'record' || hum === 'radio' || hum === 'film' ? this.#songOn(id) : undefined;
+      // Nobody hears a film with the television off.
+      if (hum === 'film' && !this.handling.screenFor(id, true)) continue;
       going.push({ id, hum, x: at.x, z: at.z, walls: roomAt(plan, at.x, at.z, at.y + 0.1) !== room || storeyOf(at.y) !== storeyOf(y), ...(song && { song }) });
       const metres = CARRIES[hum];
       if (due && metres) this.danger.noise(at, metres, POWER.drone.share);
@@ -145,6 +150,8 @@ export class Powered {
 
   /** What's on a record player, or what the radio's picked up. */
   #songOn(id: string): SongKey {
+    const film = this.#store.partsOf(id).find((part) => part?.type === 'film');
+    if (film) return SCORES[typeOf('film').variations[film.variation]!.look] ?? 'piano';
     const record = this.#store.partsOf(id).find((part) => part?.type === 'record');
     if (!record) return this.#store.get(id).variation ? 'choir' : 'piano';
     return typeOf('record').variations[record.variation]!.look as SongKey;

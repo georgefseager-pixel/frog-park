@@ -150,8 +150,8 @@ export type ItemType = {
   readonly leaves?: 'carton' | 'milkBottle';
   /** What it's called once it's empty. */
   readonly dry?: string;
-  /** You can play it, and learn to from books. `loud` is how far off it can be heard, in metres. */
-  readonly instrument?: { readonly loud: number };
+  /** You can play it, and learn to from books. */
+  readonly instrument?: true;
   /** Goes into something else all at once, and is gone: a bag of coffee. */
   readonly fills?: { readonly stuff: Stuff; readonly amount: number; readonly fit: string };
   /** What can be fitted to it. Each is a container of its own, numbered after its drawers. */
@@ -1480,7 +1480,7 @@ const FINDS = {
     size: [0.364, 0.107, 0.96],
     byHand: true,
     weight: 2,
-    instrument: { loud: 9 },
+    instrument: true,
     model: 'guitar',
     rests: [{ turn: [0, 0, 0] }, { turn: [78, 0, 0] }],
     hangs: [90, 0, 0],
@@ -2012,8 +2012,8 @@ const EVERYDAY = {
     byHand: true,
     weight: 4,
     slots: [BATTERIES],
-    works: { does: 'tune' },
-    instrument: { loud: 9 },
+    works: { does: 'tune', uses: { stuff: 'charge', each: 0.25 } },
+    instrument: true,
     model: 'keyboard',
     variations: [{ look: 'black', detail: 'Black' }],
   },
@@ -2024,7 +2024,7 @@ const EVERYDAY = {
     size: [0.235, 0.065, 0.6],
     byHand: true,
     weight: 0.6,
-    instrument: { loud: 10 },
+    instrument: true,
     model: 'violin',
     rests: [{ turn: [0, 0, 0] }, { turn: [78, 0, 0] }],
     hangs: [90, 0, 0],
