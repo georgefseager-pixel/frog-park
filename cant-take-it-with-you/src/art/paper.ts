@@ -3,65 +3,12 @@ import { BoxGeometry, CylinderGeometry, type Group, MeshStandardMaterial as Stan
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeRng } from '../rng';
 import { dull, Parts, pieces, shiny, type XYZ } from './build';
+import { burst, disc, fill, SANS, say, SERIF, star, stroke } from './draw';
 import { cartridgeArt } from './machines';
 import { picture } from './ornaments';
 import { speckle, type Ctx } from './paint';
 
 const FLAT: XYZ = [-Math.PI / 2, 0, 0];
-const SERIF = 'Georgia, serif';
-const SANS = 'Helvetica, Arial, sans-serif';
-const LOUD = 'Impact, "Arial Narrow Bold", "Helvetica Neue", sans-serif';
-
-const fill = (ctx: Ctx, colour: string, points: readonly (readonly [number, number])[]) => {
-  ctx.fillStyle = colour;
-  ctx.beginPath();
-  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.fill();
-};
-const disc = (ctx: Ctx, colour: string, x: number, y: number, rx: number, ry = rx, turn = 0) => {
-  ctx.fillStyle = colour;
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, turn, 0, 7);
-  ctx.fill();
-};
-const stroke = (ctx: Ctx, colour: string, wide: number, points: readonly (readonly [number, number])[]) => {
-  ctx.strokeStyle = colour;
-  ctx.lineWidth = wide;
-  ctx.lineCap = ctx.lineJoin = 'round';
-  ctx.beginPath();
-  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.stroke();
-};
-/** Words, squeezed to fit, with an edge round them if they're given one. */
-const say = (ctx: Ctx, words: string, x: number, y: number, size: number, colour: string, { font = LOUD, wide = 999, edge, lean = 0 }: { font?: string; wide?: number; edge?: string; lean?: number } = {}) => {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(lean);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `bold ${size}px ${font}`;
-  if (edge) {
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = size * 0.2;
-    ctx.lineJoin = 'round';
-    ctx.strokeText(words, 0, 0, wide);
-  }
-  ctx.fillStyle = colour;
-  ctx.fillText(words, 0, 0, wide);
-  ctx.restore();
-};
-/** Lines going out from a point, as when something's just gone off. */
-const burst = (ctx: Ctx, x: number, y: number, r: number, n: number, a: string, b: string) => {
-  for (let i = 0; i < n * 2; i++) {
-    ctx.fillStyle = i % 2 ? a : b;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.arc(x, y, r, (i / n) * Math.PI, ((i + 1) / n) * Math.PI);
-    ctx.fill();
-  }
-};
-const star = (ctx: Ctx, colour: string, x: number, y: number, r: number, n = 9, deep = 0.62) =>
-  fill(ctx, colour, Array.from({ length: n * 2 }, (_, i) => [x + Math.sin((i / n) * Math.PI) * r * (i % 2 ? deep : 1), y - Math.cos((i / n) * Math.PI) * r * (i % 2 ? deep : 1)] as const));
 const printed = (map: ReturnType<typeof picture>, roughness = 0.5) => new Standard({ map, roughness });
 
 // Comics -------------------------------------------------------------------------------------
@@ -328,6 +275,95 @@ function gameCase(look: string): Group {
   return parts.build();
 }
 
+// Box sets ------------------------------------------------------------------------------------------
+
+type Series = { readonly title: readonly string[]; readonly line: string; readonly colour: string; readonly ink: string; readonly draw: (ctx: Ctx) => void };
+/** 200 by 256. */
+const SERIES: Readonly<Record<string, Series>> = {
+  whelk: {
+    title: ['INSPECTOR', 'WHELK'], line: 'Series one to nine', colour: '#2c3b40', ink: '#e6dcc0',
+    draw: (ctx) => {
+      const mist = ctx.createLinearGradient(0, 0, 0, 256);
+      mist.addColorStop(0, '#2c3b40'), mist.addColorStop(0.6, '#7d8f8c'), mist.addColorStop(1, '#39484a');
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, 0, 200, 256);
+      for (const [x, h] of [[14, 54], [40, 40], [156, 46], [178, 62]] as const) fill(ctx, '#4a5b5c', [[x - 13, 196], [x - 13, 196 - h], [x, 182 - h], [x + 13, 196 - h], [x + 13, 196]]);
+      // Collar up, hat down. He's got a feeling about the harbourmaster.
+      fill(ctx, '#1b2224', [[48, 256], [56, 186], [82, 166], [122, 166], [148, 186], [156, 256]]);
+      fill(ctx, '#27312f', [[74, 176], [84, 142], [96, 176]]), fill(ctx, '#27312f', [[130, 176], [120, 142], [108, 176]]);
+      disc(ctx, '#c49a7a', 102, 138, 21, 25), fill(ctx, '#b0846a', [[96, 140], [88, 150], [100, 151]]);
+      fill(ctx, '#5b4a3c', [[88, 155], [102, 151], [118, 155], [114, 161], [102, 158], [90, 161]]);
+      disc(ctx, '#151b1c', 102, 122, 40, 7), fill(ctx, '#151b1c', [[78, 120], [82, 92], [102, 98], [122, 92], [126, 120]]), ctx.fillRect(78, 112, 48, 5);
+      for (const x of [94, 111]) disc(ctx, '#141414', x, 137, 2.4, 2);
+      stroke(ctx, '#d9cfb0', 2, [[126, 150], [142, 144]]), disc(ctx, 'rgba(230,226,210,.4)', 150, 134, 9, 6), disc(ctx, 'rgba(230,226,210,.3)', 160, 120, 12, 7);
+    },
+  },
+  patrol: {
+    title: ['FATHOM', 'PATROL'], line: 'Every single episode', colour: '#e07b2f', ink: '#fbe7a0',
+    draw: (ctx) => {
+      const sea = ctx.createLinearGradient(0, 0, 0, 256);
+      sea.addColorStop(0, '#3f9fb0'), sea.addColorStop(1, '#14304f');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, 0, 200, 256);
+      for (let i = 0; i < 5; i++) fill(ctx, 'rgba(190,236,230,.16)', [[20 + i * 40, 0], [44 + i * 40, 0], [6 + i * 44, 256], [-24 + i * 44, 256]]);
+      fill(ctx, 'rgba(250,232,150,.5)', [[132, 150], [200, 112], [200, 196]]);
+      disc(ctx, '#e07b2f', 88, 152, 56, 27), ctx.fillRect(66, 108, 34, 24), fill(ctx, '#b5581f', [[40, 150], [12, 130], [12, 178]]);
+      for (const x of [62, 90, 118]) disc(ctx, '#f6ecc6', x, 150, 10), disc(ctx, '#1d3550', x, 150, 6.4);
+      for (const [x, suit] of [[44, '#c9a23a'], [84, '#a3293a'], [124, '#4f8a5c'], [160, '#d6d2c4']] as const) {
+        fill(ctx, suit, [[x - 13, 256], [x - 11, 222], [x + 11, 222], [x + 13, 256]]);
+        disc(ctx, '#b58a3e', x, 212, 14), disc(ctx, '#173148', x, 212, 9), disc(ctx, '#e8c9a4', x, 213, 6);
+        for (const side of [-2.4, 2.4]) disc(ctx, '#1a1512', x + side, 212, 1);
+      }
+      for (const [x, y, r] of [[176, 92, 5], [164, 76, 3.4], [184, 70, 4]] as const) disc(ctx, 'rgba(230,250,250,.6)', x, y, r);
+    },
+  },
+  allotment: {
+    title: ['ALLOTMENT', 'WARS'], line: 'The complete first spring', colour: '#5f8a3f', ink: '#fff3cd',
+    draw: (ctx) => {
+      ctx.fillStyle = '#bfe0e6', ctx.fillRect(0, 0, 200, 256);
+      ctx.fillStyle = '#6f8f3e', ctx.fillRect(0, 150, 200, 106);
+      for (let i = 0; i < 5; i++) fill(ctx, '#6a4a2e', [[18 + i * 38, 176], [36 + i * 38, 176], [30 + i * 46 - 20, 256], [0 + i * 46 - 20, 256]]);
+      fill(ctx, '#8a5b3a', [[128, 156], [128, 112], [156, 92], [184, 112], [184, 156]]), fill(ctx, '#5c3a26', [[146, 156], [146, 124], [166, 124], [166, 156]]);
+      // Two of them, one marrow, and neither letting go.
+      disc(ctx, '#3f6f2c', 100, 178, 58, 17, -0.06), disc(ctx, '#7aa64c', 98, 173, 48, 6, -0.06);
+      for (const [x, coat, hat, way] of [[44, '#a8452f', '#d8c48a', 1], [156, '#3f5f8a', '#4a4038', -1]] as const) {
+        fill(ctx, coat, [[x - 18, 236], [x - 15, 172], [x + 15, 172], [x + 18, 236]]), stroke(ctx, coat, 9, [[x + way * 6, 182], [x + way * 26, 184]]);
+        disc(ctx, '#e0a987', x, 156, 14, 16), disc(ctx, '#c24a36', x + way * 7, 160, 5, 4);
+        disc(ctx, hat, x, 144, 21, 5), fill(ctx, hat, [[x - 12, 144], [x - 10, 130], [x + 10, 130], [x + 12, 144]]);
+        stroke(ctx, '#33241c', 2.4, [[x + way * 1, 150], [x + way * 10, 154]]), disc(ctx, '#1a1512', x + way * 6, 155, 1.7);
+      }
+    },
+  },
+};
+/** Too many discs, in a box of card that was never going to last. */
+function boxSet(look: string): Group {
+  const { title, line, colour, ink, draw } = SERIES[look] ?? SERIES.whelk!;
+  const front = picture(`box-${look}`, 200, 256, (ctx) => {
+    draw(ctx);
+    title.forEach((word, i) => say(ctx, word, 100, 26 + i * 32, 36, ink, { wide: 186, edge: look === 'allotment' ? '#33501f' : 'rgba(0,0,0,.45)' }));
+    say(ctx, line, 100, 246, 12, ink, { wide: 180, font: SERIF, slant: true, edge: 'rgba(0,0,0,.4)' });
+    speckle(ctx, makeRng(title[0]!.length * 7), 500, 0.1);
+  });
+  const spine = picture(`box-${look}-spine`, 256, 72, (ctx) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, 256, 72);
+    say(ctx, title.join(' '), 128, 30, 30, ink, { wide: 236 });
+    say(ctx, line, 128, 56, 14, ink, { wide: 220, font: SERIF, slant: true });
+  });
+  const parts = new Parts();
+  const [w, t, l] = [0.14, 0.05, 0.18];
+  parts.add(new RoundedBoxGeometry(w, t, l, pieces(2, 1), 0.0012), dull(colour, 0.7), [0, t / 2, 0]);
+  parts.add(new PlaneGeometry(w - 0.002, l - 0.002), printed(front, 0.42), [0, t + 0.0002, 0], FLAT);
+  const side = new PlaneGeometry(l - 0.002, t - 0.002);
+  side.rotateY(-Math.PI / 2);
+  parts.add(side, printed(spine, 0.45), [-w / 2 - 0.0002, t / 2, 0]);
+  // The cases inside it, from the open end.
+  const [dark, pale] = [dull('#1d1d20', 0.5), dull('#cfc8b8', 0.7)];
+  parts.box([0.0008, t - 0.005, l - 0.005], dark, [w / 2, t / 2, 0]);
+  for (let i = 0; i < 4; i++) parts.box([0.0012, 0.0072, l - 0.012], pale, [w / 2 + 0.0002, 0.0085 + i * 0.011, 0]);
+  return parts.build();
+}
+
 // Posters -------------------------------------------------------------------------------------------
 
 /** 256 by 360. */
@@ -498,4 +534,4 @@ function setGuide(look: string): Group {
   return parts.build();
 }
 
-export const PAPER_MODELS = { comic, gameCase, poster, posterUp, setGuide };
+export const PAPER_MODELS = { comic, gameCase, boxSet, poster, posterUp, setGuide };

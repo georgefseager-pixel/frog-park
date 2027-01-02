@@ -323,7 +323,7 @@ function shirt(ctx: Ctx, look: string, rng: Rng): void {
 
 // T-shirts ----------------------------------------------------------------------------
 
-const TEES: Record<string, string> = { wasps: '#26262b', pier: '#5d8788', moth: '#36473b', patrol: '#2b4767', breton: '#ddd6c3', sunrise: '#7b3f35', snail: '#a3a39c', white: '#d9d6cb' };
+const TEES: Record<string, string> = { wasps: '#26262b', pier: '#5d8788', moth: '#36473b', patrol: '#2b4767', breton: '#ddd6c3', sunrise: '#7b3f35', snail: '#a3a39c', white: '#d9d6cb', magnets: '#8f2f2a', gravel: '#d8d3c4', dye: '#d9cfe0', crab: '#2f5f6e', quiz: '#c9a13b', bones: '#1f1f23' };
 
 const lettering = (ctx: Ctx, text: string, x: number, y: number, size: number, colour: string, font = 'bold', wide = 400) => {
   ctx.fillStyle = colour;
@@ -500,6 +500,98 @@ function tShirt(ctx: Ctx, look: string, rng: Rng): void {
     });
     lettering(ctx, 'SALTHOLME SNAIL DERBY', MIDDLE, 436, 32, '#33404a', '900', 320);
   }
+  if (look === 'magnets') {
+    // Horseshoe magnets, dripping.
+    inSquare(ctx, MIDDLE, 290, 250, () => {
+      for (const [x, turn] of [[-0.44, -0.3], [0.44, 0.3]] as const) {
+        ctx.save();
+        ctx.translate(x, -0.06);
+        ctx.rotate(turn);
+        ctx.strokeStyle = '#e8dfc8';
+        ctx.lineWidth = 0.26;
+        ctx.beginPath();
+        ctx.arc(0, 0, 0.36, 0, Math.PI, true);
+        ctx.lineTo(-0.36, 0.34);
+        ctx.moveTo(0.36, 0);
+        ctx.lineTo(0.36, 0.34);
+        ctx.stroke();
+        for (const side of [-1, 1]) area(ctx, '#232126', side * 0.36 - 0.13, 0.34, 0.26, 0.2);
+        ctx.restore();
+      }
+      for (const [dx, y, r] of [[-0.78, 0.72, 0.06], [-0.24, 0.8, 0.075], [0.26, 0.7, 0.06], [0.8, 0.82, 0.07]] as const) {
+        round(ctx, '#8fc4cf', dx, y, r, r * 1.3);
+        shape(ctx, '#8fc4cf', [[dx - r * 0.7, y - r * 0.6], [dx, y - r * 2.6], [dx + r * 0.7, y - r * 0.6]]);
+      }
+    });
+    lettering(ctx, 'WET MAGNETS', MIDDLE, 446, 56, '#e8dfc8', '900', 320);
+    lettering(ctx, 'ALL ATTRACTION NO GRIP', MIDDLE, 476, 20, '#e8dfc8', 'bold', 280);
+  }
+  if (look === 'gravel') {
+    lettering(ctx, 'I', 206, 292, 96, '#26262b', '900');
+    inSquare(ctx, 306, 262, 104, () => {
+      ctx.fillStyle = '#b5382e';
+      ctx.beginPath();
+      ctx.moveTo(0, 0.9);
+      ctx.bezierCurveTo(-1.4, -0.1, -0.75, -1.15, 0, -0.42);
+      ctx.bezierCurveTo(0.75, -1.15, 1.4, -0.1, 0, 0.9);
+      ctx.fill();
+    });
+    lettering(ctx, 'GRAVEL', MIDDLE, 384, 88, '#26262b', '900', 310);
+    for (let i = 0; i < 70; i++) round(ctx, ['#8c867a', '#6f6a60', '#a59d8c'][i % 3]!, MIDDLE - 150 + rng() * 300, 414 + rng() * 32, 4 + rng() * 5, 3 + rng() * 3);
+  }
+  if (look === 'dye') {
+    const tones = ['#c2456a', '#d9883a', '#e0c246', '#5f9a5c', '#3f79a8', '#7d4f9a'];
+    for (const [x, y, reach] of [[MIDDLE, 300, 420], [SLEEVE + 116, 200, 260]] as const)
+      for (let i = 0; i < 1500; i++) {
+        const out = Math.sqrt(rng()) * reach;
+        const around = rng() * Math.PI * 2;
+        ctx.globalAlpha = 0.5;
+        round(ctx, tones[Math.floor(((around / (Math.PI * 2)) * 12 + out / 46) % 6)]!, x + Math.cos(around) * out, y + Math.sin(around) * out, 9 + rng() * 15);
+        ctx.globalAlpha = 1;
+      }
+  }
+  if (look === 'crab') {
+    inSquare(ctx, MIDDLE, 310, 290, () => {
+      const [shell, dark] = ['#e07a42', '#b5532a'];
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 4; i++) line(ctx, shell, 0.07, [[side * 0.4, 0.1 + i * 0.07], [side * (0.78 - i * 0.03), -0.02 + i * 0.16], [side * (0.92 - i * 0.06), 0.28 + i * 0.16]]);
+        line(ctx, shell, 0.12, [[side * 0.4, -0.02], [side * 0.72, -0.24], [side * 0.6, -0.5]]);
+        round(ctx, shell, side * 0.58, -0.62, 0.2, 0.24);
+        shape(ctx, base, [[side * 0.52, -0.96], [side * 0.7, -0.92], [side * 0.58, -0.58]]);
+        line(ctx, shell, 0.045, [[side * 0.14, -0.16], [side * 0.17, -0.38]]);
+        round(ctx, '#f0e6cf', side * 0.17, -0.42, 0.075);
+        round(ctx, '#1a1a1e', side * 0.17, -0.41, 0.035);
+      }
+      round(ctx, shell, 0, 0.12, 0.56, 0.36);
+      round(ctx, dark, 0, 0.27, 0.4, 0.15);
+      round(ctx, shell, 0, 0.2, 0.4, 0.15);
+    });
+    lettering(ctx, 'NOT TODAY', MIDDLE, 480, 44, '#f0e6cf', '900', 270);
+  }
+  if (look === 'quiz') {
+    lettering(ctx, 'THE IDLE BADGER', MIDDLE, 208, 30, '#3a2a1c', '900', 300);
+    lettering(ctx, 'PUB QUIZ', MIDDLE, 282, 76, '#3a2a1c', '900', 320);
+    area(ctx, '#3a2a1c', MIDDLE - 150, 300, 300, 5);
+    lettering(ctx, '3RD', MIDDLE, 400, 108, '#8f2f2a', '900', 320);
+    lettering(ctx, 'OUT OF THREE', MIDDLE, 442, 34, '#3a2a1c', 'bold', 300);
+  }
+  if (look === 'bones') {
+    const bone = '#d9d4c2';
+    for (let i = 0; i < 6; i++) {
+      const [y, half] = [172 + i * 42, 112 - Math.abs(i - 2) * 9];
+      for (const side of [-1, 1]) {
+        ctx.strokeStyle = bone;
+        ctx.lineWidth = 15;
+        ctx.beginPath();
+        ctx.moveTo(MIDDLE + side * 14, y);
+        ctx.quadraticCurveTo(MIDDLE + side * half, y - 6, MIDDLE + side * half, y + 34);
+        ctx.stroke();
+      }
+    }
+    for (let i = 0; i < 11; i++) area(ctx, bone, MIDDLE - 13, 160 + i * 31, 26, 22);
+    for (const side of [-1, 1]) round(ctx, bone, MIDDLE + side * 62, 510, 52, 34), round(ctx, base, MIDDLE + side * 62, 512, 22, 15), line(ctx, bone, 13, [[MIDDLE + side * 20, 140], [MIDDLE + side * 128, 122]]);
+    line(ctx, bone, 20, [[SLEEVE + 116, 30], [SLEEVE + 116, 420]]);
+  }
   if (look === 'white') {
     ctx.strokeStyle = 'rgba(60,54,46,0.35)';
     ctx.lineWidth = 2;
@@ -513,7 +605,7 @@ function tShirt(ctx: Ctx, look: string, rng: Rng): void {
   for (const y of [34, 606]) area(ctx, 'rgba(16,12,10,0.3)', 0, y, BODY, 2.5);
   area(ctx, 'rgba(16,12,10,0.3)', BODY, 560, 240, 2.5);
   // Washed a good many times, so the print has started to crack.
-  if (look !== 'white' && look !== 'breton') for (let i = 0; i < 520; i++) area(ctx, base, between(rng, 130, 430), between(rng, 160, 500), between(rng, 1, 5), between(rng, 0.8, 2));
+  if (look !== 'white' && look !== 'breton' && look !== 'dye') for (let i = 0; i < 520; i++) area(ctx, base, between(rng, 130, 430), between(rng, 160, 500), between(rng, 1, 5), between(rng, 0.8, 2));
   speckle(ctx, rng, 7000, 0.08);
 }
 

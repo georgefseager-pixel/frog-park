@@ -232,7 +232,7 @@ const FITTED: Readonly<Record<Trade, (shop: Shop) => void>> = {
     if (house.chance(0.3)) shop.big(house.pick(['dollsHouse', 'telescope', 'longcase', 'chest', 'blanketBox']));
     const cases = shop.shelves(0, house.pick([1, 1, 2]), 'bookcase');
     for (const unit of cases) for (const level of [0, 1, 2, 3, 4]) shop.row(unit, level, house.chance(0.25) ? { comic: 1 } : { book: 5, film: 2, lessonBook: 0.5, gameCase: 0.3 });
-    shop.stock(shop.shelves(0, 4), [ORNAMENTS, SOFT, { ...ORNAMENTS, lampshade: 1.5, tableLamp: 1.5 }, { record: 3, film: 2, gameCase: 0.5, cartridge: 0.3 }, { ...ACTION, ...SMALL, ...PLAY }, { glass: 2, mug: 3, plate: 2, teapot: 1, tankard: 0.6 }], shop.left * 0.85);
+    shop.stock(shop.shelves(0, 4), [ORNAMENTS, SOFT, { ...ORNAMENTS, lampshade: 1.5, tableLamp: 1.5 }, { record: 3, film: 2, boxSet: 0.3, gameCase: 0.5, cartridge: 0.3 }, { ...ACTION, ...SMALL, ...PLAY }, { glass: 2, mug: 3, plate: 2, teapot: 1, tankard: 0.6 }], shop.left * 0.85);
     shop.window({ ...ORNAMENTS, ...SOFT, radio: 1, lampshade: 1, tableLamp: 1, stuffedOwl: 0.3, stuffedFox: 0.2, binoculars: 0.5, topHat: 0.4 }, [5, 8]);
     shop.hung({ picture: 4, poster: 1.5, mirror: 1, wallClock: 1, guitar: 0.3, coat: 1.6 }, [3, 5]);
     shop.boxes(['clothes', 'packed', 'shoes', 'toys', 'songs', 'crockery', 'tricks'], [2, 4]);
@@ -279,7 +279,7 @@ const FITTED: Readonly<Record<Trade, (shop: Shop) => void>> = {
     if (house.chance(STOCK.jukebox)) shop.big('jukebox');
     for (let i = whole(house.rng, [0, 2]); i > 0; i--) house.hang('guitar', room);
     for (const type of ['keyboard', 'violin'] as const) if (house.chance(0.35)) house.about(room, type) ?? house.loose(type, room);
-    shop.stock(shop.shelves(0, 6), [{ record: 1 }, { record: 5, lessonBook: 1 }, { film: 1 }, { gameCase: 3, cartridge: 1, film: 1 }, { radio: 1, recordPlayer: 0.5, controller: 0.5, console: 0.15, handheld: 0.15, filmPlayer: 0.4 }]);
+    shop.stock(shop.shelves(0, 6), [{ record: 1 }, { record: 5, lessonBook: 1 }, { film: 1, boxSet: 0.12 }, { gameCase: 3, cartridge: 1, film: 1, boxSet: 0.2 }, { radio: 1, recordPlayer: 0.5, controller: 0.5, console: 0.15, handheld: 0.15, filmPlayer: 0.4 }]);
     shop.window({ record: 4, radio: 1, recordPlayer: 0.6, film: 1, gameCase: 1 }, [4, 7]);
     shop.hung({ poster: 1 }, [2, 4]);
     shop.about({ record: 2, cartridge: 1, batteries: 1, mug: 1 }, [1, 3]);

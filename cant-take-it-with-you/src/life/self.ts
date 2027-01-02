@@ -8,7 +8,9 @@ import { MOODS } from '../tuning';
 /** The four things anybody has a taste in. */
 export const ARTS = ['books', 'music', 'films', 'games'] as const;
 export type Art = (typeof ARTS)[number];
-const MADE_OF: Readonly<Partial<Record<TypeKey, Art>>> = { book: 'books', record: 'music', film: 'films', cartridge: 'games', arcade: 'games', pinball: 'games', handheld: 'games', comic: 'books' };
+const MADE_OF: Readonly<Partial<Record<TypeKey, Art>>> = { book: 'books', record: 'music', film: 'films', cartridge: 'games', arcade: 'games', pinball: 'games', handheld: 'games', comic: 'books', boxSet: 'films' };
+/** And the same for what comes in a box of six. */
+const BOX_KINDS: Readonly<Record<string, string>> = { whelk: 'Thriller', patrol: 'Science fiction', allotment: 'Comedy' };
 /** What a comic would be if it were a book, for anyone who likes that sort of thing. */
 const COMIC_KINDS: Readonly<Record<string, string>> = { heron: 'Crime', thunder: 'Adventure', xul: 'Science fiction', marsh: 'Horror', squad: 'Adventure', gran: 'Funny', space: 'Science fiction', dogs: 'Crime', romance: 'Romance', quiz: 'Reference' };
 /** What kind of game each is. A book says so on the cover. */
@@ -19,10 +21,11 @@ export const artOf = (type: TypeKey): Art | null => MADE_OF[type] ?? null;
 export function genreOf(type: TypeKey, variation: number): string {
   const { works, variations } = typeOf(type);
   if (type === 'comic') return COMIC_KINDS[variations[variation]!.look]!;
+  if (type === 'boxSet') return BOX_KINDS[variations[variation]!.look]!;
   return works?.games ? GAME_KINDS[works.games[variation]!]! : (variations[variation]!.detail ?? '');
 }
 /** Every sort there is to be found, and nothing that isn't. */
-export const genresOf = (art: Art): readonly string[] => [...new Set(TYPE_KEYS.filter((type) => MADE_OF[type] === art && type !== 'comic').flatMap((type) => typeOf(type).variations.map((_, i) => genreOf(type, i))))].sort();
+export const genresOf = (art: Art): readonly string[] => [...new Set(TYPE_KEYS.filter((type) => MADE_OF[type] === art && type !== 'comic' && type !== 'boxSet').flatMap((type) => typeOf(type).variations.map((_, i) => genreOf(type, i))))].sort();
 
 export type Taste = { readonly loves?: string; readonly hates?: string };
 export type Tastes = Readonly<Partial<Record<Art, Taste>>>;

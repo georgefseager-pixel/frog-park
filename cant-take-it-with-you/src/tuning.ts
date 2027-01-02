@@ -490,7 +490,7 @@ export const STOCK = {
   /** How often a shelf has nothing on it at all. */
   bare: 0.14,
   /** The most there ever is of some things on one shop's shelves. */
-  most: { figure: 4, fenling: 5, tin: 3, jar: 2, packet: 2, longLife: 1, bottle: 3, bread: 2, batteries: 2, film: 34, gameCase: 12, cartridge: 2, record: 28, radio: 2, console: 1, handheld: 1, setGuide: 1, hero: 9, lessonBook: 4, book: 190 } as Readonly<Record<string, number>>,
+  most: { figure: 4, fenling: 5, tin: 3, jar: 2, packet: 2, longLife: 1, bottle: 3, bread: 2, batteries: 2, film: 34, boxSet: 2, gameCase: 12, cartridge: 2, record: 28, radio: 2, console: 1, handheld: 1, setGuide: 1, hero: 9, lessonBook: 4, book: 190 } as Readonly<Record<string, number>>,
   /** A shop keeps the games themselves behind the counter, and somebody's had those. */
   inCase: 0.12,
   giantToy: 0.3,
@@ -1016,6 +1016,8 @@ export const EVERYDAY = {
     smoker: 0.32, films: 0.25,
     /** In a house with a television: if you haven't got one, and if you have. */
     filmPlayer: [0.28, 0.06],
+    /** In a house without anything to play one on, and in a house with. */
+    boxSet: [0.03, 0.3],
   },
   /** For each street and each instrument, in the same way. */
   instruments: [0.13, 0.03],
@@ -1088,6 +1090,8 @@ export const EVENING = {
   things: {
     book: { eases: 0.11, lasts: 0.6, least: 0.2 },
     film: { eases: 0.16, lasts: 0.6, least: 0.2 },
+    /** There's always another one. */
+    boxSet: { eases: 0.17, lasts: 0.9, least: 0.4 },
     record: { eases: 0.08, lasts: 0.85, least: 0.45 },
     cartridge: { eases: 0.13, lasts: 0.85, least: 0.45 },
     arcade: { eases: 0.14, lasts: 0.85, least: 0.45 },

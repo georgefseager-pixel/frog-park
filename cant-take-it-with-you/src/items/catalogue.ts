@@ -39,10 +39,12 @@ export type Wear = {
 /** What gets used up. Litres of fuel, hours of charge, hours of spring, meals of gas, cups of water and beans, and how many more times there are in anything else. */
 export type Stuff = 'fuel' | 'charge' | 'wind' | 'gas' | 'water' | 'beans' | 'goes';
 /** What can be fitted into something else. */
-export type PartKey = 'batteries' | 'fuse' | 'clockKey' | 'controller' | 'cartridge' | 'record' | 'extensionLead' | 'canister' | 'film' | 'lampshade' | 'bigLampshade';
+export type PartKey = 'batteries' | 'fuse' | 'clockKey' | 'controller' | 'cartridge' | 'record' | 'extensionLead' | 'canister' | 'film' | 'boxSet' | 'lampshade' | 'bigLampshade';
 /** Somewhere a part goes, and what the buttons call it. */
 export type Slot = {
   readonly takes: PartKey;
+  /** Something else that goes in it just as well. */
+  readonly or?: PartKey;
   readonly fit: string;
   readonly out: string;
   /** Said when it's missing and nothing will happen without it. */
@@ -50,6 +52,8 @@ export type Slot = {
   /** Where the part can be seen once it's in, as a spot in the model. */
   readonly at?: string;
 };
+/** Whether a part would go in there. */
+export const goesIn = (slot: Slot | undefined, type: string | undefined): boolean => !!slot && !!type && (slot.takes === type || slot.or === type);
 /** `new` is how much is in one that nobody has used. Each unit adds its weight in kilograms. */
 export type Tank = { readonly most: number; readonly new: number; readonly weighs?: number };
 
@@ -256,6 +260,11 @@ const DRAWER_THINGS = {
       { look: 'check', detail: 'Red check' },
       { look: 'stripe', detail: 'Blue stripes' },
       { look: 'lighthouse', detail: 'Lighthouse' },
+      { look: 'birds', detail: 'Garden birds' },
+      { look: 'knots', detail: 'Useful knots' },
+      { look: 'cake', detail: 'Nan’s fruit cake' },
+      { look: 'cats', detail: 'Cats of the Coast' },
+      { look: 'biscuits', detail: 'Know Your Biscuits' },
     ],
   },
   letter: {
@@ -628,6 +637,14 @@ const ORNAMENTS = {
       { look: 'blue', detail: 'Blue' },
       { look: 'white', detail: 'White' },
       { look: 'stripe', detail: 'Striped' },
+      { look: 'dad', detail: 'World’s Second Best Dad' },
+      { look: 'soup', detail: 'This Is Soup' },
+      { look: 'pier', detail: 'Saltholme Pier' },
+      { look: 'patrol', detail: 'Fathom Patrol' },
+      { look: 'moth', detail: 'Not a Butterfly' },
+      { look: 'spots', detail: 'Spotty' },
+      { look: 'cat', detail: 'Cat' },
+      { look: 'frog', detail: 'Frog in the bottom' },
     ],
   },
   book: {
@@ -685,6 +702,12 @@ const ORNAMENTS = {
       { look: 'red', detail: 'Red hat' },
       { look: 'blue', detail: 'Blue hat' },
       { look: 'green', detail: 'Green hat' },
+      { look: 'fishing', detail: 'Fishing' },
+      { look: 'gold', detail: 'Gold' },
+      { look: 'astronaut', detail: 'Astronaut' },
+      { look: 'pirate', detail: 'Pirate' },
+      { look: 'zombie', detail: 'Zombie' },
+      { look: 'deckchair', detail: 'On holiday' },
     ],
   },
   bottle: {
@@ -858,6 +881,11 @@ const ORNAMENTS = {
       { look: 'ship', detail: 'Ship' },
       { look: 'hills', detail: 'Hills' },
       { look: 'flowers', detail: 'Flowers' },
+      { look: 'cow', detail: 'Prize cow' },
+      { look: 'dog', detail: 'Dog in a ruff' },
+      { look: 'squares', detail: 'Squares' },
+      { look: 'pier', detail: 'Saltholme Pier' },
+      { look: 'chips', detail: 'Still life with chips' },
     ],
   },
   mirror: {
@@ -2049,7 +2077,7 @@ const EVERYDAY = {
     footprint: { cols: 4, rows: 3 },
     size: [0.345, 0.05, 0.27],
     weight: 2,
-    slots: [{ takes: 'film', fit: 'Put in the film', out: 'Take out the film', needs: 'Needs a film', at: 'tray' }],
+    slots: [{ takes: 'film', or: 'boxSet', fit: 'Put in the film', out: 'Take out the film', needs: 'Needs a film', at: 'tray' }],
     works: { does: 'show', verbs: ['Play', 'Stop'], draws: 1, burns: 0.04, beside: { type: 'television', near: 2.5, needs: 'Needs a television' } },
     model: 'filmPlayer',
     variations: [{ look: 'silver', detail: 'Silver' }],
@@ -2236,6 +2264,12 @@ const CLOTHES = {
       { look: 'sunrise', detail: 'Sunrise' },
       { look: 'snail', detail: 'Snail racing' },
       { look: 'white', detail: 'White' },
+      { look: 'magnets', detail: 'Wet Magnets' },
+      { look: 'gravel', detail: 'I Love Gravel' },
+      { look: 'dye', detail: 'Tie-dye' },
+      { look: 'crab', detail: 'Crab' },
+      { look: 'quiz', detail: 'Pub quiz' },
+      { look: 'bones', detail: 'Skeleton' },
     ],
     wear: { on: 'top', tears: WEAR.tears.thin },
   },

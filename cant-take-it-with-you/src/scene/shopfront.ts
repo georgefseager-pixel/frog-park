@@ -306,7 +306,7 @@ function blind(a: number, b: number, line: number, [one, other]: readonly [strin
     group.add(mesh);
   }
   const iron = matt('#4b4842');
-  group.add(box([b - a, 0.03, 0.03], [(a + b) / 2, top - drop - 0.005, line - out + 0.02], iron), box([b - a + 0.06, 0.1, 0.1], [(a + b) / 2, top + 0.02, line - 0.04], iron));
+  group.add(box([b - a, 0.03, 0.03], [(a + b) / 2, top - drop - 0.005, line - out + 0.02], iron), box([b - a + 0.06, 0.1, 0.1], [(a + b) / 2, top + 0.015, line - 0.04], iron));
   for (const x of [a + 0.03, b - 0.03]) {
     const arm = box([0.022, 0.022, Math.hypot(out, 0.5)], [x, top - drop / 2 - 0.27, line - out / 2], iron);
     arm.rotation.x = -Math.atan2(0.2, out);
@@ -374,8 +374,8 @@ export function shopfront(plan: Plan, house: HousePlan): Group {
   group.add(wall('front', line - 0.05, -0.0001, { from: a, to: b, low: ground - 0.02, high: top }, holes, timber));
   // The edges of it, round each opening.
   for (const { from: p, to: q, low, high } of holes) {
-    for (const [x, way] of [[p, 1], [q, -1]] as const) group.add(box([0.012, high - low, 0.056], [x + way * 0.005, (low + high) / 2, line - 0.024], timber));
-    group.add(box([q - p, 0.012, 0.056], [(p + q) / 2, high - 0.005, line - 0.024], timber));
+    for (const [x, way] of [[p, 1], [q, -1]] as const) group.add(box([0.016, high - low, 0.052], [x + way * 0.006, (low + high) / 2, line - 0.026], timber));
+    group.add(box([q - p, 0.012, 0.052], [(p + q) / 2, high - 0.005, line - 0.026], timber));
   }
   // Panels under the windows, and a bar across above them.
   for (const { at, width, bottom, kind } of openings) {
@@ -392,9 +392,16 @@ export function shopfront(plan: Plan, house: HousePlan): Group {
     }
     group.add(box([width + 0.14, 0.05, 0.15], [at, bottom - 0.03, line - 0.09], timber));
   }
+  // Next to another shop, it stops where the other one starts.
+  const beside = (x: number) => plan.houses.some((other) => other !== house && Math.min(Math.abs(other.outer.x0 - x), Math.abs(other.outer.x1 - x)) < 0.12);
+  const [least, most] = [beside(a) ? a : a - 0.1, beside(b) ? b : b + 0.1];
+  const trimmed = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const [p, q] = [Math.max(x - w / 2, least), Math.min(x + w / 2, most)];
+    return box([q - p, h, d], [(p + q) / 2, y, z], timber);
+  };
   // Pilasters, with a foot and a bracket at the top of each.
   for (const x of [a + 0.1, b - 0.1]) {
-    group.add(box([0.2, top - ground, 0.1], [x, (top + ground) / 2, line - 0.06], timber), box([0.24, 0.26, 0.14], [x, ground + 0.13, line - 0.07], timber), box([0.1, top - 0.75, 0.012], [x, 1.16, line - 0.114], shade));
+    group.add(box([0.2, top - ground, 0.1], [x, (top + ground) / 2, line - 0.06], timber), trimmed(0.24, 0.26, 0.14, x, ground + 0.13, line - 0.07), box([0.1, top - 0.75, 0.012], [x, 1.16, line - 0.114], shade));
   }
   // The board with the name on, leaning out a little so that you can read it from the pavement.
   const tall = 0.58;
@@ -409,8 +416,8 @@ export function shopfront(plan: Plan, house: HousePlan): Group {
   const behind = box([b - a - 0.42, tall + 0.02, 0.05], [middle, y, line - 0.172], timber);
   behind.rotation.x = -0.09;
   group.add(sign, behind);
-  for (const x of [a + 0.11, b - 0.11]) group.add(box([0.22, tall + 0.1, 0.22], [x, y, line - 0.11], timber), box([0.26, 0.05, 0.26], [x, y + tall / 2 + 0.07, line - 0.12], timber));
-  group.add(box([b - a + 0.06, 0.06, 0.3], [middle, y + tall / 2 + 0.06, line - 0.13], timber), box([b - a + 0.02, 0.05, 0.22], [middle, y + tall / 2 + 0.01, line - 0.1], timber));
+  for (const x of [a + 0.11, b - 0.11]) group.add(box([0.22, tall + 0.1, 0.22], [x, y, line - 0.11], timber), trimmed(0.26, 0.05, 0.26, x, y + tall / 2 + 0.07, line - 0.12));
+  group.add(trimmed(b - a + 0.06, 0.06, 0.3, middle, y + tall / 2 + 0.06, line - 0.13), trimmed(b - a + 0.02, 0.05, 0.22, middle, y + tall / 2 + 0.01, line - 0.1));
   if (front.blind) group.add(blind(a + 0.24, b - 0.24, line - 0.06, front.blind));
   if (pub) {
     const door = plan.doors.find(({ kind, x }) => kind === 'front' && x > outer.x0 && x < outer.x1)!;

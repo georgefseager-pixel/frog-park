@@ -3,7 +3,7 @@
  * about any one machine. What each one needs is in the catalogue.
  */
 import { GROWING, POWER } from '../tuning';
-import { typeOf, type PartKey, type Slot, type Stuff, type TypeKey } from './catalogue';
+import { goesIn, typeOf, type Slot, type Stuff, type TypeKey } from './catalogue';
 import { drawerOf, siteOf, type Item, type ItemStore } from './store';
 import { contentsOf } from './vessels';
 
@@ -48,7 +48,7 @@ export class Workings {
   slotFor(id: string, type: TypeKey): { readonly index: number; readonly slot: Slot; readonly instead: Item | null } | null {
     const { slots = [] } = typeOf(this.store.get(id).type);
     const parts = this.store.partsOf(id);
-    const fitting = slots.flatMap((slot, index) => (slot.takes === (type as PartKey) ? [{ index, slot, instead: parts[index] ?? null }] : []));
+    const fitting = slots.flatMap((slot, index) => (goesIn(slot, type) ? [{ index, slot, instead: parts[index] ?? null }] : []));
     return fitting.find(({ instead }) => !instead) ?? fitting.at(-1) ?? null;
   }
 
@@ -151,7 +151,7 @@ export class Workings {
     for (const [i, { needs }] of slots.entries()) {
       const part = parts[i];
       if (!part) {
-        if (needs && slots[i]!.takes !== besides) return needs;
+        if (needs && !goesIn(slots[i], besides)) return needs;
         continue;
       }
       const empty = (Object.keys(typeOf(part.type).holds ?? {}) as Stuff[]).find((stuff) => store.levelOf(part.id, stuff) <= NONE);

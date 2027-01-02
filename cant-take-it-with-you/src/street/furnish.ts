@@ -93,7 +93,7 @@ const WORTH: Partial<Record<TypeKey, number>> = {
   bear: 1, rabbit: 1, gnome: 0.8, globe: 1, radio: 0.8, record: 0.3, recordPlayer: 1, stagHead: 1, roadSign: 1, cone: 0.5, vase: 0.4, mug: 0.12, book: 0.1,
   tableLamp: 0.6, wallClock: 0.6, mirror: 0.5, picture: 0.4, longcase: 1, floorLamp: 0.4, rug: 0.4, kettle: 0.4, toyRobot: 1, toyCar: 0.6, locomotive: 1, railway: 1, track: 0.2,
   mantelClock: 1, alarmClock: 0.7, stuffedFox: 1, stuffedOwl: 1, birdcage: 1, binoculars: 1, telescope: 1, topHat: 1, cards: 0.3, divingHelmet: 1, flippers: 0.7, guitar: 1, wateringCan: 0.5, seeds: 0.2, figure: 0.4,
-  generator: 1, arcade: 1, console: 1, controller: 0.6, cartridge: 0.5, handheld: 1, espresso: 1, beans: 0.5, campingStove: 1, canister: 0.6, lantern: 0.8, extensionLead: 0.6, fuse: 0.2, clockKey: 0.3,
+  generator: 1, arcade: 1, boxSet: 0.8, console: 1, controller: 0.6, cartridge: 0.5, handheld: 1, espresso: 1, beans: 0.5, campingStove: 1, canister: 0.6, lantern: 0.8, extensionLead: 0.6, fuse: 0.2, clockKey: 0.3,
   leatherJacket: 1, coat: 0.3, tShirt: 0.1, slippers: 0.4, runningShoes: 1, woollyHat: 0.4, flatCap: 0.4, toolBelt: 1, bumBag: 1, schoolBag: 1, holdall: 1, hikingRucksack: 1, bigRucksack: 1,
 };
 export const worthOf = ({ type, variation }: Pick<Thing, 'type' | 'variation'>): number => (typeOf(type).variations[variation]?.off ? 0 : (WORTH[type] ?? 0));

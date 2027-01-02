@@ -403,7 +403,7 @@ describe('saving', () => {
 
 describe('the films', () => {
   it('has something on every one of them, for as long as it’s left on', () => {
-    expect(Object.keys(FILMS).sort()).toEqual(typeOf('film').variations.map(({ look }) => look).sort());
+    expect(Object.keys(FILMS).sort()).toEqual([...typeOf('film').variations, ...typeOf('boxSet').variations].map(({ look }) => look).sort());
     for (const look of Object.keys(FILMS)) {
       const marks: string[] = [];
       const pen = new Proxy({}, { get: (_, name) => (...of: unknown[]) => void marks.push(`${String(name)} ${of.map((each) => (typeof each === 'number' ? Math.round(each) : each)).join()}`) });

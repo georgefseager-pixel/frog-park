@@ -23,8 +23,8 @@ function camera(x: number, y: number, z: number, yaw: number, pitch: number, asp
 describe('what you can see into', () => {
   it('is every room with anything in a straight line from you, and the right part of the picture', () => {
     let [met, most, rooms] = [0, 0, 0];
-    for (const seed of [3, 7, 11, 12, 21, 30]) {
-      const { world } = street(RAPIER, seed);
+    for (const [seed, region] of [[3, 'suburbs'], [7, 'suburbs'], [11, 'suburbs'], [12, 'suburbs'], [21, 'suburbs'], [30, 'suburbs'], [5, 'highStreet'], [9, 'highStreet'], [17, 'highStreet']] as const) {
+      const { world } = street(RAPIER, seed, 1, region);
       const { plan, doors, windows } = world;
       const rng = makeRng(seed);
       // About half of them open.

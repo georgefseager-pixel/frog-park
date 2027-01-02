@@ -228,6 +228,62 @@ function bank(pen: Pen, t: number): void {
   for (let i = 0; i < 12; i++) pen.line(4 + i * 4 + dice(i) * 3, 58, 4 + i * 4 + Math.sin(t + i) * 2, 30 + dice(i) * 10, '#2f5c33');
 }
 
+function harbour(pen: Pen, t: number): void {
+  sky(pen, '#5d6d70', '#748587', '#8b9a99', '#9ba8a4');
+  for (let i = 0; i < 9; i++) {
+    const [x, tall] = [i * 15 - 4, 20 + dice(i + 3) * 16];
+    pen.box(x, 62 - tall, 14, tall, ['#4c5a5c', '#586668', '#435052'][i % 3]!);
+    for (let j = 0; j < 7; j++) pen.box(x + j, 62 - tall - j, 14 - j * 2, 1, '#3a4648');
+    if (dice(i + Math.floor(t / 4)) > 0.55) pen.box(x + 5, 62 - tall * 0.6, 3, 4, '#e6c77a');
+  }
+  pen.box(0, 62, WIDE, 4, '#5f5a50');
+  sea(pen, t, 66, '#3d4c50', '#6f8286');
+  // Fog, in off the water.
+  for (let i = 0; i < 26; i++) {
+    const long = 16 + dice(i + 2) * 34;
+    pen.box(wrap(dice(i) * 190 + t * (2 + dice(i + 8) * 4), 190) - 50, 46 + dice(i + 6) * 32, long, 1, i % 2 ? '#9aa8a6' : '#87979a');
+  }
+}
+const WHELK = { coat: '#2b3330', legs: '#1d2322', hat: '#161b1b' };
+function below(pen: Pen, t: number): void {
+  sky(pen, '#3f9fb0', '#2f8399', '#256a84', '#1c506d', '#163c57');
+  for (let i = 0; i < 4; i++) pen.line(20 + i * 34, 0, 4 + i * 34 + Math.sin(t * 0.5 + i) * 6, 80, '#4aaabb', 3);
+  for (let i = 0; i < 14; i++) pen.box(dice(i) * WIDE, wrap(dice(i + 20) * TALL - t * (6 + dice(i) * 9), TALL), 2, 2, '#a8e0e2');
+  for (let x = 0; x < WIDE; x++) pen.box(x, 84 + Math.sin(x * 0.11) * 3, 1, 14, '#b59a63');
+}
+function submarine(pen: Pen, x: number, y: number, t: number): void {
+  for (let i = 0; i < 24; i += 2) pen.box(x + 25 + i, y - i * 0.35 + 2, 2, 3 + i * 0.7, '#6fb6b4');
+  pen.disc(x, y + 3, 10, '#e07b2f');
+  pen.box(x, y - 6, 18, 20, '#e07b2f');
+  pen.disc(x + 17, y + 3, 10, '#e07b2f');
+  pen.box(x + 4, y - 13, 11, 8, '#c9681f');
+  pen.box(x + 8, y - 18, 2, 6, '#8d4a1a');
+  pen.box(x + 8, y - 18, 6, 2, '#8d4a1a');
+  for (const dx of [0, 9, 18]) pen.disc(x + dx, y + 2, 3, '#f6ecc6');
+  const spin = Math.floor(t * 12) % 2;
+  pen.box(x - 15, y - 2 + spin * 3, 3, 10 - spin * 6, '#8d4a1a');
+}
+function plots(pen: Pen, t: number): void {
+  sky(pen, '#9fd2e6', '#b7dfea', '#d2ecee');
+  for (let i = 0; i < 3; i++) pen.disc(wrap(dice(i) * 160 + t * 3, 160) - 16, 12 + i * 7, 7, '#f2f6f4');
+  pen.box(0, 42, WIDE, 8, '#5f8a3f');
+  pen.box(0, 48, WIDE, 48, '#7fa04a');
+  for (let i = 0; i < 5; i++) pen.box(0, 62 + i * 8, WIDE, 3, '#6a4a2e');
+  for (const [x, tone] of [[8, '#8a5b3a'], [98, '#5b7f8c']] as const) {
+    pen.box(x, 28, 22, 24, tone);
+    for (let j = 0; j < 8; j++) pen.box(x - 2 + j, 28 - j, 26 - j * 2, 1, '#4a3a30');
+    pen.box(x + 7, 36, 8, 16, '#3a2a20');
+  }
+  for (let i = 0; i < 20; i++) pen.box(4 + i * 6.4, 58 + (i % 3) * 8, 3, 4, i % 4 ? '#4f8a34' : '#c9d27a');
+}
+const DORIS = { coat: '#a8452f', legs: '#4a3b34', hat: '#d8c48a' };
+const LEN = { coat: '#3f5f8a', legs: '#33302e', hat: '#4a4038' };
+function marrow(pen: Pen, x: number, y: number, long: number): void {
+  pen.box(x + 2, y, long - 4, 7, '#3f6f2c');
+  pen.box(x, y + 1, long, 5, '#3f6f2c');
+  pen.box(x + 2, y + 2, long - 4, 1, '#8fbf5a');
+}
+
 export const FILMS: Readonly<Record<string, readonly Shot[]>> = {
   ferry: [
     title(['THE LAST', 'FERRY'], '#e9e2cf', (pen, t) => { night(pen, t); sea(pen, t, 56, '#0c1624', '#35506b'); }),
@@ -397,6 +453,72 @@ export const FILMS: Readonly<Record<string, readonly Shot[]>> = {
       pen.box(x + 4, y + 1, 9, 7, '#7a5238');
       pen.box(x + 10, y + 3, 1, 1, '#14100d');
       for (let i = 0; i < 7; i++) pen.box(x + 8 - i * 5, wrap(y - 4 - i * 6 - t * 9, 60), 2, 2, '#bfe0dc');
+    }],
+  ],
+  whelk: [
+    title(['INSPECTOR', 'WHELK'], '#e6dcc0', harbour),
+    [10, (pen, t) => {
+      harbour(pen, t);
+      somebody(pen, 10 + t * 5, 62, WHELK, { gait: t * 0.9 });
+      // Somebody's boots, under somebody's tarpaulin.
+      pen.box(96, 56, 22, 6, '#3f5a52');
+      pen.box(117, 57, 5, 2, '#1a1512');
+      pen.box(117, 60, 5, 2, '#1a1512');
+      if (t > 7.5) pen.shout('MORNING, CONSTABLE', WIDE / 2, 78, '#e6dcc0');
+    }],
+    [9, (pen, t) => {
+      pen.fill('#2b2622');
+      pen.box(10, 10, 46, 40, '#566a70');
+      for (let i = 0; i < 12; i++) pen.box(12 + dice(i) * 42, 10 + wrap(dice(i + 4) * 40 + t * 40, 38), 1, 4, '#8fa4a8');
+      pen.box(31, 10, 2, 40, '#1d1916');
+      pen.box(0, 66, WIDE, 30, '#5b4130');
+      somebody(pen, 92, 74, { coat: '#7d3b34', legs: '#2a2422' }, { size: 2 });
+      somebody(pen, 44 + ease(part(t, 2, 5)) * 18, 74, WHELK, { size: 2 });
+      pen.disc(79, 62, 3, '#e6c77a');
+      if (t > 5) pen.shout(t < 7 ? 'YOU SAID IT WAS A COD' : 'IT WAS A HADDOCK', WIDE / 2, 79, '#e6dcc0');
+    }],
+  ],
+  patrol: [
+    title(['FATHOM', 'PATROL'], '#fbe7a0', below),
+    [10, (pen, t) => {
+      below(pen, t);
+      submarine(pen, -20 + t * 15, 44 + Math.sin(t * 1.6) * 5, t);
+      for (let i = 0; i < 6; i++) pen.box(wrap(120 - t * 20 + i * 9, 150) - 10, 66 + (i % 3) * 5 + Math.sin(t * 3 + i), 5, 2, i % 2 ? '#f0c24e' : '#e9776a');
+    }],
+    [11, (pen, t) => {
+      below(pen, t);
+      // All of them, in a row, walking very slowly.
+      [['#d6d2c4'], ['#a3293a'], ['#c9a23a'], ['#4f8a5c'], ['#4a6ea8']].forEach(([suit], i) => {
+        const x = -40 + t * 11 + i * 15;
+        const up = Math.abs(Math.sin(t * 2 + i)) * 2;
+        pen.box(x - 3, 74 - up, 7, 11, suit!);
+        pen.disc(x, 70 - up, 5, '#b58a3e');
+        pen.box(x - 1, 68 - up, 4, 4, '#173148');
+        pen.box(x - 3 + (Math.sin(t * 4 + i) > 0 ? 1 : -1), 84, 3, 3, '#3a2f22');
+        pen.box(x + 1, 84, 3, 3, '#3a2f22');
+      });
+      const reach = ease(part(t, 5, 9)) * 46;
+      for (let i = 0; i < 9; i++) pen.disc(WIDE + 8 - reach * (1 - i * 0.08), 24 + i * 5 + Math.sin(t * 2 + i) * 4, 5 - i * 0.35, '#8a3f6a');
+    }],
+  ],
+  allotment: [
+    title(['ALLOTMENT', 'WARS'], '#fff3cd', plots),
+    [10, (pen, t) => {
+      plots(pen, t);
+      const pull = Math.round(Math.sin(t * 2.2) * 7 * part(t, 1, 3));
+      marrow(pen, 46 + pull, 68, 36);
+      somebody(pen, 40 + pull, 82, DORIS, { size: 1.4 });
+      somebody(pen, 88 + pull, 82, LEN, { size: 1.4 });
+      if (t > 6) pen.shout(t < 8 ? 'IT’S OVER THE LINE' : 'YOU MOVED THE LINE', WIDE / 2, 14, '#fff3cd');
+    }],
+    [8, (pen, t) => {
+      plots(pen, t + 10);
+      pen.wash('#10142a', 0.62);
+      somebody(pen, 20 + ease(part(t, 1, 5)) * 60, 84, LEN, { gait: t * 0.8, size: 1.2 });
+      pen.disc(27 + ease(part(t, 1, 5)) * 60, 76, 3, '#ffe9a0');
+      const light = t > 5.4;
+      pen.box(15, 36, 8, 16, light ? '#ffd879' : '#1a1512');
+      if (light) somebody(pen, 19, 52, DORIS);
     }],
   ],
 };

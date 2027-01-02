@@ -2,6 +2,7 @@
 import { DoubleSide, MeshStandardMaterial, type Texture } from 'three';
 import { between, makeRng, type Rng } from '../rng';
 import { GARMENTS } from './garments';
+import { towelPrint } from './gifts';
 import { once, paint, single, speckle, type Ctx } from './paint';
 import { knit, weave } from './stitches';
 
@@ -47,9 +48,12 @@ function teaTowel(look: string): Texture {
   return single(
     paint(WIDE, 512, (ctx) => {
       const { width, height } = ctx.canvas;
-      ctx.fillStyle = look === 'check' ? '#d6cfbf' : look === 'stripe' ? '#cfcabb' : '#d9d2c0';
+      const print = towelPrint(look);
+      ctx.fillStyle = print ? print.linen : look === 'check' ? '#d6cfbf' : look === 'stripe' ? '#cfcabb' : '#d9d2c0';
       ctx.fillRect(0, 0, width, height);
-      if (look === 'check') {
+      if (print) {
+        print.draw(ctx, rng);
+      } else if (look === 'check') {
         ctx.fillStyle = 'rgba(146,60,52,0.5)';
         for (let x = 8; x < width; x += 48) ctx.fillRect(x, 0, 24, height);
         for (let y = 8; y < height; y += 48) ctx.fillRect(0, y, width, 24);

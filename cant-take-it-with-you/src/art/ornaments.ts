@@ -19,6 +19,7 @@ import { alight, dull, Parts, pieces, plate, shiny, type State, tube, type XYZ }
 import { COVERS, SLEEVES_TOO, type Cover, type Sleeve } from './covers';
 import { once, paint, single, soft, speckle, type Ctx } from './paint';
 import { SHADE_LOOKS, SHADE_SIZE, shadeOn } from './curios';
+import { aged, decorate, frameOf, GNOMES, gnomeExtras, MUG_GLAZES, paintingOf } from './gifts';
 import { plant } from './plants';
 import { pad, plank, upholstery, wood } from './surfaces';
 import { water, WATER_STEPS } from './water';
@@ -47,7 +48,7 @@ export const picture = (key: string, width: number, height: number, draw: (ctx: 
   once(key, () => single(paint(width, height, draw)));
 
 function mug(look: string, [full = 0]: State = []): Group {
-  const glaze = shiny({ blue: '#4f6a80', white: '#d8d3c5', stripe: '#d8d0bc' }[look] ?? '#4f6a80', 0.28, 0, 0.45);
+  const glaze = shiny({ blue: '#4f6a80', white: '#d8d3c5', stripe: '#d8d0bc', ...MUG_GLAZES }[look] ?? '#4f6a80', 0.28, 0, 0.45);
   glaze.side = DoubleSide;
   const parts = new Parts();
   parts.turned(
@@ -90,6 +91,7 @@ function mug(look: string, [full = 0]: State = []): Group {
       parts.add(new CylinderGeometry(0.0414, 0.0408, tall, pieces(32, 9), 1, true), shiny(tone, 0.3, 0, 0.4), [0, y, 0]);
     }
   }
+  decorate(parts, look, glaze, picture);
   // The dregs of the last cup.
   if (full) water(parts, full, () => 0.0368, 0.016, 0.082);
   else parts.add(new CylinderGeometry(0.0368, 0.0368, 0.001, pieces(24, 8)), dull('#3a2516', 0.4), [0, 0.014, 0]);
@@ -172,11 +174,14 @@ function book(look: string): Group {
 }
 
 function gnome(look: string): Group {
-  const hat = shiny({ red: '#8d3429', blue: '#3f5778', green: '#4c6340' }[look] ?? '#8d3429', 0.55, 0, 0.3);
-  const coat = shiny({ red: '#4a607a', blue: '#7e5a34', green: '#8a4032' }[look] ?? '#4a607a', 0.6, 0, 0.25);
-  const skin = shiny('#c4977a', 0.6, 0, 0.25);
-  const beard = shiny('#c9c4b7', 0.75, 0, 0.2);
-  const dark = shiny('#332a23', 0.6, 0, 0.3);
+  const made = GNOMES[look] ?? GNOMES.red!;
+  const { metal = 0 } = made;
+  const paint = (colour: string, rough: number, strength: number) => (metal ? shiny(colour, 0.34, metal, 0.85) : shiny(colour, rough, 0, strength));
+  const hat = paint(made.hat, 0.55, 0.3);
+  const coat = paint(made.coat, 0.6, 0.25);
+  const skin = paint(made.skin ?? '#c4977a', 0.6, 0.25);
+  const beard = paint(made.beard ?? '#c9c4b7', 0.75, 0.2);
+  const dark = paint(made.dark ?? '#332a23', 0.6, 0.3);
   const parts = new Parts();
   parts.turned(
     [
@@ -186,7 +191,7 @@ function gnome(look: string): Group {
       [0.055, 0.016],
       [0, 0.018],
     ],
-    dull('#5b6446', 0.9),
+    made.base ? paint(made.base, 0.9, 0.1) : dull('#5b6446', 0.9),
     [0, 0, 0],
   );
   for (const side of [-1, 1]) {
@@ -216,6 +221,8 @@ function gnome(look: string): Group {
     parts.ball([0.0027, 0.0032, 0.0024], dark, [side * 0.0112, 0.163, 0.0265], undefined, 10);
     parts.ball([0.012, 0.0045, 0.006], beard, [side * 0.0095, 0.147, 0.033], [0, 0, side * -0.3], 12);
   }
+  gnomeExtras(parts, look, { hat, coat, skin, dark });
+  if (made.bare) return lying(parts.build());
   parts.turned(
     [
       [0.036, 0.166],
@@ -756,6 +763,15 @@ function framed(width: number, length: number, bar: number, material: MeshStanda
 }
 
 function pictureFrame(look: string): Group {
+  const painting = paintingOf(look);
+  if (painting) {
+    const glass = shiny('#ffffff', painting.frame === 'gilt' ? 0.5 : 0.35, 0, 0.2);
+    glass.map = picture(`print-${look}`, 400, 300, (ctx) => {
+      painting.draw(ctx, makeRng(353 + look.length * 3));
+      aged(ctx, 41);
+    });
+    return framed(0.44, 0.35, painting.frame === 'black' ? 0.014 : painting.frame === 'gilt' ? 0.032 : 0.022, frameOf(painting.frame) ?? wood('oak'), glass, painting.mount);
+  }
   const map = picture(`print-${look}`, 640, 480, (ctx) => {
     const rng = makeRng(353 + look.length * 3);
     if (look === 'ship') {

@@ -24,7 +24,7 @@ const HUMS: Partial<Record<Works['does'], Hum>> = { power: 'generator', cool: 'f
 const CARRIES: Partial<Record<Hum, number>> = { generator: NOISE_METRES.runGenerator, radio: NOISE_METRES.radio, record: NOISE_METRES.radio };
 
 /** What goes with each film. */
-const SCORES: Readonly<Record<string, SongKey>> = { ferry: 'piano2', teeth: 'choir', aunt: 'jazz2', letters: 'piano', orbit: 'choir2', gold: 'folk2', bridge: 'brass', otters: 'folk' };
+const SCORES: Readonly<Record<string, SongKey>> = { ferry: 'piano2', teeth: 'choir', aunt: 'jazz2', letters: 'piano', orbit: 'choir2', gold: 'folk2', bridge: 'brass', otters: 'folk', patrol: 'brass2', whelk: 'jazz', allotment: 'country' };
 
 /** What's in each jukebox, and how long it is before the next one comes round, in seconds. */
 const JUKEBOXES: Readonly<Record<string, readonly SongKey[]>> = { ruby: ['rock', 'soul', 'jazz2', 'rock2'], lagoon: ['country', 'blues', 'soul', 'jazz'] };
@@ -154,8 +154,8 @@ export class Powered {
 
   /** What's on a record player, or what the radio's picked up. */
   #songOn(id: string): SongKey {
-    const film = this.#store.partsOf(id).find((part) => part?.type === 'film');
-    if (film) return SCORES[typeOf('film').variations[film.variation]!.look] ?? 'piano';
+    const film = this.#store.partsOf(id).find((part) => part?.type === 'film' || part?.type === 'boxSet');
+    if (film) return SCORES[typeOf(film.type).variations[film.variation]!.look] ?? 'piano';
     const { type, variation } = this.#store.get(id);
     const jukebox = type === 'jukebox' ? JUKEBOXES[typeOf(type).variations[variation]!.look] : null;
     if (jukebox) return jukebox[Math.floor((this.journey.life.hours * LIFE.secondsPerHour) / PLAYS_FOR) % jukebox.length]!;

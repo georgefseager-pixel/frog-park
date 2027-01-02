@@ -119,6 +119,7 @@ export function everyday(houses: readonly House[], owners: readonly Owner[], she
     const player = set && house.chance(owned.has('filmPlayer') ? chance.filmPlayer[1] : chance.filmPlayer[0]);
     if (player) house.about(set.room, 'filmPlayer') ?? (house.things.some(({ at }) => at.how === 'on' && at.under === set) ? null : house.add('filmPlayer', set.room, { how: 'on', under: set, across: 0, out: -0.02, turn: Math.round(house.between(-4, 4)), rest: 0 }));
     if (player || house.chance(chance.films)) for (let n = whole(rng, player ? [2, 4] : [1, 2]); n > 0; n--) (house.chance(0.5) ? house.about(living, 'film') : null) ?? into(house, LIVING, 'film');
+    if (house.chance(player ? chance.boxSet[1] : chance.boxSet[0])) house.about(living, 'boxSet') ?? into(house, LIVING, 'boxSet');
   }
 
   const anyone = () => houses[Math.floor(rng() * houses.length)]!;

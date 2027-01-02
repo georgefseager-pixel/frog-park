@@ -1,6 +1,6 @@
 /** Every object in the game: one record each, and each in exactly one place. */
 import { FIGHT, GRIDS, type GridSize } from '../tuning';
-import { footprintOf, packable, typeOf, type Part, type Stuff, type TypeKey, type WornOn } from './catalogue';
+import { footprintOf, goesIn, packable, typeOf, type Part, type Stuff, type TypeKey, type WornOn } from './catalogue';
 import { isFree, type Packed, type Spot } from './packing';
 import { wouldSpill, type Growing } from './vessels';
 
@@ -412,7 +412,7 @@ export class ItemStore {
         if (Number(index) < drawers) continue;
         // Parts go where they fit, and only one to each.
         const slot = slots[Number(index) - drawers];
-        if (slot?.takes !== type || this.inContainer(location.container).length > 1) throw new Error(`There's no ${location.container} to put ${id} in`);
+        if (!goesIn(slot, type) || this.inContainer(location.container).length > 1) throw new Error(`There's no ${location.container} to put ${id} in`);
         continue;
       }
       const grid = this.gridOf(location.space);

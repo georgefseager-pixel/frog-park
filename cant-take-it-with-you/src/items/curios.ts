@@ -136,6 +136,20 @@ export const CURIOS = {
       { look: 'attic', name: 'Attic', detail: 'Box' },
     ],
   },
+  boxSet: {
+    name: 'Box set',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.14, 0.05, 0.18],
+    weight: 0.45,
+    model: 'boxSet',
+    rests: SHELVED,
+    variations: [
+      { look: 'whelk', name: 'Inspector Whelk', detail: 'Crime box set' },
+      { look: 'patrol', name: 'Fathom Patrol', detail: 'Cartoon box set' },
+      { look: 'allotment', name: 'Allotment Wars', detail: 'Comedy box set' },
+    ],
+  },
   poster: {
     name: 'Poster',
     kind: 'fun',

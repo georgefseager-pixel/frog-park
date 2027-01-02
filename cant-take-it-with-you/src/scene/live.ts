@@ -133,9 +133,9 @@ export class Live {
 
   #filmIn(id: string): { readonly pen: Pen; readonly look: string; time: number } | null {
     const { store } = this.works;
-    const film = store.partsOf(id).find((part) => part?.type === 'film');
+    const film = store.partsOf(id).find((part) => part?.type === 'film' || part?.type === 'boxSet');
     if (!film) return null;
-    const { look } = typeOf('film').variations[film.variation]!;
+    const { look } = typeOf(film.type).variations[film.variation]!;
     let showing = this.#films.get(id);
     // A different one starts from the beginning.
     if (showing?.look !== look) this.#films.set(id, (showing = { pen: showing?.pen ?? makePen(FILM_SIZE), look, time: 0 }));

@@ -69,7 +69,7 @@ function running({ works, store }: Household, id: string): Spent[] {
 }
 
 /** Different things, but all much the same of an evening. */
-const SORTS: Readonly<Partial<Record<TypeKey, string>>> = { arcade: 'game', pinball: 'game', cartridge: 'game', handheld: 'game', comic: 'book' };
+const SORTS: Readonly<Partial<Record<TypeKey, string>>> = { arcade: 'game', pinball: 'game', cartridge: 'game', handheld: 'game', comic: 'book', boxSet: 'film' };
 
 /** Everything there is to do, and what each would be worth tonight. */
 function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pastime[] {
@@ -77,7 +77,7 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   const { handy, out, works } = home;
   const named = ({ type, variation }: Item) => nameOf(type, variation).name;
   /** One kind of thing that there are lots of. */
-  const each = (type: 'book' | 'comic' | 'film' | 'record' | 'cartridge' | 'arcade' | 'pinball' | 'handheld', verb: string, by: (item: Item) => string | null) => {
+  const each = (type: 'book' | 'comic' | 'film' | 'boxSet' | 'record' | 'cartridge' | 'arcade' | 'pinball' | 'handheld', verb: string, by: (item: Item) => string | null) => {
     const met = new Set<string>();
     for (const item of handy) {
       const key = keyOf(item);
@@ -107,6 +107,7 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   each('comic', 'Read', () => '');
   each('record', 'Listened to', () => records);
   each('film', 'Watched', () => films);
+  each('boxSet', 'Watched some of', () => films);
   each('cartridge', 'Played', () => console);
   each('arcade', 'Played', (item) => (wouldGo(home, item, 'arcade') ? item.id : null));
   each('pinball', 'Played', (item) => (wouldGo(home, item, 'pinball') ? item.id : null));
