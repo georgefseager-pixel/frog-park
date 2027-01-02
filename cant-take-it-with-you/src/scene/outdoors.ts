@@ -399,7 +399,9 @@ export const pane = (curtains: string): Texture =>
   once(`pane-${curtains}`, () => {
     const rng = makeRng(97 + curtains.charCodeAt(2));
     return single(
-      paint(512, 348, (ctx) => {
+      paint(384, 261, (ctx) => {
+        // There's one for every colour of curtain in a street, and it's all soft, so it needn't be big.
+        ctx.scale(0.75, 0.75);
         const dim = ctx.createLinearGradient(0, 0, 0, 348);
         dim.addColorStop(0, '#5d5c53');
         dim.addColorStop(0.45, '#35362f');
