@@ -110,7 +110,7 @@ const COMICS: Readonly<Record<string, Comic>> = {
     },
   },
   xul: {
-    title: ['TALES FROM THE', 'NINTH MOON'], no: '8', price: '50p', ink: '#b9f07a', edge: '#1d1030', blurb: 'XUL WANTS A WORD',
+    title: ['TALES OF THE', 'NINTH MOON'], no: '8', price: '50p', ink: '#b9f07a', edge: '#1d1030', blurb: 'XUL WANTS A WORD',
     draw: (ctx) => {
       ctx.fillStyle = '#35204c';
       ctx.fillRect(0, 0, 256, 384);

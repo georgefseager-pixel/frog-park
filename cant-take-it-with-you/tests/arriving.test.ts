@@ -1,7 +1,7 @@
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { linesOf, lowWalls, plotAt } from '../src/house/plan';
+import { linesOf, lowWalls, plotAt, type Region } from '../src/house/plan';
 import { makeRng } from '../src/rng';
 import { BODY, SIEGE, VAULT } from '../src/tuning';
 import { besideVan } from '../src/van/driver';
@@ -14,8 +14,8 @@ beforeAll(async () => {
 });
 
 describe('getting there', () => {
-  it.each([[2, 31], [4, 32], [6, 33], [9, 34], [9, 35]])('there’s a house you can walk to without anyone after you, on trip %i', (trip, seed) => {
-    const { world, journey } = street(RAPIER, seed, trip);
+  it.each([[2, 31], [4, 32], [6, 33], [9, 34], [9, 35], [1, 41, 'highStreet'], [3, 42, 'highStreet'], [6, 43, 'highStreet'], [9, 44, 'highStreet']] as [number, number, Region?][])('there’s somewhere you can walk to without anyone after you, on trip %i', (trip, seed, bound) => {
+    const { world, journey } = street(RAPIER, seed, trip, bound);
     const { plan } = world;
     const from = besideVan(world)!;
     const me = new Someone(world, journey, from, seed, {}, false);

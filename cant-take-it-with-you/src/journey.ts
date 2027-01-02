@@ -273,9 +273,19 @@ export class Journey {
     return amount;
   }
 
+  /** What it takes to get to where you're bound for, or home from where you are. */
+  get #litres(): number {
+    return FUEL.drive[this.#site === 'home' ? this.bound : this.region];
+  }
+
+  /** What kind of place the street is. */
+  get region(): Region {
+    return this.#street?.region ?? 'suburbs';
+  }
+
   /** How many litres short of a way home you are, if there's any about that would make it up. With none, it gets there on fumes. */
   get short(): number {
-    const needs = FUEL.drive - this.#fuel;
+    const needs = this.#litres - this.#fuel;
     if (this.#site === 'home' || needs <= 0.01) return 0;
     const cans = this.store.all().filter(({ type, location }) => typeOf(type).holds?.fuel && (location.place !== 'world' || siteOf(location) === 'street'));
     // Nothing comes out of a car without something to put it in.
@@ -380,6 +390,7 @@ export class Journey {
   leave(world: World): string[] {
     world.settleNow();
     const from = this.#site;
+    const litres = this.#litres;
     const gone = from === 'street' ? this.store.abandon() : [];
     for (const id of gone) this.shapes.delete(id);
     for (const container of [...this.heaps.keys()]) if (!this.store.has(container.split('/')[0]!)) this.heaps.delete(container);
@@ -406,7 +417,7 @@ export class Journey {
     const { health } = this.life;
     this.life.pass(LIFE.driveHours);
     this.run(LIFE.driveHours, nowhere, true);
-    this.#fuel = clean(this.#fuel - FUEL.drive);
+    this.#fuel = clean(this.#fuel - litres);
     this.life.health = Math.max(this.life.health, Math.min(health, LIFE.leftWith));
     if (from === 'street') this.#getHome();
     this.soak();

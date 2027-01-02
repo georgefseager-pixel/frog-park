@@ -497,7 +497,8 @@ function toyGun(look: string): Group {
   // A fin, and a dial for how much.
   parts.add(plate([[-0.0215, 0.0365], [-0.0455, 0.0605], [-0.0385, 0.0245], [-0.0215, -0.0035]], 0.0032, 0.0008), trim, [0, y - 0.0016, 0]);
   parts.rod(0.0092, 0.0042, trim, [0.0012, y + 0.0205, 0.0125], undefined, 18).ball([0.0058, 0.0021, 0.0058], lamp, [0.0012, y + 0.0232, 0.0125], undefined, 12);
-  return parts.build();
+  // It lies flat, for all that the grip is off the floor.
+  return parts.solid([0.046, 0.044, 0.13], [0, 0.022, -0.018]).solid([0.066, 0.044, 0.028], [0.036, 0.022, 0.036]).build();
 }
 
 /** Flat on the floor, pointing away from you. */
@@ -758,9 +759,11 @@ function dollsHouse(look: string): Group {
   box([wide, tall, wall], outside, [0, 0.02 + tall / 2, back + wall / 2]);
   const board = wood('pine');
   for (const y of [...floors, 0.02 + tall]) {
-    plank(parts, [wide - wall * 2 + (y > 0.5 ? wall * 2 : 0), 0.01, deep - wall], board, [0, y - 0.005, wall / 2]);
+    // The top one goes over the walls.
+    if (y > 0.5) plank(parts, [wide + 0.003, 0.011, deep - wall], board, [0, y - 0.0045, wall / 2]);
+    else plank(parts, [wide - wall * 2, 0.01, deep - wall], board, [0, y - 0.005, wall / 2]);
     parts.solid([wide - wall, 0.01, deep - wall], [0, y - 0.005, wall / 2]);
-    parts.box([wide, 0.012, 0.006], trim, [0, y - 0.005, deep / 2 + 0.001]);
+    parts.box([wide + (y > 0.5 ? 0.006 : 0), 0.015, 0.006], trim, [0, y - 0.005, deep / 2 + 0.001]);
   }
   box([wall, tall - 0.02, deep - wall], trim, [0.045, 0.02 + tall / 2, wall / 2]);
   const inner = [[-half + wall, 0.045 - wall / 2], [0.045 + wall / 2, half - wall]] as const;

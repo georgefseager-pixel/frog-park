@@ -10,6 +10,7 @@ import { Strain } from './lean';
 import { choose } from './life/chooser';
 import { list, wants } from './life/evening';
 import { Household } from './life/comfort';
+import { showAtlas } from './life/atlas';
 import { showGuide } from './life/guide';
 import { showNight } from './life/rundown';
 import { gathered, setOf } from './life/sets';
@@ -174,6 +175,16 @@ async function start() {
           game.interrupt();
           const set = setOf(journey.store.get(id).variation);
           void showGuide(set, gathered(journey.store, set), (things) => portraits(renderer, things, 192)).then(() => (reading = false));
+        },
+        choose: (then) => {
+          reading = true;
+          game.interrupt();
+          void showAtlas(journey.fuel, journey.bound).then((where) => {
+            reading = false;
+            if (!where) return;
+            journey.bound = where;
+            then();
+          });
         },
         died: () => {
           // At once, so that closing the game now changes nothing.

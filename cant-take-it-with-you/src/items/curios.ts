@@ -87,8 +87,8 @@ export const CURIOS = {
   bigLampshade: {
     name: 'Large lampshade',
     kind: 'fun',
-    footprint: { cols: 5, rows: 5 },
-    size: [0.42, 0.28, 0.42],
+    footprint: { cols: 4, rows: 4 },
+    size: [0.36, 0.28, 0.36],
     weight: 0.6,
     model: 'bigLampshade',
     variations: [
@@ -109,11 +109,11 @@ export const CURIOS = {
     variations: [
       { look: 'heron', name: 'The Night Heron', detail: 'Superhero comic' },
       { look: 'thunder', name: 'Lady Thunder', detail: 'Superhero comic' },
-      { look: 'xul', name: 'Tales from the Ninth Moon', detail: 'Science fiction comic' },
+      { look: 'xul', name: 'Tales of the Ninth Moon', detail: 'Space comic' },
       { look: 'marsh', name: 'Bog Horror', detail: 'Horror comic' },
       { look: 'squad', name: 'Fathom Patrol', detail: 'Adventure comic' },
       { look: 'gran', name: 'Gran with a Tank', detail: 'Funny comic' },
-      { look: 'space', name: 'Rocket Parish', detail: 'Science fiction comic' },
+      { look: 'space', name: 'Rocket Parish', detail: 'Space comic' },
       { look: 'dogs', name: 'Dogs of the Yard', detail: 'Detective comic' },
       { look: 'romance', name: 'Hearts at Sea', detail: 'Romance comic' },
       { look: 'quiz', name: 'The Big Book of Things', detail: 'Annual' },

@@ -2,8 +2,8 @@ import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arriveAt, HOME, houseAt, linesOf, roomAt, STOREY, storeyOf, waysOf } from '../src/house/plan';
-import { footprintOf, packable, TYPE_KEYS, typeOf } from '../src/items/catalogue';
+import { arriveAt, HOME, houseAt, linesOf, roomAt, STOREY, storeyOf, waysOf, type Region } from '../src/house/plan';
+import { footprintOf, packable, TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
 import { planDrop } from '../src/items/packing';
 import { drawerOf, siteOf, type Item, type Location, type Space } from '../src/items/store';
 import { Journey } from '../src/journey';
@@ -22,8 +22,9 @@ beforeAll(async () => {
 });
 
 /** Out of the house and into the street. */
-function setOut(seed = 7): { journey: Journey; world: World } {
+function setOut(seed = 7, bound: Region = 'suburbs'): { journey: Journey; world: World } {
   const journey = Journey.begin(seed);
+  journey.bound = bound;
   journey.leave(journey.arrive(RAPIER));
   return { journey, world: journey.arrive(RAPIER) };
 }
@@ -93,13 +94,15 @@ describe('a street', () => {
     // Shoes by the door, slippers by the bed, a letter on the mat, and what somebody took off and left there.
     const left = ['shoes', 'slippers', 'runningShoes', 'letter', 'newspaper', 'umbrella', 'sock', 'shirt', 'jumper', 'towel', 'teaTowel'];
     // Things people keep on the floor.
-    const kept = ['wateringCan', 'cricketBat', 'crowbar', 'cone', 'divingHelmet', 'gnome', 'birdcage', 'jerrycan', 'campingStove', 'lantern', 'canister', 'extensionLead', 'console', 'controller', 'cartridge'];
+    const kept = ['wateringCan', 'cricketBat', 'crowbar', 'cone', 'divingHelmet', 'gnome', 'birdcage', 'jerrycan', 'campingStove', 'lantern', 'canister', 'extensionLead', 'console', 'controller', 'cartridge', 'duck'];
+    // And what a child does.
+    const toys = ['pudge', 'folk', 'fieldToy', 'doll', 'fenling', 'hero', 'dinosaur', 'cityMonster', 'mecha', 'saucer', 'toyGun', 'toySword', 'plaything', 'comic'];
     for (const seed of [7, 8]) {
       const { world } = setOut(seed);
       const floor = world.items().filter(({ type, location }) => packable(type) && location.at[1] < 0.02 && roomAt(world.plan, location.at[0], location.at[2]) >= 0);
       const { plan, kinds } = streetFrom(seed * 31 + 7919);
       const { owners } = furnish(plan, kinds, seed * 31 + 7919, 1);
-      const odd = plan.houses.map((_, house) => floor.filter(({ type, location: { at } }) => houseAt(plan, at[0], at[2]) === house && !left.includes(type) && !kept.includes(type)).map(({ type }) => type));
+      const odd = plan.houses.map((_, house) => floor.filter(({ type, location: { at } }) => houseAt(plan, at[0], at[2]) === house && !left.includes(type) && !kept.includes(type) && !(toys.includes(type) && ['spare', 'box'].includes(kinds[roomAt(plan, at[0], at[2], at[1])]!))).map(({ type }) => type));
       owners.forEach(({ since }, house) => {
         if (since === 'looted' || since === 'rummaged') expect(odd[house]!.length).toBeLessThanOrEqual(LEFT.strewn[since][1]);
         else expect(odd[house], `${seed} ${house}`).toEqual([]);
@@ -382,9 +385,11 @@ describe('tools', () => {
   });
 
   it('take furniture apart into boxes where it stood, and put it back together', () => {
-    const { journey, world } = setOut();
-    const { store } = journey;
+    const streets = [setOut(), setOut(7, 'highStreet'), setOut(8, 'highStreet')];
+    const inStreet = ({ journey }: { journey: Journey }, type: TypeKey) => journey.store.all().some((item) => item.type === type && item.location.place === 'world' && siteOf(item.location) === 'street');
     for (const type of TYPE_KEYS.filter((key) => typeOf(key).apart)) {
+      const { journey, world } = streets.find((street) => inStreet(street, type)) ?? streets[0]!;
+      const { store } = journey;
       const was = find(journey, type);
       for (let i = 0; i < (typeOf(type).drawers ?? 0); i++) for (const { id } of store.inContainer(drawerOf(was.id, i))) store.discard(id);
       const { low, high } = world.boxOf(was.id);

@@ -1,0 +1,286 @@
+/** Where there is to go, and the map of it that's kept in the van. */
+import type { Region } from '../house/plan';
+
+export type Place = {
+  readonly name: string;
+  readonly danger: string;
+  /** What there's likely to be there. Never what's in it. */
+  readonly likely: string;
+  /** Where it is on the map, and how big a ring goes round it. */
+  readonly at: readonly [x: number, y: number];
+  readonly ring: number;
+  /** The way there from home. */
+  readonly route: string;
+};
+
+/** How big the map is. Everything on it is measured in these. */
+export const SHEET = { wide: 600, tall: 430 } as const;
+export const HOME_AT = [112, 332] as const;
+
+/** Nearest first. */
+export const REGIONS: Readonly<Record<Region, Place>> = {
+  suburbs: {
+    name: 'Suburbs',
+    danger: 'Lower',
+    likely: 'Houses, sheds and gardens',
+    at: [262, 322],
+    ring: 54,
+    route: 'M112 332 C134 334 142 352 166 352 C196 352 204 330 232 324 L262 322',
+  },
+  highStreet: {
+    name: 'High street',
+    danger: 'Medium',
+    likely: 'Shops, pubs, cafes and flats',
+    at: [372, 196],
+    ring: 50,
+    route: 'M112 332 C118 300 108 282 126 262 C148 238 196 250 232 236 C276 218 300 204 330 200 L372 196',
+  },
+};
+export const PLACES = Object.keys(REGIONS) as readonly Region[];
+
+type Ctx = CanvasRenderingContext2D;
+
+/** The same every time, like the map it is. */
+function steady(seed: number): () => number {
+  let v = seed;
+  return () => {
+    v = (Math.imul(v ^ (v >>> 15), 0x2c1b3c6d) + 0x9e3779b9) | 0;
+    return ((v ^ (v >>> 13)) >>> 0) / 4294967296;
+  };
+}
+
+const ROADS: readonly { readonly path: string; readonly kind: keyof typeof KINDS }[] = [
+  // Lanes.
+  { path: 'M112 332 C96 352 92 384 70 434', kind: 'lane' },
+  { path: 'M112 332 C86 322 50 322 -4 304', kind: 'lane' },
+  { path: 'M166 352 C178 378 214 392 220 434', kind: 'lane' },
+  { path: 'M126 262 C106 236 96 200 60 172 C36 152 14 150 -4 142', kind: 'lane' },
+  { path: 'M232 236 C236 262 232 294 232 324', kind: 'lane' },
+  { path: 'M486 82 C470 58 478 30 466 -4', kind: 'lane' },
+  { path: 'M486 82 C520 88 556 70 604 78', kind: 'lane' },
+  { path: 'M412 110 C436 120 462 96 486 82', kind: 'lane' },
+  { path: 'M498 246 C520 232 548 196 604 190', kind: 'lane' },
+  // What goes somewhere.
+  { path: REGIONS.suburbs.route, kind: 'minor' },
+  { path: 'M262 322 C306 318 336 342 380 340 C424 338 440 300 470 290', kind: 'minor' },
+  { path: REGIONS.highStreet.route, kind: 'minor' },
+  // And what goes a long way.
+  { path: 'M604 340 C548 334 512 316 470 290 C430 264 396 232 372 196 C352 166 330 128 336 86 C340 54 352 26 350 -4', kind: 'main' },
+  { path: 'M372 196 C392 168 396 132 412 110 C420 84 408 40 420 -4', kind: 'second' },
+];
+const KINDS = {
+  lane: { wide: 3.2, fill: '#fffdf4', edge: '#8d826c' },
+  minor: { wide: 5, fill: '#ffe27a', edge: '#7c6a3a' },
+  second: { wide: 5.6, fill: '#f0a558', edge: '#7a5430' },
+  main: { wide: 7, fill: '#dd6a63', edge: '#6e2d2a' },
+} as const;
+
+/** Little streets: each a line, with houses along it. */
+const TOWN: readonly { readonly path: readonly (readonly [number, number])[]; readonly packed: boolean }[] = [
+  // Closes and crescents, a house at a time.
+  { path: [[238, 323], [240, 300], [256, 288], [278, 290], [286, 304], [284, 321]], packed: false },
+  { path: [[222, 327], [218, 346], [232, 360], [254, 360], [262, 344], [260, 322]], packed: false },
+  { path: [[262, 344], [286, 350], [304, 342], [304, 322]], packed: false },
+  { path: [[256, 288], [252, 274]], packed: false },
+  { path: [[286, 304], [304, 298], [316, 304]], packed: false },
+  // Terraces.
+  { path: [[330, 200], [350, 198], [372, 196]], packed: true },
+  { path: [[372, 196], [358, 172], [348, 150]], packed: true },
+  { path: [[372, 196], [386, 216], [402, 234]], packed: true },
+  { path: [[372, 196], [384, 178], [392, 158]], packed: true },
+  { path: [[372, 196], [396, 200], [418, 196]], packed: true },
+  { path: [[351, 199], [356, 218], [372, 230], [386, 218]], packed: true },
+  { path: [[359, 172], [338, 176], [332, 198]], packed: true },
+];
+
+/** Somewhere built up. */
+const BUILT = [
+  'M214 318 C216 292 234 272 258 268 C284 266 312 284 324 302 C330 322 320 346 304 354 C286 362 266 372 240 370 C216 364 208 342 214 318 Z',
+  'M322 196 C324 168 336 144 356 140 C384 136 404 150 412 170 C426 184 430 202 418 216 C410 240 388 246 366 238 C342 232 322 220 322 196 Z',
+];
+
+const WOODS = [
+  { path: 'M20 200 C34 178 70 182 84 206 C98 226 84 252 56 252 C26 254 8 226 20 200 Z', trees: [54, 218, 34, 30] },
+  { path: 'M420 372 C446 352 500 360 520 384 C528 404 500 424 466 420 C432 418 404 394 420 372 Z', trees: [470, 388, 46, 26] },
+  { path: 'M196 120 C214 98 262 102 272 126 C280 152 250 172 222 164 C196 158 182 140 196 120 Z', trees: [234, 134, 36, 28] },
+  { path: 'M528 118 C548 104 584 110 590 130 C592 150 562 160 542 152 C524 146 516 130 528 118 Z', trees: [556, 132, 30, 18] },
+  { path: 'M8 386 C18 372 44 376 46 394 C46 410 20 416 10 406 C2 400 2 392 8 386 Z', trees: [26, 394, 14, 12] },
+] as const;
+
+const WATER = 'M-6 76 C60 72 88 104 130 130 C168 154 176 192 206 210 C246 232 280 262 330 274 C392 288 404 326 440 340 C496 360 544 352 606 388';
+
+function line(ctx: Ctx, path: string | Path2D, style: string, width: number, dash: readonly number[] = []): void {
+  ctx.strokeStyle = style;
+  ctx.lineWidth = width;
+  ctx.setLineDash([...dash]);
+  ctx.stroke(typeof path === 'string' ? new Path2D(path) : path);
+}
+
+/** Words, with the paper showing round them so that they can be read over anything. */
+function words(ctx: Ctx, text: string, x: number, y: number, font: string, ink: string): void {
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  line(ctx, new Path2D(), ink, 0);
+  ctx.strokeStyle = 'rgb(246 241 224 / 0.92)';
+  ctx.lineWidth = 4;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = ink;
+  ctx.fillText(text, x, y);
+}
+
+const SANS = "'Gill Sans', 'Gill Sans MT', 'Trebuchet MS', Calibri, sans-serif";
+
+/** Draws it, folded and unfolded a few hundred times. */
+export function paintMap(fine: number): HTMLCanvasElement {
+  const { wide, tall } = SHEET;
+  const canvas = Object.assign(document.createElement('canvas'), { width: wide * fine, height: tall * fine });
+  const ctx = canvas.getContext('2d')!;
+  const rng = steady(41);
+  ctx.scale(fine, fine);
+  ctx.fillStyle = '#f5f0df';
+  ctx.fillRect(0, 0, wide, tall);
+  ctx.lineCap = ctx.lineJoin = 'round';
+
+  // Hills, closer together where they're steeper.
+  for (const [x, y, across, down, rings, turn] of [[505, 66, 150, 96, 8, -0.3], [56, 60, 120, 50, 4, 0.35], [130, 408, 110, 42, 4, 0.1], [560, 262, 76, 48, 4, 0.5]] as const) {
+    for (let ring = 1; ring <= rings; ring++) {
+      const size = (ring / rings) ** 1.15;
+      const path = new Path2D();
+      for (let i = 0; i <= 60; i++) {
+        const a = (i / 60) * Math.PI * 2;
+        const r = size * (1 + 0.1 * Math.sin(a * 3 + x) + 0.06 * Math.sin(a * 5 + y + ring * 0.25));
+        const [dx, dy] = [Math.cos(a) * across * r, Math.sin(a) * down * r];
+        path.lineTo(x + dx * Math.cos(turn) - dy * Math.sin(turn) + ring * 1.5, y + dx * Math.sin(turn) + dy * Math.cos(turn));
+      }
+      line(ctx, path, ring % 4 === 0 ? 'rgb(196 128 70 / 0.62)' : 'rgb(204 142 88 / 0.42)', ring % 4 === 0 ? 1.1 : 0.7);
+    }
+  }
+
+  for (const { path, trees } of WOODS) {
+    const wood = new Path2D(path);
+    ctx.fillStyle = '#cfe2b4';
+    ctx.fill(wood);
+    line(ctx, wood, '#8fae74', 0.8, [3, 2]);
+    const [x, y, across, down] = trees;
+    for (let i = 0; i < across * down * 0.016; i++) {
+      const [a, r] = [rng() * Math.PI * 2, Math.sqrt(rng()) * 0.86];
+      const [tx, ty] = [x + Math.cos(a) * across * r, y + Math.sin(a) * down * r];
+      if (rng() < 0.5) {
+        line(ctx, `M${tx} ${ty + 3} v-2 M${tx - 2.4} ${ty + 1} L${tx} ${ty - 4} L${tx + 2.4} ${ty + 1} Z`, '#5d8a4a', 0.8);
+      } else line(ctx, `M${tx} ${ty + 3} v-2.4 M${tx - 2.2} ${ty - 1} a2.2 2.2 0 1 1 4.4 0 a2.2 1.9 0 1 1 -4.4 0`, '#5d8a4a', 0.8);
+    }
+  }
+
+  // A reservoir, and what runs out of it.
+  line(ctx, WATER, '#5b9cc0', 7.4);
+  line(ctx, WATER, '#b5dcec', 5.6);
+  const lake = new Path2D('M252 20 C274 6 304 14 308 32 C312 52 288 58 276 70 C264 80 240 76 236 58 C234 42 238 28 252 20 Z');
+  ctx.fillStyle = '#b5dcec';
+  ctx.fill(lake);
+  line(ctx, lake, '#5b9cc0', 1);
+  line(ctx, 'M240 68 C214 82 190 88 176 110 C168 124 160 132 152 146', '#5b9cc0', 1.6);
+
+  // Where people lived.
+  for (const path of BUILT) {
+    const built = new Path2D(path);
+    ctx.fillStyle = '#ecd6bb';
+    ctx.fill(built);
+    line(ctx, built, 'rgb(150 112 76 / 0.5)', 0.7);
+  }
+  for (const { path } of TOWN) {
+    const street = new Path2D();
+    for (const [x, y] of path) street.lineTo(x, y);
+    line(ctx, street, '#a08d72', 3.6);
+    line(ctx, street, '#fffdf4', 2.4);
+  }
+  ctx.fillStyle = '#8a6f5b';
+  for (const { path, packed } of TOWN) {
+    for (let i = 1; i < path.length; i++) {
+      const [[x0, y0], [x1, y1]] = [path[i - 1]!, path[i]!];
+      const long = Math.hypot(x1 - x0, y1 - y0);
+      const [dx, dy] = [(x1 - x0) / long, (y1 - y0) / long];
+      for (const side of [-1, 1]) {
+        for (let t = packed ? 4 : 5; t < long - 3; t += packed ? 3.4 + rng() * 1.4 : 6.4 + rng() * 2) {
+          if (rng() < (packed ? 0.12 : 0.1)) continue;
+          const [long2, deep] = packed ? [3.6, 3 + rng() * 2.4] : [3, 2.6];
+          ctx.save();
+          ctx.translate(x0 + dx * t - dy * side * (packed ? 4.6 : 5), y0 + dy * t + dx * side * (packed ? 4.6 : 5));
+          ctx.rotate(Math.atan2(dy, dx));
+          ctx.fillRect(-long2 / 2, -deep / 2, long2, deep);
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  // The railway, black with ticks across it.
+  const rails = 'M-4 282 C60 300 170 290 250 250 C300 226 346 246 404 252 C470 258 520 214 604 226';
+  line(ctx, rails, '#3f3a35', 1.6);
+  line(ctx, rails, '#3f3a35', 5, [0.9, 7]);
+
+  for (const pass of ['edge', 'fill'] as const) for (const { path, kind } of ROADS) line(ctx, path, KINDS[kind][pass], KINDS[kind].wide - (pass === 'edge' ? 0 : 1.5));
+  // Where it crosses the water and the line.
+  for (const [x, y, turn] of [[242, 232, -0.4], [114, 288, -1.5], [234, 257, 1.55], [418, 327, -0.59], [421, 252, 0.74], [517, 233, -0.69]] as const) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    line(ctx, 'M-7 -5 l2 1.8 h10 l2 -1.8 M-7 5 l2 -1.8 h10 l2 1.8', '#3f3a35', 1);
+    ctx.restore();
+  }
+
+  // A church with a tower, one with a spire, a pub, a station, a windmill, a viewpoint and a triangulation pillar.
+  ctx.fillStyle = '#2f2a26';
+  const cross = (x: number, y: number) => line(ctx, `M${x} ${y - 9} v6.4 M${x - 2.4} ${y - 6.8} h4.8`, '#2f2a26', 1.2);
+  cross(340, 214);
+  ctx.fillRect(337.4, 212, 5.2, 5.2);
+  cross(300, 332);
+  ctx.beginPath();
+  ctx.arc(300, 332, 2.8, 0, 7);
+  ctx.fill();
+  ctx.fillStyle = '#c8352c';
+  ctx.beginPath();
+  ctx.arc(352, 246, 3.6, 0, 7);
+  ctx.fill();
+  line(ctx, 'M352 246 m-3.6 0 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0', '#2f2a26', 0.8);
+  line(ctx, 'M540 40 l5 9 h-10 Z', '#2f6a9c', 1.1);
+  line(ctx, 'M134 390 v9 M130 399 h8 M129.5 383.5 l9 9 M138.5 383.5 l-9 9', '#2f2a26', 1);
+  ctx.fillStyle = '#2f6a9c';
+  ctx.beginPath();
+  ctx.arc(540, 45.5, 1, 0, 7);
+  ctx.fill();
+
+  words(ctx, 'Suburbs', 266, 390, `600 19px ${SANS}`, '#2b2521');
+  words(ctx, 'High street', 462, 176, `600 19px ${SANS}`, '#2b2521');
+  for (const [text, x, y, ink] of [['Long Copse', 54, 268, '#3f6a34'], ['Badger Wood', 470, 412, '#3f6a34'], ['Reservoir', 272, 44, '#2f6a9c'], ['Sta', 334, 262, '#2b2521'], ['214', 556, 49, '#a8683a'], ['Windmill (disused)', 134, 413, '#2b2521'], ['Nun’s Copse', 236, 182, '#3f6a34']] as const) {
+    words(ctx, text, x, y, `italic 500 12px ${SANS}`, ink);
+  }
+
+  // Blue squares, as on every map.
+  for (let x = 50; x < wide; x += 100) line(ctx, `M${x} 0 V${tall}`, 'rgb(86 158 196 / 0.34)', 0.7);
+  for (let y = 15; y < tall; y += 100) line(ctx, `M0 ${y} H${wide}`, 'rgb(86 158 196 / 0.34)', 0.7);
+
+  // Folded in six, and worn white where the folds cross.
+  const crease = (x0: number, y0: number, across: boolean) => {
+    const shade = across ? ctx.createLinearGradient(0, y0 - 16, 0, y0 + 16) : ctx.createLinearGradient(x0 - 16, 0, x0 + 16, 0);
+    for (const [at, ink] of [[0, 'rgb(70 50 20 / 0)'], [0.47, 'rgb(70 50 20 / 0.16)'], [0.5, 'rgb(255 255 250 / 0.75)'], [0.53, 'rgb(255 255 250 / 0.2)'], [1, 'rgb(255 255 250 / 0)']] as const) shade.addColorStop(at, ink);
+    ctx.fillStyle = shade;
+    if (across) ctx.fillRect(0, y0 - 16, wide, 32);
+    else ctx.fillRect(x0 - 16, 0, 32, tall);
+  };
+  crease(0, tall / 2, true);
+  for (const x of [wide / 3, (wide * 2) / 3]) {
+    crease(x, 0, false);
+    const worn = ctx.createRadialGradient(x, tall / 2, 0, x, tall / 2, 13);
+    worn.addColorStop(0, 'rgb(250 248 238 / 0.95)');
+    worn.addColorStop(0.35, 'rgb(250 248 238 / 0.6)');
+    worn.addColorStop(1, 'rgb(250 248 238 / 0)');
+    ctx.fillStyle = worn;
+    ctx.fillRect(x - 13, tall / 2 - 13, 26, 26);
+  }
+  for (let i = 0; i < 260; i++) {
+    ctx.fillStyle = `rgb(90 66 30 / ${0.03 + rng() * 0.07})`;
+    ctx.fillRect(rng() * wide, rng() * tall, 0.6 + rng() * 1.6, 0.6 + rng() * 1.2);
+  }
+  return canvas;
+}

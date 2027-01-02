@@ -264,13 +264,14 @@ export const ZOMBIES = {
   keepsClear: 12.5,
   wayInSeconds: 90,
   /** How many are about when you get there: in the houses, in the back gardens, and out on the street. More with every trip, up to the most. */
-  inside: [2, 4],
-  behind: [1, 3],
-  outside: [3, 7],
+  about: {
+    suburbs: { inside: [2, 4], behind: [1, 3], outside: [3, 7] },
+    highStreet: { inside: [3, 5], behind: [1, 2], outside: [5, 9] },
+  },
   /** The most there can be at once, by day and after dark. */
   most: [14, 18],
   /** How often more wander in from the fog, by day and after dark, in seconds on average, and how many at once. */
-  strayEvery: [80, 34],
+  strayEvery: { suburbs: [80, 34], highStreet: [64, 30] },
   together: [1, 3],
   /** A noise that carries further than this might bring more. */
   loud: 9,
@@ -457,6 +458,9 @@ export const HIGH_STREET = {
   /** How far back the yards go behind the deepest of them, and the alley behind that. */
   yard: [3, 4],
   alley: 1.75,
+  /** How often there's a bench over the road, and a postbox. */
+  bench: 0.6,
+  postbox: 0.45,
 } as const;
 
 /** Toys and ornaments in people's houses, as chances for each house unless it says. */
@@ -896,8 +900,8 @@ export const FUEL = {
   before: 12,
   /** And in the can in the back of it. */
   spare: 5,
-  /** Each way, to the suburbs. */
-  drive: 2.5,
+  /** Each way. */
+  drive: { suburbs: 2.5, highStreet: 3.5 },
   /** Pouring and siphoning, a second. */
   pours: 1.5,
   /** What's in a can somebody left, in the tank of a parked car, and in a generator. */

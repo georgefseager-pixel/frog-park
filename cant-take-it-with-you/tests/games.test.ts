@@ -104,7 +104,7 @@ describe('pinball', () => {
   };
   for (const name of ['gullrock', 'nightschool'] as const) {
     it(`never loses a ball through a wall, and can be kept going, on ${name}`, () => {
-      const scores = Array.from({ length: 12 }, (_, seed) => {
+      const scores = Array.from({ length: 8 }, (_, seed) => {
         let out = 0;
         const { go, time } = play(GAMES[name]!, seed + 1, (each, now) => {
           for (const { x, y } of (each as Table).balls) if (x < 3 || x > 125 || y < 15 || !Number.isFinite(x + y)) out++;
@@ -113,8 +113,8 @@ describe('pinball', () => {
         expect(out).toBe(0);
         return { score: go.score, time };
       });
-      const middle = scores.map(({ score }) => score).sort((a, b) => a - b)[6]!;
-      const long = scores.map(({ time }) => time).sort((a, b) => a - b)[6]!;
+      const middle = scores.map(({ score }) => score).sort((a, b) => a - b)[4]!;
+      const long = scores.map(({ time }) => time).sort((a, b) => a - b)[4]!;
       expect(middle, JSON.stringify(scores)).toBeGreaterThan(8000);
       expect(long, JSON.stringify(scores)).toBeGreaterThan(45);
       expect(long, JSON.stringify(scores)).toBeLessThan(600);

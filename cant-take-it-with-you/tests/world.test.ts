@@ -74,7 +74,7 @@ describe('putting things down', () => {
       if (!spot.stable) wobbly.push(type);
     }
     // These lean back, so they only stand up against something.
-    expect(wobbly).toEqual(['cushion', 'picture', 'mirror', 'roadSign', 'guitar']);
+    expect(wobbly).toEqual(['cushion', 'picture', 'mirror', 'roadSign', 'guitar', 'pubSign']);
     for (const type of wobbly as TypeKey[]) {
       const { spot } = put(empty(), type, lookAt(0, 1, [0, 0, 2.3]));
       expect(spot.stable, `${type} against a wall`).toBe(true);
@@ -259,13 +259,14 @@ describe('walls', () => {
   it('never rests anything on a skirting board', () => {
     const [bedroom] = ROOMS;
     const corner: [number, number, number] = [bedroom!.x0 + 0.02, 0.1, bedroom!.z1 - 0.02];
+    const world = empty();
     for (const type of LIFTED.filter((key) => !typeOf(key).under && !typeOf(key).cloth)) {
       for (const at of [corner, [bedroom!.x0, 0.08, 1.2], [bedroom!.x0, 0.6, 1.2]] as [number, number, number][]) {
         for (const spin of [0, 0.7]) {
-          const world = empty();
           const { id } = put(world, type, lookAt(-0.6, 0.9, at), 0, spin);
-          if (placed(world, id).wall) continue;
-          expect(world.boxOf(id).low.y, `${type} at ${at}`).toBeLessThan(0.006);
+          if (!placed(world, id).wall) expect(world.boxOf(id).low.y, `${type} at ${at}`).toBeLessThan(0.006);
+          world.remove(id, { place: 'hands', rest: 0 });
+          world.store.discard(id);
         }
       }
     }

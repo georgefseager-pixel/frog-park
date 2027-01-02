@@ -200,9 +200,9 @@ describe('fuel', () => {
     drain();
     // Nothing in the van, but a can with plenty in it.
     journey.store.mark(can, { level: { fuel: 6 } });
-    expect(journey.short).toBeCloseTo(FUEL.drive);
+    expect(journey.short).toBeCloseTo(FUEL.drive.suburbs);
     journey.fill(can, 1);
-    expect(journey.short).toBeCloseTo(FUEL.drive - 1);
+    expect(journey.short).toBeCloseTo(FUEL.drive.suburbs - 1);
     journey.fill(can, 99);
     expect(journey.short).toBe(0);
     // And with none anywhere, it gets there on fumes.
@@ -212,11 +212,11 @@ describe('fuel', () => {
   });
 
   it('lasts a few trips, so that using it at home is a real choice', () => {
-    expect(FUEL.start / (FUEL.drive * 2)).toBeGreaterThanOrEqual(3);
+    expect(FUEL.start / (FUEL.drive.suburbs * 2)).toBeGreaterThanOrEqual(3);
     // An evening of everything the generator can run costs most of a trip, and a night of the fridge a small part of one.
     const arcade = typeOf('arcade').works!.burns! + POWER.idle;
-    expect(arcade * 5).toBeGreaterThan(FUEL.drive * 0.8);
-    expect(arcade * 5).toBeLessThan(FUEL.drive * 2);
+    expect(arcade * 5).toBeGreaterThan(FUEL.drive.suburbs * 0.8);
+    expect(arcade * 5).toBeLessThan(FUEL.drive.suburbs * 2);
   });
 });
 

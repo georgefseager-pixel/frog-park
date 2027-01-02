@@ -2,7 +2,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { Danger } from '../src/danger';
-import { houseBlocks, linesOf } from '../src/house/plan';
+import { houseBlocks, linesOf, type Region } from '../src/house/plan';
 import { typeOf, type TypeKey } from '../src/items/catalogue';
 import { Journey } from '../src/journey';
 import { Life, type Body } from '../src/life/body';
@@ -21,8 +21,9 @@ export const STEP = 1 / 30;
 export const silent = new Proxy({}, { get: () => () => {} }) as Sound;
 
 /** A street, as you'd find it on a given trip. */
-export function street(physics: typeof RAPIER, seed = 7, trip = 1): { world: World; journey: Journey } {
+export function street(physics: typeof RAPIER, seed = 7, trip = 1, bound: Region = 'suburbs'): { world: World; journey: Journey } {
   const journey = Journey.begin(seed);
+  journey.bound = bound;
   let world = journey.arrive(physics);
   for (let i = 0; i < trip * 2 - 1; i++) {
     journey.leave(world);

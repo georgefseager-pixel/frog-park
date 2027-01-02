@@ -102,6 +102,7 @@ export class Horde {
     const { rng, plan } = this;
     this.#grace = ZOMBIES.grace[trip <= 1 ? 0 : 1]!;
     // The first trip has as few as there can be.
+    const about = ZOMBIES.about[plan.region ?? 'suburbs'];
     const count = ([least, most]: readonly [number, number]) => (trip <= 1 ? least : Math.min(least + Math.floor((trip - 1) / 3) + Math.floor(rng() * 1.8), most));
     const away = ZOMBIES.startsAway[trip <= 1 ? 0 : 1]!;
     const nav = this.#map();
@@ -114,13 +115,13 @@ export class Horde {
     const [low, high] = first.rooms;
     const kept = (i: number) => i >= low && i < high && (trip <= 1 || (!plan.rooms[i]!.y && !!plan.rooms[i]!.openings.front?.length));
     const rooms = plan.rooms.map((_, i) => i).filter((i) => !['hall', 'passage', 'landing'].includes(plan.rooms[i]!.name) && !kept(i));
-    for (let i = count(ZOMBIES.inside); i > 0 && rooms.length; i--) {
+    for (let i = count(about.inside); i > 0 && rooms.length; i--) {
       const [room] = rooms.splice(Math.floor(rng() * rooms.length), 1);
       const { x0, x1, z0, z1, y = 0 } = plan.rooms[room!]!;
       const at = this.#clearSpot(nav, () => ({ x: x0 + 0.5 + rng() * (x1 - x0 - 1), z: z0 + 0.5 + rng() * (z1 - z0 - 1), y }), () => true);
       if (at) this.#add(at);
     }
-    for (let i = count(ZOMBIES.behind); i > 0; i--) {
+    for (let i = count(about.behind); i > 0; i--) {
       const { plot, outer } = plan.houses[Math.floor(rng() * plan.houses.length)]!;
       if (plot.z1 - outer.z1 < 2) continue;
       const at = this.#clearSpot(nav, () => ({ x: plot.x0 + 0.5 + rng() * (plot.x1 - plot.x0 - 1), z: outer.z1 + 1 + rng() * (plot.z1 - outer.z1 - 1.5) }), (spot) => apart(spot) && !outhouseAt(plan, spot.x, spot.z));
@@ -129,7 +130,7 @@ export class Horde {
     const { left, right, far, pavement } = linesOf(plan);
     // Not along the way in.
     const [from, to] = [plan.exit === -1 ? plan.houses[0]!.plot.x0 - 4 : left + 0.8, plan.exit === 1 ? plan.houses.at(-1)!.plot.x1 + 4 : right - 0.8];
-    for (let i = count(ZOMBIES.outside); i > 0; i--) {
+    for (let i = count(about.outside); i > 0; i--) {
       const at = this.#clearSpot(nav, () => ({ x: from + rng() * (to - from), z: far - 1 + rng() * (pavement - far + 0.5) }), (spot) => awayFrom(spot, you) > away && !this.#inTheWay(spot) && apart(spot));
       // Its back to you, more or less: you see it before it sees you.
       if (at) this.#add(at, Math.atan2(at.x - you.x, at.z - you.z) + (rng() - 0.5) * 1.8);
@@ -662,7 +663,7 @@ export class Horde {
 
   /** Now and then a few more wander by. */
   #wait(dt: number, dark: boolean): void {
-    if (this.#grace > 0 || this.#wayIn || this.rng() >= dt / ZOMBIES.strayEvery[dark ? 1 : 0]) return;
+    if (this.#grace > 0 || this.#wayIn || this.rng() >= dt / ZOMBIES.strayEvery[this.plan.region ?? 'suburbs'][dark ? 1 : 0]!) return;
     const [least, most] = ZOMBIES.together;
     this.stray(null, least + Math.floor(this.rng() * (most - least + 1)));
   }

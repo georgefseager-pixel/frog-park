@@ -262,6 +262,8 @@ function fenling(look: string): Group {
 const DINOSAURS: Readonly<Record<string, (parts: Parts) => void>> = {
   tyrannosaurus: (parts) => {
     const skin = rubber('#5f7a3a', 0.5);
+    // Its feet are bigger than they look.
+    parts.solid([0.05, 0.05, 0.07], [0, 0.025, 0.002]).solid([0.034, 0.05, 0.085], [0, 0.072, 0.004]).solid([0.022, 0.022, 0.08], [0.006, 0.062, -0.076]).solid([0.026, 0.034, 0.05], [0, 0.104, 0.052]);
     parts.ball([0.0165, 0.0235, 0.0325], skin, [0, 0.0655, 0], [-0.35, 0, 0], 22);
     limb(parts, [[0, 0.0665, -0.0185], [0, 0.0615, -0.0555], [0.006, 0.0585, -0.0875], [0.016, 0.0625, -0.1125]], 0.0125, skin, 0.0038);
     limb(parts, [[0, 0.0775, 0.0215], [0, 0.0985, 0.0385]], 0.0112, skin, 0.0115);

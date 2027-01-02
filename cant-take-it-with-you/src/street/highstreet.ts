@@ -1,9 +1,9 @@
 /** A row of shops with somewhere to live over them: straight on to the pavement at the front, with walled yards behind and an alley along the back. */
-import { type DoorPlan, type Fence, type Lump, type Trade } from '../house/plan';
+import { YARD, type DoorPlan, type Fence, type Lump, type Trade } from '../house/plan';
 import { makeRng, type Rng } from '../rng';
 import { HIGH_STREET } from '../tuning';
 import { about, build, SHOPS, type Sketch } from './layouts';
-import { endsOf, GATE, inTheRoad, Row, WALL, type StreetPlan } from './street';
+import { endsOf, FAR, GATE, inTheRoad, ROAD, Row, WALL, type StreetPlan } from './street';
 
 /** What each kind of building could have been. */
 const TRADES: readonly { readonly trade: Trade; readonly often: number; readonly in: readonly (keyof typeof SHOPS)[] }[] = [
@@ -25,6 +25,24 @@ function trades(rng: Rng, many: number): { trade: Trade; sketch: Sketch }[] {
     const [{ trade, in: buildings }] = left.splice(found, 1) as [(typeof TRADES)[number]];
     return { trade, sketch: SHOPS[buildings[Math.floor(rng() * buildings.length)]!] };
   });
+}
+
+/** Somewhere to sit and wait, over the road, and a postbox at the kerb. Neither's in anybody's way. */
+function alongside(rng: Rng, lumps: readonly Lump[], gates: readonly number[], left: number, right: number): Lump[] {
+  const out: Lump[] = [];
+  const clear = (x: number, side: -1 | 1, room: number) => lumps.every(({ kind, x: at, z, turn }) => Math.abs(at - x) > room + (kind === 'car' && turn ? 4 : kind === 'lamp' ? 0 : 1.6) || (side < 0 ? z > ROAD - YARD.roadWide / 2 : z < ROAD - YARD.roadWide / 2 || z > WALL));
+  const find = (side: -1 | 1, room: number, off: readonly number[] = []) => {
+    for (let tries = 0; tries < 20; tries++) {
+      const x = about(rng, left, right);
+      if (clear(x, side, room) && off.every((gate) => Math.abs(gate - x) > 1.5)) return x;
+    }
+    return null;
+  };
+  const seat = rng() < HIGH_STREET.bench ? find(-1, 1.4) : null;
+  if (seat !== null) out.push({ kind: 'bench', x: seat, z: FAR - 1.15, turn: 0, seed: Math.floor(rng() * 1000) });
+  const box = rng() < HIGH_STREET.postbox ? find(1, 0.9, gates) : null;
+  if (box !== null) out.push({ kind: 'postbox', x: box, z: ROAD + YARD.kerb + 0.4, turn: 0, seed: Math.floor(rng() * 1000) });
+  return out;
 }
 
 export function highStreet(seed: number): StreetPlan {
@@ -80,6 +98,7 @@ export function highStreet(seed: number): StreetPlan {
   doors.push(...gates);
   const { exit, left, right, start } = endsOf(rng, x);
   lumps.push(...inTheRoad(rng, houses, { left, right, exit }));
+  lumps.push(...alongside(rng, lumps, houses.map(({ gate }) => gate), 3, x - 3));
   const { gate, outer } = exit < 0 ? first : last;
   const { kinds, rooms, stairs, counters, radiators, fitted } = row;
   return { plan: { name: 'street', region: 'highStreet', houses, rooms, doors, stairs, counters, radiators, fitted, fences, lumps, wall: WALL, van: start.x, left, right, exit, start, safe: [gate, 0.4, outer.z0 + 2] }, kinds };

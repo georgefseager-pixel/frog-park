@@ -599,7 +599,8 @@ function bench(lump: Lump): Group {
   }
   for (let i = 0; i < 4; i++) group.add(box([1.6, 0.03, 0.085], [0, 0.44, -0.17 + i * 0.1], slat));
   for (let i = 0; i < 3; i++) group.add(box([1.6, 0.085, 0.026], [0, 0.56 + i * 0.11, 0.163], slat));
-  // Not at the kerb so much as along it.
+  // Over the road it looks the other way.
+  if (lump.z < ROAD_MIDDLE) group.rotation.y = Math.PI;
   return put(group, lump);
 }
 

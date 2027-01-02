@@ -16,7 +16,7 @@ const SLOT = [0.35, 0.6] as const;
 const SQUEEZE = 0.68;
 /** The near edge of the road, the far one, and the white line. */
 export const ROAD = WALL - YARD.wall.thick - YARD.pavement - YARD.kerb;
-const FAR = ROAD - YARD.roadWide;
+export const FAR = ROAD - YARD.roadWide;
 export const MIDDLE = (ROAD + FAR) / 2;
 export const GATE = { width: 0.86, height: 1.66, deep: 0.06 };
 

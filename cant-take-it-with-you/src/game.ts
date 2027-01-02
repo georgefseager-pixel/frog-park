@@ -153,6 +153,8 @@ export type Outside = {
   readonly sleep: () => void;
   /** Opening something up to look at, with everything stopped till it's shut. */
   readonly read: (id: string) => void;
+  /** Gets the map out, and carries on once there's somewhere to go. */
+  readonly choose: (then: () => void) => void;
   /** You're dead. There's no going back from here. */
   readonly died: () => void;
   /** And the lights have gone out. */
@@ -852,7 +854,6 @@ export class Game {
     this.#go('drive');
     if (this.ride.home) {
       if (!this.journey.rested) this.#buttons.tell('Too late to go out again today');
-      else if (this.journey.fuel < FUEL.drive * 2) this.#buttons.tell(this.journey.fuel < FUEL.drive ? 'Hardly any fuel. Find some while you’re out' : 'Enough fuel to get there, but not back', 6);
     }
     this.#atVan = null;
     this.#gap = null;
@@ -2065,7 +2066,7 @@ export class Game {
       this.ride.goBack();
       if (!driver.running) this.sound.keyOut();
     }
-    else if (says === 'Set off') this.#setOut();
+    else if (says === 'Set off') this.outside.choose(() => this.#setOut());
     else if (says === 'Switch off') {
       driver.stop();
       this.outside.changed();

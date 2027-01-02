@@ -425,7 +425,7 @@ export function shadeOn(parts: Parts, look: string, y: number, [low, high, tall]
   }
 }
 export const SHADE_SIZE = [0.13, 0.076, 0.165] as const;
-export const BIG_SHADE_SIZE = [0.205, 0.125, 0.27] as const;
+export const BIG_SHADE_SIZE = [0.18, 0.11, 0.27] as const;
 
 /** Off the lamp, with the ring it sits on showing through the top. */
 const shade = (size: typeof SHADE_SIZE | typeof BIG_SHADE_SIZE) => (look: string): Group => {
