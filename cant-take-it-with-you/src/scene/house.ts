@@ -22,7 +22,7 @@ import {
   Vector3,
 } from 'three';
 import { shiny } from '../art/build';
-import { once } from '../art/paint';
+import { once, putAway } from '../art/paint';
 import { inMetres, wood } from '../art/surfaces';
 import { around, BATH, COUNTER, doorOf, HEIGHT, houseOf, hungIn, inGarden, isOuthouse, LAVATORY, lavatoryBowl, outhousesOf, SIDES, skirtings, stairsIn, STOREY, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Lump, type Plan, type RoomPlan } from '../house/plan';
 import { between, makeRng } from '../rng';
@@ -31,7 +31,7 @@ import { box, brass, gloss, joined, mapInMetres, matt, paintwork, wall, type Spo
 import { Battered, type Pane } from './battered';
 import { forgetCars } from './cars';
 import { castersOf } from './casters';
-import { carpet, stripes, woodchip } from './outdoors';
+import { carpet, chainLink, gravel, iron, leaves, stripes, woodchip } from './outdoors';
 import { cornerShade, floorboards, lino, tiles, trellis, wallpaper } from './textures';
 import { flight, gallery } from './stairs';
 import { buildVan, type Van } from './van';
@@ -636,6 +636,11 @@ export function buildHouse(plan: Plan): House {
   if (plan.name === 'home') return (home = build(plan));
   forgetStreet();
   return (away = build(plan));
+}
+
+/** What you see most of from home, and not always anywhere else. Any that's wanted there is painted again. */
+export function forgetHome(): void {
+  for (const each of [gravel(), iron(), chainLink(), leaves()]) putAway(each);
 }
 
 /** Once you've left. The next one will be a different street. */

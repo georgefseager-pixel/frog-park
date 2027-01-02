@@ -406,8 +406,8 @@ describe('the van and them', () => {
 
 describe('getting in and out', () => {
   it('leaves you standing beside the van, wherever it is along the street', () => {
-    for (const seed of [3, 7, 11]) {
-      const { world } = street(RAPIER, seed);
+    for (const [seed, region] of [[3, 'suburbs'], [7, 'suburbs'], [11, 'suburbs'], [7, 'highStreet'], [9, 'highStreet']] as const) {
+      const { world } = street(RAPIER, seed, 1, region);
       const van = ride(world);
       van.arrive();
       expect(van.seated).toBe(true);

@@ -17,7 +17,7 @@ import { gathered, setOf } from './life/sets';
 import { forget, homeFromText, Keeper, readHome, type Home, type Shelf } from './save';
 import { Backdrop } from './scene/backdrop';
 import type { Cab } from './scene/cab';
-import { buildHouse, forgetStreet } from './scene/house';
+import { buildHouse, forgetHome, forgetStreet } from './scene/house';
 import { portraits } from './scene/portraits';
 import { paintedLight } from './scene/yard';
 import { fillScreen, screenTrouble } from './screen';
@@ -322,8 +322,12 @@ async function start() {
         forgetStreet();
         forgetAjar();
         forgetLooks(journey.store.all());
-        await breathe();
+      } else {
+        // Nothing at home will be seen for a while, and there can be a lot of it.
+        forgetHome();
+        forgetLooks(journey.along());
       }
+      await breathe();
       game = await arrive(breathe);
       while (performance.now() - since < TRAVEL.least * 1000) {
         await wait(0.08);

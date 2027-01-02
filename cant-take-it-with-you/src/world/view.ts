@@ -248,11 +248,11 @@ export class WorldView {
       mesh.removeFromParent();
       mesh.dispose();
     }
-    const rough = kind.solid.rough();
+    const { near, far } = kind.solid.few();
     kind.room = room;
     kind.changed = true;
-    kind.near = kind.solid.meshes.map(({ geometry, material }) => new InstancedMesh(geometry, material, room));
-    kind.far = kind.solid.meshes.map(({ material }, i) => new InstancedMesh(rough[i]!, material, room));
+    kind.near = near.map(({ geometry, material }) => new InstancedMesh(geometry, material, room));
+    kind.far = near.map(({ material }, i) => new InstancedMesh(far[i]!, material, room));
     kind.shade = kind.solid.shade().map(({ geometry, both }) => {
       const mesh = new InstancedMesh(geometry, both ? SHADE_BOTH : SHADE, room);
       mesh.castShadow = true;

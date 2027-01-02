@@ -9,6 +9,7 @@ import { atQuality } from './build';
 import { clothMaterials } from './fabrics';
 import { MODELS } from './models';
 import { putAway } from './paint';
+import { inFewPieces } from './finish';
 import { slim } from './slim';
 
 export type Drawn = { readonly geometry: BufferGeometry; readonly material: MeshStandardMaterial };
@@ -18,6 +19,8 @@ export type Solid = {
   readonly meshes: readonly Drawn[];
   /** The same meshes made roughly, for seeing from across a room. */
   readonly rough: () => readonly BufferGeometry[];
+  /** The same again, near and far, in as few pieces as it can be, which is quicker to draw. Which paint goes with each is the same for both. */
+  readonly few: () => { readonly near: readonly Drawn[]; readonly far: readonly BufferGeometry[] };
   /** All of that as one piece, with nothing but its shape, for casting a shadow. What can be seen from both sides casts from both. */
   readonly shade: () => readonly { readonly geometry: BufferGeometry; readonly both: boolean }[];
   readonly profile: () => Profile;
@@ -132,6 +135,8 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
   let rough: BufferGeometry[] | null = null;
   let shade: { geometry: BufferGeometry; both: boolean }[] | null = null;
   let profile: Profile | null = null;
+  let few: ReturnType<Solid['few']> | null = null;
+  const merged: BufferGeometry[] = [];
   const made: Solid = {
     key,
     fit,
@@ -139,6 +144,15 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
     meshes: (group.children as Mesh<BufferGeometry, MeshStandardMaterial>[]).map(({ geometry, material }) => ({ geometry, material })),
     rough: () =>
       (rough ??= (atQuality(0.34, () => build(look, ajar)).children as Mesh[]).map((child) => slim(child.geometry.applyMatrix4(fit)))),
+    few: () => {
+      if (few) return few;
+      // Once it's been drawn a part at a time, there's nothing left here to make it from.
+      const gone = made.meshes.some(({ geometry }) => !(geometry.getAttribute('normal') as BufferAttribute).array);
+      const parts = gone ? (build(look, ajar).children as Mesh[]).map(({ geometry }, i) => ({ geometry: geometry.applyMatrix4(fit), material: made.meshes[i]!.material })) : made.meshes;
+      const [near, far] = [inFewPieces(parts), inFewPieces(made.rough().map((geometry, i) => ({ geometry, material: made.meshes[i]!.material })))];
+      merged.push(...near.own, ...far.own);
+      return (few = { near: near.pieces.map((piece) => (gone && !near.own.includes(piece.geometry) ? made.meshes.find(({ material }) => material === piece.material)! : piece)), far: far.pieces.map(({ geometry }) => geometry) });
+    },
     shade: () =>
       (shade ??= [false, true].flatMap((both) => {
         const geometry = shapeOnly(made.rough().filter((_, i) => (made.meshes[i]!.material.side === DoubleSide) === both));
@@ -146,7 +160,7 @@ export function solidOf(type: TypeKey, variation: number, model = typeOf(type).m
       })),
     profile: () => (profile ??= profileOf(all.flatMap((points) => [...points]), null)),
     free: () => {
-      for (const geometry of [...made.meshes.map((mesh) => mesh.geometry), ...(rough ?? []), ...(shade ?? []).map((each) => each.geometry)]) geometry.dispose();
+      for (const geometry of [...made.meshes.map((mesh) => mesh.geometry), ...(rough ?? []), ...(shade ?? []).map((each) => each.geometry), ...merged]) geometry.dispose();
     },
   };
   solids.set(key, made);

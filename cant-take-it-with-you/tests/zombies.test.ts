@@ -656,12 +656,12 @@ describe('the street', () => {
     world.free();
   });
 
-  it('starts with more about on each trip, none of them near you or seeing you, and leaves a new player alone for half a minute', () => {
+  it.each(['suburbs', 'highStreet'] as const)('starts with more about on each trip in the %s, none of them near you or seeing you, and leaves a new player alone for half a minute', (region) => {
     let noticed = 0;
     const counts = [1, 9].map((trip) => {
       let total = 0;
       for (let seed = 1; seed <= 8; seed++) {
-        const { world, journey } = street(RAPIER, seed);
+        const { world, journey } = street(RAPIER, seed, 1, region);
         const at = { x: world.plan.van, z: pavement(world) };
         const me = new Someone(world, journey, at, seed);
         me.horde.settle(trip, at);

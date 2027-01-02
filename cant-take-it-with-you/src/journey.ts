@@ -379,6 +379,14 @@ export class Journey {
     return !!was && was.every((v, i) => Math.abs(v - location.at[i]!) < 0.01);
   }
 
+  /** Everything that isn't at home: what you've got on you, and what's in the van. */
+  along(): Item[] {
+    return this.store.all().filter(({ id }) => {
+      const { location } = this.store.outermost(id);
+      return location.place !== 'world' || siteOf(location) !== 'home';
+    });
+  }
+
   /** One of each kind of thing that's inside something, for getting ready to draw them. */
   oneOfEach(): string[] {
     const found = new Map<string, string>();

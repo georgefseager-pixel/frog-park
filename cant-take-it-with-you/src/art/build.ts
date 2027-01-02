@@ -83,11 +83,18 @@ export const dull = (color: string, roughness = 0.85, map: Texture | null = null
 const shining = new Set<WeakRef<MeshStandardMaterial>>();
 let shine = 1;
 export function shiny(color: string, roughness = 0.3, metalness = 0, strength = 0.7): MeshStandardMaterial {
-  const material = new MeshStandardMaterial({ color, roughness, metalness, envMap: reflections, envMapIntensity: strength * shine });
+  return shines(new MeshStandardMaterial({ color, roughness, metalness }), strength);
+}
+/** Gives it something to reflect. */
+export function shines(material: MeshStandardMaterial, strength: number): MeshStandardMaterial {
+  material.envMap = reflections;
+  material.envMapIntensity = strength * shine;
   material.userData.shine = strength;
   shining.add(new WeakRef(material));
   return material;
 }
+/** Whether what it reflects is that soft room, and not the street. */
+export const isReflecting = ({ envMap }: MeshStandardMaterial): boolean => !!envMap && envMap === reflections;
 
 /** How much light there is to be reflected, as a share of daylight. */
 export function setShine(share: number): void {
