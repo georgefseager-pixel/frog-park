@@ -850,6 +850,110 @@ export const RAIN = {
   dries: 5,
 } as const;
 
+/** Comfort and boredom. Neither can ever be what kills you. */
+export const MOODS = {
+  starts: { comfort: 0.3, boredom: 0.5 },
+  /** How far comfort goes each night towards what the house deserves. */
+  settles: 0.5,
+  /** What's added to the sum of everything in `COMFORTS`, and how much of it there has to be before it's hard to add any more. */
+  bare: 1.4,
+  plenty: 7,
+  /** How much good sleep does you in the least comfort and in the most. */
+  rest: [0.55, 1.15],
+  /** How much slower you get better when you're as bored as can be. */
+  dulls: 0.4,
+} as const;
+
+/**
+ * What makes a home comfortable. Each of `things` is a few kinds of thing that do the same for you, and what the first one gives. Every
+ * one after the best of them gives `again` times as much as the one before. They have to be standing about, unless they're `stored`.
+ */
+export const COMFORTS: {
+  readonly beds: Readonly<Record<string, number>>;
+  readonly stored: readonly string[];
+  readonly things: readonly { readonly what: string; readonly gives: Readonly<Record<string, number>>; readonly again?: number }[];
+  readonly extras: {
+    readonly light: number; readonly fridge: number; readonly hot: number; readonly coffee: number; readonly soap: number; readonly towel: number; readonly ashtray: number;
+    readonly cup: number; readonly plate: number; readonly fork: number; readonly table: number;
+    /** With, and without. */
+    readonly paper: readonly [number, number]; readonly teeth: readonly [number, number]; readonly smokes: readonly [number, number];
+    /** What each kind gives, and how many kinds count. */
+    readonly ornaments: readonly [number, number];
+  };
+} = {
+  beds: { floor: 0, sofa: 0.8, mattress: 1.2, bed: 3.2 },
+  stored: ['teaTowel', 'saucepan'],
+  things: [
+    { what: 'pillows', gives: { pillow: 0.7 }, again: 0.35 },
+    { what: 'blankets', gives: { blanket: 0.9 }, again: 0.35 },
+    { what: 'seats', gives: { sofa: 1, armchair: 0.9, chair: 0.25 }, again: 0.45 },
+    { what: 'cushions', gives: { cushion: 0.25 }, again: 0.6 },
+    { what: 'rugs', gives: { rug: 0.45 }, again: 0.5 },
+    { what: 'mats', gives: { doormat: 0.15, bathMat: 0.15 }, again: 0.9 },
+    { what: 'pictures', gives: { picture: 0.3, mirror: 0.2, photo: 0.2 }, again: 0.75 },
+    { what: 'clocks', gives: { longcase: 0.4, mantelClock: 0.25, wallClock: 0.15, alarmClock: 0.1 }, again: 0.5 },
+    { what: 'plants', gives: { plant: 0.5 }, again: 0.65 },
+    { what: 'vases', gives: { vase: 0.15 }, again: 0.5 },
+    { what: 'tables', gives: { diningTable: 0.2, coffeeTable: 0.2, bedside: 0.15 }, again: 0.7 },
+    { what: 'cupboards', gives: { bookcase: 0.25, sideboard: 0.25, wardrobe: 0.2, chest: 0.2, larder: 0.2, cabinet: 0.1 }, again: 0.6 },
+    { what: 'kitchen things', gives: { teaTowel: 0.1, saucepan: 0.1, kettle: 0.1 }, again: 0.8 },
+  ],
+  extras: {
+    light: 0.8, fridge: 0.2, hot: 0.8, coffee: 0.5, soap: 0.35, towel: 0.15, ashtray: 0.1,
+    cup: 0.15, plate: 0.1, fork: 0.1, table: 0.2,
+    paper: [0.5, -1.4], teeth: [0.4, -0.6], smokes: [0.5, -1],
+    ornaments: [0.09, 14],
+  },
+};
+
+/** The most the screen in the morning says, however much there is. */
+export const RUNDOWN = { most: 11 } as const;
+
+/** What gets used up by just living somewhere, each night. */
+export const DAILY = { paper: 1, paste: 1, soap: 1, smokes: 3 } as const;
+
+/**
+ * Evenings. Boredom `rises` every day, by less if you've been `out`, and what you find to do eases it. The first thing does most good.
+ * For each, `eases` is what it's worth new, `lasts` is how much of that there is the next time, and `least` is the share that never goes.
+ */
+export const EVENING = {
+  rises: 0.15,
+  out: 0.08,
+  after: [1, 0.7, 0.5],
+  loves: 1.6,
+  hates: 0.45,
+  /** Something you did yourself that day, rather than being left to get on with it. */
+  byHand: 1.25,
+  /** Anything you've had this lately isn't what you'd pick, in days. */
+  lately: 3,
+  /** How long whatever's plugged in goes on for, in hours. */
+  hours: 1.5,
+  things: {
+    book: { eases: 0.11, lasts: 0.6, least: 0.2 },
+    film: { eases: 0.16, lasts: 0.6, least: 0.2 },
+    record: { eases: 0.08, lasts: 0.85, least: 0.45 },
+    cartridge: { eases: 0.13, lasts: 0.85, least: 0.45 },
+    arcade: { eases: 0.14, lasts: 0.85, least: 0.45 },
+    handheld: { eases: 0.08, lasts: 0.88, least: 0.4 },
+    radio: { eases: 0.05, lasts: 0.9, least: 0.5 },
+    cards: { eases: 0.05, lasts: 0.88, least: 0.4 },
+    telescope: { eases: 0.08, lasts: 0.9, least: 0.5 },
+    binoculars: { eases: 0.05, lasts: 0.88, least: 0.4 },
+    railway: { eases: 0.12, lasts: 0.92, least: 0.5 },
+    newspaper: { eases: 0.04, lasts: 0.3, least: 0 },
+  },
+  /** An instrument: trying to play it, for as many evenings as anyone would, then how good it is once you've learnt from each book. */
+  tries: { eases: 0.03, gives: 4 },
+  plays: [0, 0.07, 0.11, 0.17],
+  lesson: 0.12,
+  /** How many evenings each book takes. */
+  book: [3, 4, 5],
+  /** Collections: how many make one, what one more is worth, and how much less the next is. */
+  collection: { from: 4, eases: 0.09, lasts: 0.88 },
+  /** Something growing. */
+  plant: { eases: 0.015, most: 3 },
+} as const;
+
 /** What's still in the plumbing of a street: how often there's any at all, and how many cups when there is. About one street in four has some. */
 export const STANDING_WATER = {
   sink: { chance: 0.03, cups: [8, 20] },

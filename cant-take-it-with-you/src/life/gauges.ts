@@ -2,17 +2,21 @@
 import { LIFE } from '../tuning';
 import type { Life } from './body';
 import type { Breath } from './breath';
+import { boredomWords, comfortWords, type Self } from './self';
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
 
 const SHAPES = {
   Food: 'M12 7.2C9.7 5 4.2 5.6 4.2 12.2c0 5 3.3 9.3 5.6 9.3 1 0 1.5-.5 2.2-.5s1.2.5 2.2.5c2.3 0 5.6-4.3 5.6-9.3C19.8 5.6 14.3 5 12 7.2zM12 6.2c0-2 .9-3.6 2.6-4.2',
   Water: 'M12 2.2S5 10.4 5 15a7 7 0 0 0 14 0c0-4.6-7-12.8-7-12.8z',
+  /** An armchair, and time standing still. */
+  Comfort: 'M5.5 11V7.5A3.5 3.5 0 0 1 9 4h6a3.5 3.5 0 0 1 3.5 3.5V11a2.5 2.5 0 0 1 2.5 2.5V19h-2v2h-2v-2H7v2H5v-2H3v-5.5A2.5 2.5 0 0 1 5.5 11zM7 14h10',
+  Boredom: 'M6 3h12c0 5-4.4 6.6-4.4 9S18 16 18 21H6c0-5 4.4-6.6 4.4-9S6 8 6 3z',
   Health: 'M12 21.2C5.4 16 2.4 12.6 2.4 8.6A5 5 0 0 1 12 6.3a5 5 0 0 1 9.6 2.3c0 4-3 7.4-9.6 12.6z',
 } as const;
 export type Name = keyof typeof SHAPES;
 /** Where each shape starts and ends, so a level of nothing really looks like nothing. */
-const SPAN: Record<Name, readonly [number, number]> = { Food: [6, 21.5], Water: [3, 22], Health: [4.5, 21.2] };
+const SPAN: Record<Name, readonly [number, number]> = { Food: [6, 21.5], Water: [3, 22], Comfort: [4, 20], Boredom: [3, 21], Health: [4.5, 21.2] };
 
 /** One of them, and the part of it that goes up and down. */
 export function gauge(name: Name, where = 'level'): { readonly box: HTMLElement; readonly level: SVGElement } {
@@ -44,7 +48,8 @@ export class Gauges {
   readonly #time = find('#time');
   readonly #hurt = find('#hurt');
   readonly #sense = find('#sense');
-  readonly #each: Record<Name, { readonly box: HTMLElement; readonly level: SVGElement }>;
+  readonly #each: Record<'Food' | 'Water' | 'Health', { readonly box: HTMLElement; readonly level: SVGElement }>;
+  readonly #mood = find('#mood');
   readonly #wounds = find('#wounds');
   readonly #breath = find('#breath');
   #puff = '';
@@ -69,8 +74,8 @@ export class Gauges {
     this.#flash = 1;
   }
 
-  /** `near` is whether the clock is worth showing, and null hides all of it. */
-  show(dt: number, life: Life, where: 'walking' | 'searching' | 'nowhere', sensed: readonly Sensed[], breath: Breath | null = null): void {
+  /** `self` is only worth showing at home. */
+  show(dt: number, life: Life, where: 'walking' | 'searching' | 'nowhere', sensed: readonly Sensed[], breath: Breath | null = null, self: Self | null = null): void {
     this.#pant(where === 'nowhere' ? null : breath);
     const { food, water, health, wounds, day, hour } = life;
     this.#flash = Math.max(0, this.#flash - dt * 1.5);
@@ -81,7 +86,7 @@ export class Gauges {
       this.#hurt.style.visibility = Number(hurt) ? 'visible' : 'hidden';
     }
     this.#point(where === 'nowhere' ? [] : sensed);
-    const key = [where, food.toFixed(2), water.toFixed(2), health.toFixed(2), wounds, day, Math.floor(hour * 6)].join();
+    const key = [where, food.toFixed(2), water.toFixed(2), health.toFixed(2), wounds, day, Math.floor(hour * 6), self?.comfort, self?.boredom].join();
     if (key === this.#now) return;
     this.#now = key;
     this.#root.hidden = where === 'nowhere';
@@ -94,6 +99,8 @@ export class Gauges {
       box.classList.toggle('empty', level < LIFE.empty);
       box.setAttribute('aria-label', `${name} ${Math.round(level * 100)}%`);
     }
+    this.#mood.hidden = where !== 'walking' || !self;
+    if (self) this.#mood.textContent = `${comfortWords(self.comfort)}, ${boredomWords(self.boredom)}`;
     this.#wounds.hidden = !wounds;
     // A drop for each, and the word for it.
     const drop = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SHAPES.Water}"/></svg>`;

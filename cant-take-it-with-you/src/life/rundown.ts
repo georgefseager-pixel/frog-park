@@ -16,27 +16,31 @@ export async function showNight(night: Night): Promise<void> {
   said.replaceChildren(
     ...night.lines.map(({ text, bad }) => {
       const line = document.createElement('li');
-      line.textContent = text;
+      // Titles are in italics.
+      line.append(...text.split('*').map((part, i) => (i % 2 ? Object.assign(document.createElement('em'), { textContent: part }) : part)));
       if (bad) line.className = 'bad';
       return line;
     }),
   );
-  const made = ([['Food', 'food'], ['Water', 'water'], ['Health', 'health']] as const).map(([name, key]) => {
+  const made = ([['Food', 'food'], ['Water', 'water'], ['Health', 'health'], ['Comfort', 'comfort'], ['Boredom', 'boredom']] as const).filter(([, key]) => night.after[key] !== undefined).map(([name, key]) => {
     const { box, level } = gauge(name as Name, 'night');
-    const [was, is] = [night.before[key], night.after[key]];
+    const [was, is] = [night.before[key] ?? 0, night.after[key] ?? 0];
+    // The only one that's better empty.
+    const good = (level: number) => (key === 'boredom' ? 1 - level : level);
     const row = document.createElement('div');
     const bar = document.createElement('div');
     bar.className = 'bar';
     // What was there before, what's there now, and the difference between them.
     const [now, change] = [document.createElement('i'), document.createElement('b')];
-    change.className = is >= was ? 'up' : 'down';
+    change.className = good(is) >= good(was) ? 'up' : 'down';
+    const label = Object.assign(document.createElement('span'), { textContent: name });
     bar.append(now, change);
-    row.append(box, bar);
+    row.append(box, label, bar);
     row.setAttribute('aria-label', `${name} ${Math.round(was * 100)}%, now ${Math.round(is * 100)}%`);
     const show = (to: number) => {
       setLevel(name as Name, level, to);
-      box.classList.toggle('low', to < LIFE.low);
-      box.classList.toggle('empty', to < LIFE.empty);
+      box.classList.toggle('low', good(to) < LIFE.low);
+      box.classList.toggle('empty', good(to) < LIFE.empty);
       now.style.width = `${to * 100}%`;
       change.style.left = `${Math.min(was, to) * 100}%`;
       change.style.width = `${Math.abs(was - to) * 100}%`;

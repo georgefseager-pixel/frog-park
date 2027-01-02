@@ -16,11 +16,15 @@ import {
 import { Danger, type You } from './danger';
 import { litres, type Offer, type Tank } from './handling';
 import { carAt, HEIGHT, isUpstairs, linesOf, onVan, OUTHOUSES, outhouseAt, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
-import { packable, typeOf, useOf, type ToolKey, type TypeKey } from './items/catalogue';
+import { ask } from './ask';
+import { nameOf, packable, typeOf, useOf, type ToolKey, type TypeKey } from './items/catalogue';
 import { drawerOf, siteOf, type Item, type ItemStore } from './items/store';
-import { cupsIn, isVessel, wouldSpill } from './items/vessels';
+import { cupsIn, hasWater, isVessel, wouldSpill } from './items/vessels';
 import type { Harm, Life } from './life/body';
+import { Household } from './life/comfort';
+import { count } from './life/evening';
 import { spendNight, type Night, type Overnight } from './life/night';
+import { keyOf } from './life/self';
 import { Gauges } from './life/gauges';
 import { Thumbs } from './player/thumbs';
 import { floorAt, pacesWith, walkTo } from './player/walk';
@@ -39,7 +43,7 @@ import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
 import { Tinker, type Work } from './tinker';
-import { BATTERED, BODY, CAB, DRAWER, DOORS, FIGHT, FUEL, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WATERING, WINDOWS, WORK, VAULT } from './tuning';
+import { BATTERED, BODY, CAB, DRAWER, DOORS, FIGHT, FUEL, GROWING, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WATERING, WINDOWS, WORK, VAULT } from './tuning';
 import { Buttons, PlayPads, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
 import { SCREENS } from './art/machines';
@@ -529,7 +533,7 @@ export class Game {
     this.#watchRoom(dt);
     this.#say();
     this.sound.listen(dt, this.#at, this.ride.seated ? this.ride.pose.yaw : this.#yaw, this.#roomNow() >= 0 || outhouseAt(this.world.plan, this.#at.x, this.#at.z, this.#at.y) === 'shed', this.life.health, this.#birds, this.raining);
-    this.#gauges.show(dt, this.life, this.#mode === 'walk' || this.#mode === 'drive' || this.#mode === 'leave' ? 'walking' : 'searching', this.danger.sensed, this.danger.breath);
+    this.#gauges.show(dt, this.life, this.#mode === 'walk' || this.#mode === 'drive' || this.#mode === 'leave' ? 'walking' : 'searching', this.danger.sensed, this.danger.breath, this.world.site === 'home' ? this.journey.self : null);
   }
 
   // Machines ----------------------------------------------------------------------------
@@ -563,6 +567,7 @@ export class Game {
       if (this.store.get(id).location.place === 'world') this.view.hide(id, true);
     }
     this.#pads.set(session.machine.game);
+    this.journey.self.today.add(keyOf(this.store.get(session.keeps)));
     this.#go('play');
     // Just far enough away to see all of it, however the phone's held.
     this.view.light(null);
@@ -1132,7 +1137,31 @@ export class Game {
       return;
     }
     this.#sleepingOn = id;
-    this.outside.sleep();
+    this.interrupt();
+    void this.#waterFirst().then(() => this.outside.sleep());
+  }
+
+  /** Anything growing wants some of the water you'd drink, so that's for you to say. */
+  async #waterFirst(): Promise<void> {
+    const { store, journey } = this;
+    const dry = store.all().filter(({ growing, location }) => growing && !growing.watered && (location.place !== 'world' || siteOf(location) === 'home'));
+    const home = new Household(store);
+    const from = home.all.filter(hasWater);
+    const has = from.reduce((sum, item) => sum + cupsIn(item), 0);
+    if (!dry.length || has < GROWING.drinks) return;
+    const cups = Math.ceil(dry.length * GROWING.drinks);
+    const names = [...new Set(dry.map(({ growing }) => nameOf('seeds', growing!.seed).detail.toLowerCase()))];
+    const which = names.length > 2 ? 'the plants' : `the ${names.join(' and the ')}`;
+    if (!(await ask(`Water ${which}? It takes ${cups === 1 ? 'a cup' : `${count(cups)} cups`}, and you have ${Math.floor(has) < 2 ? 'hardly more' : count(Math.floor(has))}.`, dry.length > 1 ? 'Water them' : 'Water it', 'Not tonight'))) return;
+    // What's standing open goes first, as it does for supper.
+    from.sort((a, b) => Number(wouldSpill(b)) - Number(wouldSpill(a)) || cupsIn(a) - cupsIn(b));
+    for (const { id } of dry) {
+      const source = from.find((item) => cupsIn(store.get(item.id)) > 0.05);
+      if (!source) return;
+      journey.works.douse(id, source.id, true);
+      this.#redraw(id);
+      this.#redraw(source.id);
+    }
   }
   #sleepingOn: string | null = null;
 
@@ -1149,11 +1178,18 @@ export class Game {
     }
     if (night.stove) this.journey.works.use(night.stove, 'gas', 1);
     for (const { id, nights } of night.aged) this.store.keep(id, nights);
+    for (const { id, stuff, amount } of night.spent) if (this.store.has(id)) this.journey.works.use(id, stuff, amount, true);
+    for (const id of night.gone) this.#useUp(id);
     for (const { id, variation } of night.turned) {
       this.store.turn(id, variation);
       this.#redraw(id);
     }
     for (const id of this.journey.soak()) this.#redraw(id);
+    // After the rain, which has been counted already.
+    for (const { id, growing } of night.plants) {
+      this.store.mark(id, { growing }, true);
+      this.#redraw(id);
+    }
     this.danger.horde.clear();
     this.#weather(0);
     this.view.shadowsStale = true;
@@ -1164,7 +1200,10 @@ export class Game {
   #atNight(): Overnight {
     const { store, journey } = this;
     const stove = store.all().find(({ id, type, location }) => typeOf(type).works?.does === 'cook' && location.place === 'world' && siteOf(location) === 'home' && !journey.works.lacks(id));
-    return { ...journey.overnight(), ...(stove && { stove: { id: stove.id, left: store.levelOf(journey.works.holder(stove.id, 'gas')!, 'gas') } }) };
+    const { weather, self, works, life } = journey;
+    // What it's like out by the time it's dark.
+    const dusk = Math.max(life.hours, (life.day - 1) * 24 + 20.5);
+    return { ...journey.overnight(), self, works, cloudy: weather.cloud(dusk) > 0.3, wet: weather.raining(dusk) > 0.1, ...(stove && { stove: { id: stove.id, left: store.levelOf(journey.works.holder(stove.id, 'gas')!, 'gas') } }) };
   }
 
   // Noise -------------------------------------------------------------------------------

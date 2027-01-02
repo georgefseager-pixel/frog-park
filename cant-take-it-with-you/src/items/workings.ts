@@ -143,15 +143,15 @@ export class Workings {
 
   // Working -----------------------------------------------------------------------------
 
-  /** What it's short of itself, whatever it's plugged into. */
-  lacks(id: string): string | null {
+  /** What it's short of itself, whatever it's plugged into. `besides` is a part that'll be put in before it's wanted. */
+  lacks(id: string, besides?: TypeKey): string | null {
     const { store } = this;
     const { slots = [], works, holds = {} } = typeOf(store.get(id).type);
     const parts = store.partsOf(id);
     for (const [i, { needs }] of slots.entries()) {
       const part = parts[i];
       if (!part) {
-        if (needs) return needs;
+        if (needs && slots[i]!.takes !== besides) return needs;
         continue;
       }
       const empty = (Object.keys(typeOf(part.type).holds ?? {}) as Stuff[]).find((stuff) => store.levelOf(part.id, stuff) <= NONE);
@@ -163,8 +163,8 @@ export class Workings {
   }
 
   /** Why it wouldn't do anything just now, in a few words, or null if it would. Whether it's switched on doesn't come into it. */
-  missing(id: string): string | null {
-    const lacks = this.lacks(id);
+  missing(id: string, besides?: TypeKey): string | null {
+    const lacks = this.lacks(id, besides);
     if (lacks) return lacks;
     if (!typeOf(this.store.get(id).type).works?.draws) return null;
     const { plug } = this.store.get(id);

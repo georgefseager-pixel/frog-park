@@ -2,16 +2,18 @@
  * The end of a day: what you had for supper out of what's at home, what has gone off, and how you are
  * in the morning. It's worked out first and carried out afterwards, so nothing it says can be untrue.
  */
-import { nameOf, typeOf, useOf } from '../items/catalogue';
+import { nameOf, typeOf, useOf, type TypeKey } from '../items/catalogue';
 import type { Item, ItemStore } from '../items/store';
-import { cupsIn, isVessel, wouldSpill } from '../items/vessels';
-import type { Stop } from '../items/workings';
-import { COOKING, LIFE } from '../tuning';
+import { cupsIn, type Growing, isVessel, stageOf, wouldSpill } from '../items/vessels';
+import type { Stop, Workings } from '../items/workings';
+import { COMFORTS, COOKING, GROWING, LIFE, RUNDOWN } from '../tuning';
 import type { Rained } from '../journey';
 import type { Life, Use } from './body';
+import { Household } from './comfort';
+import { count, list, type Line, plural, sentence, spendEvening, type Spent } from './evening';
+import type { Self } from './self';
 
-export type Levels = { readonly food: number; readonly water: number; readonly health: number };
-export type Line = { readonly text: string; readonly bad?: true };
+export type Levels = { readonly food: number; readonly water: number; readonly health: number; /** Of somebody in particular. */ readonly comfort?: number; readonly boredom?: number };
 export type Night = {
   /** The day it is in the morning. */
   readonly day: number;
@@ -28,14 +30,15 @@ export type Night = {
   /** What's a day older, and how old, and what has turned. */
   readonly aged: readonly { readonly id: string; readonly nights: number }[];
   readonly turned: readonly { readonly id: string; readonly variation: number }[];
+  /** What was used of an evening, and what of it that finished. */
+  readonly spent: readonly Spent[];
+  readonly gone: readonly string[];
+  /** How each plant is now, or null if it has died. */
+  readonly plants: readonly { readonly id: string; readonly growing: Growing | null }[];
 };
 
 /** What's been going on at home: which fridges stayed cold, what ran out, and whether there's anything to cook on and how many meals it has left. */
-export type Overnight = { readonly cold: ReadonlySet<string>; readonly stops: readonly Stop[]; readonly stove?: { readonly id: string; readonly left: number }; readonly rain?: Rained | null };
-
-const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-const count = (n: number) => NUMBERS[n] ?? String(n);
-const list = (words: readonly string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
+export type Overnight = { readonly cold: ReadonlySet<string>; readonly stops: readonly Stop[]; readonly stove?: { readonly id: string; readonly left: number }; readonly rain?: Rained | null; /** Whose night it is, in a house where things work. Without, it's only supper and sleep. */ readonly self?: Self; readonly works?: Workings; readonly cloudy?: boolean; readonly wet?: boolean };
 
 /** "a tin of peaches", "two tins of peaches". */
 export function serving({ type, variation }: Pick<Item, 'type' | 'variation'>, n: number): string {
@@ -130,9 +133,8 @@ function drink(from: Larder, level: number, drop: number): Larder {
 function vesselsOf(items: readonly Item[]): string {
   const found = new Map<string, number>();
   for (const { type } of items) found.set(typeOf(type).name.toLowerCase(), (found.get(typeOf(type).name.toLowerCase()) ?? 0) + 1);
-  return list([...found].map(([name, n]) => (n === 1 ? `the ${name}` : `${count(n)} ${name}${/(s|x)$/.test(name) ? 'es' : 's'}`)));
+  return list([...found].map(([name, n]) => (n === 1 ? `the ${name}` : `${count(n)} ${plural(name.replace(/glass$/, 'glasse'), n)}`)));
 }
-const sentence = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}.`;
 
 /** What the rain got into. Nobody should have to go out and look. */
 function rainfall(store: ItemStore, { caught }: Rained): string {
@@ -142,10 +144,43 @@ function rainfall(store: ItemStore, { caught }: Rained): string {
   return `It rained in the night. ${sentence([full && `${full} filled up`, some && `${some} caught some`].filter(Boolean).join(', and '))}`;
 }
 
+/** Another day for whatever's growing. Returns how each is now, and what's worth saying about it. */
+function grow(store: ItemStore, watered: readonly string[]): { plants: { id: string; growing: Growing | null }[]; lines: Line[] } {
+  const plants: { id: string; growing: Growing | null }[] = [];
+  const said = { up: [] as string[], out: [] as string[], dying: [] as string[], dead: [] as string[] };
+  for (const { id, growing } of store.all()) {
+    if (!growing) continue;
+    const { watered: had, seed } = growing;
+    const wet = !!had || watered.includes(id);
+    const now = { seed, nights: growing.nights + Number(wet), dry: wet ? 0 : growing.dry + 1 };
+    const name = nameOf('seeds', seed).detail.toLowerCase();
+    const died = now.dry >= GROWING.dies;
+    if (died) said.dead.push(name);
+    else if (now.dry === GROWING.dies - 1) said.dying.push(name);
+    else if (stageOf(now) > stageOf(growing)) (stageOf(now) === 2 ? said.up : stageOf(now) > GROWING.stages.length ? said.out : []).push(name);
+    plants.push({ id, growing: died ? null : now });
+  }
+  const say = (names: readonly string[], one: string, more: string, bad?: true): Line[] => {
+    const all = [...new Set(names)];
+    return all.length ? [{ text: sentence(`the ${list(all)} ${all.length > 1 || all[0]!.endsWith('s') ? more : one}`), ...(bad && { bad }) }] : [];
+  };
+  return { plants, lines: [...say(said.dead, 'has died', 'have died', true), ...say(said.dying, 'won’t last without water', 'won’t last without water', true), ...say(said.out, 'is fully grown', 'are fully grown'), ...say(said.up, 'has come up', 'have come up')] };
+}
+
+/** How well you slept, which is mostly down to what on. */
+function slept(home: Household, bed: string): { readonly text: string; readonly bad?: true } {
+  const [pillow, blanket] = [home.count('out', 'pillow') > 0, home.count('out', 'blanket') > 0];
+  const on = `${bed === 'bed' ? 'in' : 'on'} the ${bed}`;
+  const good = (COMFORTS.beds[bed] ?? 0) + (pillow ? 0.7 : 0) + (blanket ? 0.9 : 0);
+  if (good < 1.8) return { text: `Slept badly ${on}.`, bad: true };
+  return { text: good < 3.6 ? `Slept well enough ${on}.` : `Slept well ${on}.` };
+}
+
 /** Spends the night, in `life`. What happened to things in the house is for whoever asked to carry out. */
-export function spendNight(store: ItemStore, life: Life, bed: string, { cold, stops, stove, rain }: Overnight = { cold: new Set(), stops: [] }): Night {
+export function spendNight(store: ItemStore, life: Life, bed: string, { cold, stops, stove, rain, self, works, cloudy = false, wet = false }: Overnight = { cold: new Set(), stops: [] }): Night {
   const { food, water, health } = life;
-  const before = { food, water, health };
+  const before = { food, water, health, ...(self && { comfort: self.comfort, boredom: self.boredom }) };
+  const { day } = life;
   const hours = life.untilMorning;
   // Anything that's better hot is had hot, if there's something to heat it on.
   const from = larder(store).map((each) => (stove && hots(each.item) ? { ...each, use: { ...each.use, food: (each.use.food ?? 0) * COOKING.hot } } : each));
@@ -159,14 +194,21 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
     before[what] - drops[what] > LIFE.noSupper || used.reduce((sum, { use }) => sum + (use[what] ?? 0), 0) >= LIFE.supper;
   const full = { food: enough('food'), water: enough('water') };
   for (const { use } of used) life.use(use);
-  life.sleep(full);
+
+  const home = new Household(store, works);
+  const hot = heated.length > 0;
+  const evening = self ? spendEvening(home, self, { day, cloudy, wet, bed: bed === 'floor' ? null : (bed as TypeKey), hot }) : null;
+  life.sleep(full, self?.rest);
+  if (self) life.spirits = self.spirits;
+  // Worth a mention now and then, and not every night.
+  const properly = self && !hot && day % 3 === 0 && home.has('plate') && home.has('cutlery') ? ', off a plate' : '';
 
   const say = (what: 'food' | 'water'): Line[] => {
     const plate = plates[what];
     const [did, still, nothing] = what === 'food' ? ['Ate', 'Still hungry.', 'Nothing to eat.'] : ['Drank', 'Still thirsty.', 'Nothing to drink.'];
     // An empty cupboard is always worth saying, even if you could do without tonight.
     if (!plate.length) return full[what] && from.some(({ use }) => (use.verb === 'Eat') === (what === 'food')) ? [] : [{ text: nothing!, bad: true }];
-    const text = `${did} ${what === 'food' ? helpings(plate.map(({ item }) => item)) : drinks(plate)}${what === 'food' && heated.length === plate.length ? ', hot off the stove' : ''}.`;
+    const text = `${did} ${what === 'food' ? helpings(plate.map(({ item }) => item)) : drinks(plate)}${what === 'food' && heated.length === plate.length ? ', hot off the stove' : what === 'food' ? properly : ''}.`;
     return full[what] ? [{ text }] : [{ text }, { text: still!, bad: true }];
   };
   const moved = (what: 'food' | 'water') => Math.abs(life[what] - before[what]);
@@ -179,6 +221,8 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
   const finished = new Set(used.flatMap(({ item, use }) => (!isVessel(item.type) || use.water! / LIFE.cup > cupsIn(item) - 0.05 ? [item.id] : [])));
   const gone = (['food', 'water'] as const).filter((what) => plates[what].length && !from.some((each) => !finished.has(each.item.id) && (each.use.verb === 'Eat') === (what === 'food')));
   if (gone.length) lines.push({ text: `That was the last of the ${gone.map((what) => (what === 'food' ? 'food' : 'water')).join(' and ')}.`, bad: true });
+
+  if (evening) lines.push(...evening.did, ...evening.lacked);
 
   const aged: { id: string; nights: number }[] = [];
   const turned: { id: string; variation: number }[] = [];
@@ -210,12 +254,24 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
   }
 
   if (rain) lines.push({ text: rainfall(store, rain) });
+  const grown = grow(store, rain?.watered ?? []);
+  lines.push(...grown.lines);
 
   if (life.wounds) lines.push({ text: 'Still bleeding.', bad: true });
   const well = full.food && full.water && !life.wounds;
   if (!full.food && !full.water) lines.push({ text: 'Too hungry and thirsty to sleep.', bad: true });
+  else if (self && well) lines.push(slept(home, bed));
   else if (!well) lines.push({ text: `Slept badly on the ${bed}.`, bad: true });
   else lines.push({ text: `Slept well enough on the ${bed}.` });
 
-  return { day: life.day, lines, before, after: { food: life.food, water: life.water, health: life.health }, wounds: life.wounds, used: used.flatMap(({ item }) => (isVessel(item.type) ? [] : [item.id])), sips: plates.water.flatMap(({ item, use }) => (isVessel(item.type) ? [{ id: item.id, cups: use.water! / LIFE.cup }] : [])), aged, turned, ...(heated.length && { stove: stove!.id }) };
+  // Too much to read in the morning is as bad as nothing, so the least of it goes.
+  const least = (line: Line) => (evening?.did.indexOf(line) === 2 ? 0 : line.text.startsWith('The fridge kept') ? 1 : line.text.startsWith('Smoked') ? 2 : evening?.did.indexOf(line) === 1 ? 3 : 9);
+  while (lines.length > RUNDOWN.most) {
+    const next = lines.reduce((low, line) => (least(line) < least(low) ? line : low));
+    if (least(next) === 9) break;
+    lines.splice(lines.indexOf(next), 1);
+  }
+
+  const after = { food: life.food, water: life.water, health: life.health, ...(self && { comfort: self.comfort, boredom: self.boredom }) };
+  return { day: life.day, lines, before, after, plants: grown.plants, spent: evening?.spent ?? [], gone: evening?.gone ?? [], wounds: life.wounds, used: used.flatMap(({ item }) => (isVessel(item.type) ? [] : [item.id])), sips: plates.water.flatMap(({ item, use }) => (isVessel(item.type) ? [{ id: item.id, cups: use.water! / LIFE.cup }] : [])), aged, turned, ...(heated.length && { stove: stove!.id }) };
 }

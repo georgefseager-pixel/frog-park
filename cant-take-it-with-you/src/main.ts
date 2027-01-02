@@ -6,6 +6,9 @@ import { sendOff } from './art/slim';
 import { Game } from './game';
 import { Journey } from './journey';
 import { Strain } from './lean';
+import { choose } from './life/chooser';
+import { list, wants } from './life/evening';
+import { Household } from './life/comfort';
 import { showNight } from './life/rundown';
 import { forget, homeFromText, Keeper, readHome, type Home, type Shelf } from './save';
 import { Backdrop } from './scene/backdrop';
@@ -112,6 +115,11 @@ async function start() {
 
   const seed = Number(query.get('seed')) || Math.floor(Math.random() * 1e9) + 1;
   const journey = home ? Journey.from(home) : Journey.begin(seed);
+  // You're only ever asked who you are once. Anybody who started before there was anyone to ask gets asked now.
+  if (!journey.self.tastes && (shelf || query.has('who'))) {
+    const { tastes, smoker } = await choose();
+    Object.assign(journey.self, { tastes, smoker });
+  }
   if (query.has('street') && !home) journey.leave(journey.arrive(rapier));
 
   const sound = new Sound();
@@ -409,6 +417,10 @@ async function start() {
     keeper?.write();
     cover.hidden = false;
     cover.querySelector('.trouble')!.textContent = screenTrouble();
+    const going = wants(new Household(journey.store), journey.self).slice(0, 3);
+    const lacking = cover.querySelector<HTMLElement>('.wants')!;
+    lacking.hidden = !going.length;
+    lacking.textContent = `Could do with ${list(going)}`;
     page.add('paused');
   };
   const carryOn = () => {

@@ -22,7 +22,7 @@
     <div id="hurt" aria-hidden="true"></div>
     <div id="sense" aria-hidden="true"></div>
     <div id="words" aria-live="polite" hidden></div>
-    <div id="you" hidden><div id="gauges"></div><div id="breath" aria-hidden="true"><i></i></div><p id="time"></p><p id="wounds" hidden></p></div>
+    <div id="you" hidden><div id="gauges"></div><div id="breath" aria-hidden="true"><i></i></div><p id="time"></p><p id="mood" hidden></p><p id="wounds" hidden></p></div>
     <div id="stick" hidden><i></i></div>
     <div id="zone" hidden></div>
     <button id="stop" type="button" aria-label="Pause"><i></i><i></i></button>
@@ -60,6 +60,7 @@
     <div id="safe" aria-hidden="true"></div>
     <div id="pause" hidden>
       <div class="menu"><button class="on" type="button">Carry on</button><button class="reset" type="button">Reset save</button></div>
+      <p class="wants" hidden></p>
       <div class="sure" role="alertdialog" aria-labelledby="sure" hidden>
         <p id="sure">Throw away your home and everything in it, and start again? This can’t be undone.</p>
         <button class="keep" type="button">Keep it</button>
@@ -70,6 +71,10 @@
     <div id="travel" hidden></div>
     <div id="cut" aria-hidden="true"></div>
     <div id="night" hidden><div class="page"><h2></h2><ul></ul><div class="levels"></div><button type="button" disabled>Get up</button></div></div>
+    <div id="ask" role="alertdialog" aria-modal="true" hidden><div><p></p><button class="yes" type="button"></button><button class="no" type="button"></button></div></div>
+    <div id="who" hidden>
+      <div class="page"><div class="far" aria-hidden="true"></div><h2></h2><div class="choices"></div><button class="skip" type="button"></button><button class="back" type="button">Back</button></div>
+    </div>
     <div id="title" hidden><h1>You Can’t Take It With You</h1></div>
     <p id="problem" role="alert" hidden></p>
     <noscript>This game needs JavaScript.</noscript>

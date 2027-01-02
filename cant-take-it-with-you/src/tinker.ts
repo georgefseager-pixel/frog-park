@@ -396,6 +396,7 @@ export class Tinker {
         this.#works.use(id, 'water', 1);
         this.#works.use(id, 'beans', 1);
         this.powered.journey.life.coffee();
+        if (this.powered.journey.site === 'home') this.powered.journey.self.today.add('coffee');
         this.sound.use('Drink');
         this.#lastOf(id, 'water', 'That was the last of the water in it');
         this.#lastOf(id, 'beans', 'That was the last of the beans');

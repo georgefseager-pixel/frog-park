@@ -160,6 +160,16 @@ body {
   text-shadow: 0 0 5px rgb(18 15 12 / 0.9), 0 0 2px rgb(18 15 12 / 0.9);
 }
 
+/* How you're getting on at home. */
+#mood {
+  margin: 1px 0 0 3px;
+  color: #ece5d4;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-shadow: 0 0 5px rgb(18 15 12 / 0.9), 0 0 2px rgb(18 15 12 / 0.9);
+}
+
 /* A drop for each open wound, and what that means. */
 #wounds {
   display: flex;
@@ -337,6 +347,16 @@ body {
   color: #e6dfce;
 }
 
+#night .levels span {
+  flex: none;
+  width: 76px;
+  font-size: 16px;
+}
+
+#night em {
+  font-style: italic;
+}
+
 #night svg {
   display: block;
   overflow: visible;
@@ -435,6 +455,148 @@ body {
   line-height: 1.4;
   text-align: center;
   text-wrap: balance;
+}
+
+/* What you're going without, for something to think about. */
+#pause .wants {
+  position: absolute;
+  inset: auto 0 calc(env(safe-area-inset-bottom) + 40px);
+  margin: 0 auto;
+  padding: 0 32px;
+  max-width: 420px;
+  color: rgb(236 229 212 / 0.85);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* One question, and its two answers. */
+#ask {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(13 11 9 / 0.72);
+  touch-action: manipulation;
+}
+
+#ask > div {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 400px;
+  padding: 24px;
+}
+
+#ask p {
+  margin: 0 0 12px;
+  color: #ece5d4;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+#ask .yes {
+  height: 64px;
+  padding: 0 34px;
+  border-radius: 32px;
+  background: rgb(150 104 50);
+  border-color: rgb(245 226 188 / 0.6);
+  font-size: 20px;
+}
+
+/* Who you are, before you start. */
+#who {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px)
+    calc(env(safe-area-inset-left) + 24px);
+  background: #0d0b09;
+  color: #d9d0bc;
+  touch-action: manipulation;
+}
+
+#who .page {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 420px);
+  margin: auto;
+}
+
+#who h2 {
+  margin: 0 0 10px;
+  color: #ded5c0;
+  font: 400 30px/1.25 Georgia, 'Times New Roman', serif;
+  text-wrap: balance;
+}
+
+#who .far {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+#who .far i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(230 223 206 / 0.2);
+}
+
+#who .far .done {
+  background: rgb(230 223 206 / 0.7);
+}
+
+#who .far .now {
+  background: #e6a14c;
+}
+
+#who .choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+#who button {
+  width: 100%;
+}
+
+#who .choices button {
+  height: 56px;
+  padding: 0 8px;
+  border-radius: 16px;
+  font-size: 17px;
+}
+
+#who :is(.skip, .back) {
+  background: none;
+  border-color: rgb(230 223 206 / 0.25);
+  color: #c9c0ab;
+  font-size: 16px;
+}
+
+/* Lying down, there's room for more of them side by side. */
+@media (orientation: landscape) {
+  #who .page {
+    width: min(100%, 680px);
+    gap: 10px;
+  }
+
+  #who .choices {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  #who .smokes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #who .choices button {
+    height: 48px;
+    font-size: 16px;
+  }
 }
 
 /* Only there if the phone won't give the page its whole screen. */

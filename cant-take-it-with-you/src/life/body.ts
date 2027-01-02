@@ -35,6 +35,8 @@ export class Life {
   wounds: number;
   hours: number;
   #awake: number;
+  /** How quickly you get better, for how you're feeling. */
+  spirits = 1;
   /** Nothing can finish you off until this hour: a moment to see how bad it is. */
   #spared = 0;
 
@@ -91,7 +93,7 @@ export class Life {
     if (this.wounds && this.health > LIFE.bleedsDownTo) {
       this.health = Math.max(this.health - this.wounds * hours * LIFE.bleedPerHour * pace, LIFE.bleedsDownTo);
     }
-    if (!empty && !this.wounds && Math.min(this.food, this.water) > LIFE.healsAbove) this.health = within(this.health + hours * LIFE.healPerHour);
+    if (!empty && !this.wounds && Math.min(this.food, this.water) > LIFE.healsAbove) this.health = within(this.health + hours * LIFE.healPerHour * this.spirits);
   }
 
   /** How many hours there are until you'd get up. */
@@ -99,8 +101,8 @@ export class Life {
     return (LIFE.wakeHour - this.hour + 24) % 24 || 24;
   }
 
-  /** Sleeps until morning. `full` is whether you'd had enough to eat and drink. Returns how long that was. */
-  sleep(full: { readonly food: boolean; readonly water: boolean } = { food: true, water: true }): number {
+  /** Sleeps until morning. `full` is whether you'd had enough to eat and drink, and `comfort` how much good it does you there. Returns how long that was. */
+  sleep(full: { readonly food: boolean; readonly water: boolean } = { food: true, water: true }, comfort = 1): number {
     const hours = this.untilMorning;
     // A long sleep does more good than a nap. Going without or a wound spoils it.
     const without = Number(!full.food) + Number(!full.water);
@@ -108,7 +110,7 @@ export class Life {
     // Nobody dies in their sleep: you wake up with whatever you had left to do something about it.
     const least = Math.min(this.health, LIFE.leftWith);
     this.pass(hours, full);
-    this.health = Math.max(within(this.health + LIFE.sleepHeals * rested - (without === 2 ? LIFE.badNight : 0)), least);
+    this.health = Math.max(within(this.health + LIFE.sleepHeals * rested * comfort - (without === 2 ? LIFE.badNight : 0)), least);
     return hours;
   }
 

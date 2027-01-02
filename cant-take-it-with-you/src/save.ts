@@ -8,6 +8,7 @@ import { type Packed, refit } from './items/packing';
 import { type Item, ItemStore, type Location, type SavedStore, type Site } from './items/store';
 import type { Stop } from './items/workings';
 import type { Body } from './life/body';
+import type { SavedSelf } from './life/self';
 import { GRIDS } from './tuning';
 import { SAVE_VERSION } from './version';
 import type { SavedZombie } from './zombies/mind';
@@ -47,6 +48,8 @@ export type Home = {
   readonly person: Person;
   /** How you are, and what time it is. Homes from before you could go hungry don't say. */
   readonly body?: Body;
+  /** Who you are: what you like, and how content you are. Homes from before anyone asked don't say. */
+  readonly self?: SavedSelf;
   /** Who else is about, where you are. */
   readonly zombies?: readonly SavedZombie[];
   /** Which doors are locked, by their place in the plan. */

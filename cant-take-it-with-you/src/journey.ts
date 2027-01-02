@@ -8,6 +8,7 @@ import { inside, overlapping } from './items/packing';
 import { ItemStore, siteOf, type Item, type Placed, type Site } from './items/store';
 import { nowhere, Workings, type Near, type Stop } from './items/workings';
 import { Life } from './life/body';
+import { Self } from './life/self';
 import { Weather, type Spell } from './life/weather';
 import type { Heap, Home, Person } from './save';
 import { furnish, type Thing } from './street/furnish';
@@ -35,6 +36,7 @@ export class Journey {
   readonly heaps: Map<string, Heap>;
   /** You. */
   readonly life: Life;
+  readonly self: Self;
   /** What the sky's doing. */
   weather: Weather;
   /** The hour up to which the rain has been let into whatever was out in it. */
@@ -86,6 +88,8 @@ export class Journey {
     const street = home?.street ?? (home?.site === 'street' ? STREET : null);
     this.#street = street && opened(street);
     this.life = new Life(home?.body);
+    this.self = new Self(home?.self);
+    this.life.spirits = this.self.spirits;
     this.weather = new Weather(this.seed);
     this.#rained = home?.rained ?? this.life.hours;
     this.works = new Workings(this.store, { cable: () => null, near: () => [] });
@@ -366,6 +370,8 @@ export class Journey {
       this.#hurt.home = world.doors.hurts;
       this.#windows.home = world.windows.save();
       this.#site = 'street';
+      // A day out isn't a dull one, whatever else it is.
+      this.self.today.add('out');
       this.#trips++;
       this.#bare = true;
     }
@@ -410,6 +416,7 @@ export class Journey {
       cars: this.#cars,
       ...(Object.keys(this.#basins).length && { basins: this.#basins }),
       rained: this.#rained,
+      self: this.self.save(),
       running: { since: this.#since, cold: Object.fromEntries(this.#cold), stops: this.#stops },
       doors: { ...this.#doors, [this.#site]: world.doors.angles },
       locked: { ...this.#locked, [this.#site]: world.doors.locked },

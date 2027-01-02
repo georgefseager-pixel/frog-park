@@ -112,8 +112,17 @@ export class World {
     // Homes saved when skirting could still hold things up have them hanging in the air.
     for (const id of [...this.solids.ids()]) {
       const { y } = this.solids.box(id).low;
-      if (y > 0.1 && y < 0.17 && !this.#questions.onWall(id) && !this.steadyNow(id)) this.#release(id);
+      if (y > 0.1 && y < 0.17 && !this.#questions.onWall(id) && !this.#propped(id) && !this.steadyNow(id)) this.#release(id);
     }
+  }
+
+  /** Whether there's some other thing right underneath, which it came to rest on. */
+  #propped(id: string): boolean {
+    const item = this.store.get(id);
+    if (item.location.place !== 'world') return false;
+    const { at, turn, rest } = item.location;
+    const under = this.solids.touching(this.posedFor(item, rest), new Vector3(...at).setY(at[1] - 0.004), new Quaternion(...turn));
+    return [...under].some((other) => other !== id && !this.#questions.isRug(other));
   }
 
   /** Everything out in the open here. */
