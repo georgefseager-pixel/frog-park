@@ -2,12 +2,13 @@
  * Everything the game needs to know about the shape of a solid thing: how to draw it
  * near and far, what it looks like from above, and what others bump into.
  */
-import { BufferAttribute, BufferGeometry, DoubleSide, Euler, type Group, Matrix4, type Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Euler, type Group, Matrix4, type Mesh, MeshStandardMaterial, Quaternion, Texture, Vector3 } from 'three';
 import { restsOf, typeOf, type Turn, type TypeKey } from '../items/catalogue';
 import { profileOf, type Profile } from '../rummage/profile';
 import { atQuality } from './build';
 import { FABRICS } from './fabrics';
 import { MODELS } from './models';
+import { once, putAway } from './paint';
 import { slim } from './slim';
 
 export type Drawn = { readonly geometry: BufferGeometry; readonly material: MeshStandardMaterial };
@@ -61,7 +62,7 @@ export function clothMaterial(model: string, look: string): MeshStandardMaterial
     const fabric = FABRICS[model];
     if (!fabric) throw new Error(`No fabric for ${model}`);
     material = new MeshStandardMaterial({
-      map: fabric.paint(look),
+      map: once(`cloth-${key}`, () => fabric.paint(look)),
       roughness: fabric.rough,
       side: DoubleSide,
       vertexColors: true,
@@ -176,6 +177,32 @@ export function forgetAjar(): void {
     free();
     solids.delete(key);
   }
+}
+
+/**
+ * Forgets how everything looks but these, and lets the graphics chip forget it too. Otherwise every street leaves its books and
+ * ornaments behind, and after enough of them a phone runs out of room. Anything that turns up again is made again.
+ */
+export function forgetLooks(kept: Iterable<{ readonly type: TypeKey; readonly variation: number }>): void {
+  const wanted = new Set<string>();
+  for (const { type, variation } of kept) {
+    const { model, variations } = typeOf(type);
+    const { look } = variations[variation] ?? variations[0]!;
+    for (const each of [model, ...restsOf(type).map((rest) => rest.model ?? model)]) wanted.add(`${each}-${look}`);
+  }
+  const [staying, going] = [new Set<Texture>(), new Set<Texture>()];
+  const sort = (material: MeshStandardMaterial, stays: boolean) => {
+    for (const each of Object.values(material)) if (each instanceof Texture) (stays ? staying : going).add(each);
+  };
+  for (const [key, { meshes, free }] of solids) {
+    const stays = wanted.has(key.split('~')[0]!);
+    for (const { material } of meshes) sort(material, stays);
+    if (stays) continue;
+    free();
+    solids.delete(key);
+  }
+  for (const [key, material] of clothMaterials) sort(material, wanted.has(key));
+  for (const texture of going) if (!staying.has(texture)) putAway(texture);
 }
 
 /**

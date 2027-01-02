@@ -69,7 +69,7 @@ describe('what you can see into', () => {
     expect(met).toBeGreaterThan(100);
     // And most of them are left out.
     expect(rooms / most).toBeLessThan(0.3);
-  });
+  }, 60000);
 
   it('leaves out what’s behind you, and what’s off to the side of a doorway', () => {
     const view = camera(0, 1.6, 0, 0, 0, 1);

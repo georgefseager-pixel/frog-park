@@ -1,5 +1,5 @@
 /** What a shut door gives away: how near it is to coming down, and who's on the other side of the glass. */
-import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, type Texture } from 'three';
+import { CanvasTexture, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, type Texture } from 'three';
 import { once, paint, single, soft, type Ctx } from '../art/paint';
 import { between, makeRng } from '../rng';
 
@@ -86,10 +86,10 @@ function slip(ctx: Ctx, rng: () => number, x: number, y: number, long: number, w
   }
 }
 
-/** Head and shoulders, through frosted glass. */
+/** Head and shoulders, through frosted glass. The canvas is kept, as it's tiny and every pane has a copy made from it. */
 const figure = () =>
-  once('behind-glass', () =>
-    single(
+  once('behind-glass', () => {
+    const texture = new CanvasTexture(
       paint(128, 128, (ctx) =>
         soft(ctx, 4, (layer) => {
           layer.fillStyle = '#14110f';
@@ -101,8 +101,10 @@ const figure = () =>
           layer.fill();
         }),
       ),
-    ),
-  );
+    );
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+  });
 
 export class Battered {
   readonly root = new Group();

@@ -40,7 +40,7 @@ export function pictureOf(canvas: HTMLCanvasElement): CanvasTexture {
     image.width = image.height = 0;
   };
   // By now whoever painted the others has finished setting them up.
-  if (send) for (const other of unsent) if (unsent.size >= MOST_UNSENT) send(other);
+  if (send && !again) for (const other of unsent) if (unsent.size >= MOST_UNSENT) send(other);
   unsent.add(texture);
   return texture;
 }
@@ -108,8 +108,46 @@ export function speckle(ctx: Ctx, rng: Rng, count: number, alpha: number) {
 
 /** One texture per key, however many things use it. */
 const shelf = new Map<string, Texture>();
+const makers = new WeakMap<Texture, () => Texture>();
 export function once(key: string, make: () => Texture): Texture {
   let texture = shelf.get(key);
-  if (!texture) shelf.set(key, (texture = make()));
+  if (!texture) {
+    shelf.set(key, (texture = make()));
+    makers.set(texture, make);
+  }
   return texture;
+}
+
+/** While one's being painted again, which is in the middle of drawing something, so nothing else can be sent. */
+let again = false;
+/**
+ * Lets the graphics chip forget a picture nobody's going to look at for a while. Whatever has it can go on having it: if it's ever
+ * drawn again, it's painted again. Only for what came from `once`, which knows how.
+ */
+export function putAway(texture: Texture): void {
+  const make = makers.get(texture);
+  if (!make) return;
+  texture.onUpdate?.(texture);
+  texture.dispose();
+  const { source } = texture;
+  const plain = (data: unknown) => Object.defineProperty(source, 'data', { value: data, writable: true, configurable: true, enumerable: true });
+  Object.defineProperty(source, 'data', {
+    configurable: true,
+    enumerable: true,
+    set: plain,
+    get() {
+      again = true;
+      try {
+        const fresh = make();
+        plain(fresh.source.data);
+        texture.onUpdate = () => {
+          texture.onUpdate = null;
+          fresh.onUpdate?.(fresh);
+        };
+      } finally {
+        again = false;
+      }
+      return source.data;
+    },
+  });
 }

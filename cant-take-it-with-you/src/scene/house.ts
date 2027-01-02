@@ -28,6 +28,7 @@ import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, mapInMetres, matt, paintwork, wall, type Spot } from './kit';
 import { Battered, type Pane } from './battered';
+import { forgetCars } from './cars';
 import { castersOf } from './casters';
 import { carpet, stripes, woodchip } from './outdoors';
 import { cornerShade, floorboards, lino, tiles, trellis, wallpaper } from './textures';
@@ -603,6 +604,8 @@ export function buildHouse(plan: Plan): House {
 /** Once you've left. The next one will be a different street. */
 export function forgetStreet(): void {
   away?.root.traverse((object) => object instanceof Mesh && object.geometry.dispose());
+  away?.van.cab.free();
+  forgetCars();
   away = null;
 }
 

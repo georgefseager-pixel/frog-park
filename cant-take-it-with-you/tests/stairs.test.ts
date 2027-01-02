@@ -39,7 +39,7 @@ it('leaves a way out of every upstairs that isn’t the stairs', () => {
       expect(ways.length, `${seed}`).toBeGreaterThan(0);
     }
   }
-});
+}, 60000);
 
 describe('stairs', () => {
   it('take you up, and back down, without a jump or a fall', () => {

@@ -1,7 +1,8 @@
 import './canvas';
 import { BoxGeometry, type BufferAttribute, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
-import { pictureOf, preparePictures } from '../src/art/paint';
+import { once, pictureOf, preparePictures, putAway } from '../src/art/paint';
+import { forgetLooks, solidOf } from '../src/art/shapes';
 import { sendOff, slim } from '../src/art/slim';
 import { LEANEST, MARK, Strain } from '../src/lean';
 import { forget } from '../src/save';
@@ -81,6 +82,45 @@ describe('not holding on to things', () => {
     // The newest are the ones left, as whoever painted them may not have finished with them.
     expect(full).toEqual(canvases.slice(-full.length));
     expect(sent).toEqual(made.slice(0, sent.length));
+  });
+
+  it('paints a picture again if it’s been put away and is wanted after all', () => {
+    const canvases: HTMLCanvasElement[] = [];
+    const texture = once('a test', () => pictureOf((canvases[canvases.length] = canvas())));
+    const send = () => texture.onUpdate?.(texture);
+    const wide = () => (texture.image as HTMLCanvasElement).width;
+    send();
+    expect(texture.image).toBe(canvases[0]);
+    expect(canvases[0]!.width).toBe(0);
+    for (let times = 1; times < 4; times++) {
+      let told = 0;
+      texture.addEventListener('dispose', () => void told++);
+      putAway(texture);
+      expect(told).toBeGreaterThan(0);
+      // Nobody has looked at it yet.
+      expect(canvases).toHaveLength(times);
+      expect(texture.image).toBe(canvases[times]);
+      expect(texture.image).toBe(canvases[times]);
+      expect([wide(), canvases.length]).toEqual([64, times + 1]);
+      send();
+      expect(wide()).toBe(0);
+    }
+    expect(once('a test', () => new Texture())).toBe(texture);
+  });
+
+  it('forgets how things looked on a street once it’s behind you, but not what you brought home', () => {
+    const [kept, left] = [solidOf('mug', 0), solidOf('mug', 1)];
+    const standing = solidOf('photo', 0, 'photoStanding');
+    const gone: string[] = [];
+    kept.meshes[0]!.geometry.addEventListener('dispose', () => void gone.push('kept'));
+    left.meshes[0]!.geometry.addEventListener('dispose', () => void gone.push('left'));
+    forgetLooks([{ type: 'mug', variation: 0 }, { type: 'photo', variation: 0 }]);
+    expect(gone).toEqual(['left']);
+    expect(solidOf('mug', 0)).toBe(kept);
+    expect(solidOf('photo', 0, 'photoStanding')).toBe(standing);
+    const made = solidOf('mug', 1);
+    expect(made).not.toBe(left);
+    expect(made.hulls).toEqual(left.hulls);
   });
 
   it('lets go of the shape of a place once it’s been sent, but can still tell whether it’s in view', () => {

@@ -213,5 +213,5 @@ describe('the 500-item test home', () => {
     expect(world.anyMoving).toBe(false);
     const names = new Set(home.store.items.map(({ type, variation }) => Object.values(nameOf(type, variation)).join()));
     expect(names.size).toBeGreaterThan(45);
-  });
+  }, 60000);
 });

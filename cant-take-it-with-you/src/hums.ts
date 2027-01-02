@@ -187,7 +187,8 @@ export class Hums {
   perform(notes: readonly Note[], from: number): void {
     if (!this.#stage) {
       this.#stage = this.context.createGain();
-      this.#stage.gain.value = 0.85;
+      // A little louder than a record across the room, and no more.
+      this.#stage.gain.value = 0.42;
       this.#stage.connect(this.out);
     }
     for (const note of notes) this.#play(this.#stage, note, from + note.at, note.long);

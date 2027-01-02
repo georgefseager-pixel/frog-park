@@ -1,7 +1,7 @@
 import { ACESFilmicToneMapping, Color, Fog, Group, type Light, type LightShadow, type Object3D, PCFShadowMap, PerspectiveCamera, Scene, Vector4, WebGLRenderer } from 'three';
 import { prepareReflections } from './art/build';
 import { preparePictures } from './art/paint';
-import { forgetAjar } from './art/shapes';
+import { forgetAjar, forgetLooks } from './art/shapes';
 import { sendOff } from './art/slim';
 import { Game } from './game';
 import { Journey } from './journey';
@@ -297,6 +297,7 @@ async function start() {
       if (home) {
         forgetStreet();
         forgetAjar();
+        forgetLooks(journey.store.all());
         await breathe();
       }
       game = await arrive(breathe);

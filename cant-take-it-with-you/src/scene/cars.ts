@@ -401,6 +401,9 @@ function carcass(style: CarStyle, down: number, number: 0 | 1): Made {
   return all;
 }
 
+/** Once they've been left behind. There are two dozen ways one can be, and no street has more than a few. */
+export const forgetCars = (): void => dressed.clear();
+
 /** What's dark underneath them, which is much the same for all three. */
 let under: Mesh | null = null;
 

@@ -54,12 +54,12 @@ function outBack(house: House, type: TypeKey): Thing | null {
   return house.add(type, house.of('hall'), { how: 'set', x: house.pick(spots), z: outer.z1 + 0.06 + deep / 2, from: 0.5, face: 0, rest: 0 });
 }
 
-/** Down the side of the back garden, lengthways. */
+/** Out on the slabs at the back, lengthways along the fence, and clear of the way round the side of the house. */
 function alongside(house: House, type: TypeKey): Thing {
   const { plot, outer } = house.plan.houses[house.index]!;
   const left = house.chance(0.5);
   const [wide, , deep] = typeOf(type).size;
-  return house.add(type, house.of('hall'), { how: 'set', x: left ? plot.x0 + 0.2 + deep / 2 : plot.x1 - 0.2 - deep / 2, z: outer.z1 + 0.9 + wide / 2 + house.rng() * 1.2, from: 0.5, face: left ? 90 : 270, rest: 0 });
+  return house.add(type, house.of('hall'), { how: 'set', x: left ? plot.x0 + 0.2 + deep / 2 : plot.x1 - 0.2 - deep / 2, z: outer.z1 + 1.84 - wide / 2 - house.rng() * 0.1, from: 0.5, face: left ? 90 : 270, rest: 0 });
 }
 
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
@@ -95,7 +95,7 @@ export function everyday(houses: readonly House[], owners: readonly Owner[], she
     if (likely(chance.soap)) (house.chance(0.4) ? house.about(kitchen, 'soap') : null) ?? washing('soap');
     if (bath >= 0 && likely(chance.bathMat)) mat(house, 'bathMat', bath, { x: (house.floor(bath).room.x0 + house.floor(bath).room.x1) / 2, z: house.floor(bath).room.z1 - 1 });
     const { gate, outer } = house.plan.houses[house.index]!;
-    if (likely(chance.doormat)) house.add('doormat', house.of('hall'), { how: 'set', x: gate, z: outer.z0 - 0.34, from: 0.5, face: 180 + Math.round(house.between(-4, 4)), rest: 0 });
+    if (likely(chance.doormat)) house.add('doormat', house.of('hall'), { how: 'set', x: gate, z: outer.z0 - 0.215, from: 0.5, face: 180 + Math.round(house.between(-2, 2)), rest: 0 });
 
     if (likely(chance.pillow)) into(house, LINEN, 'pillow');
     if (likely(chance.blanket)) into(house, LINEN, 'blanket');
