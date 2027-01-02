@@ -44,7 +44,7 @@ export function setOutMachines({ store, works }: Journey, world: World): void {
   fit(lantern, 'batteries');
 
   // And what goes in them, on the kitchen side.
-  const spares: [TypeKey, number][] = [['batteries', 0], ['bottle', 0], ['beans', 0], ['tin', 1], ['tin', 2], ['clockKey', 0], ['fuse', 0], ['record', 0], ['record', 4], ['record', 5], ['cartridge', 1]];
+  const spares: [TypeKey, number][] = [['batteries', 0], ['bottle', 0], ['beans', 0], ['tin', 1], ['tin', 2], ['clockKey', 0], ['fuse', 0], ['record', 0], ['record', 4], ['record', 5], ['cartridge', 1], ['matches', 0]];
   spares.forEach(([type, variation], i) => put(type, 6.95 - (i % 2) * 0.26, 1.6 + Math.floor(i / 2) * 0.24, 0, variation, up));
   put('mantelClock', 0.6, 2.1, 180);
   put('longcase', -1.6, 2.2, 180);

@@ -10,7 +10,9 @@ import { TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
 import { drawerOf, type Item } from '../src/items/store';
 import { Journey } from '../src/journey';
 import { spendNight } from '../src/life/night';
-import { barOf, barsIn, beatsABar, SONG_KEYS } from '../src/music';
+import { FILM_SIZE, FILMS, showFilm } from '../src/games/films';
+import { makeRng } from '../src/rng';
+import { barOf, barsIn, beatsABar, playedBar, SONG_KEYS } from '../src/music';
 import { Powered } from '../src/powered';
 import { readHome, type Shelf, Keeper } from '../src/save';
 import type { Sound } from '../src/sound';
@@ -301,17 +303,26 @@ describe('cooking', () => {
     expect(life.lively).toBe(1);
   });
 
-  it('heats food that’s better hot, and uses gas to', () => {
-    const { first, add, press, handling, store, life } = atHome();
+  it('heats food that’s better hot, and uses gas and a match to', () => {
+    const { first, add, press, handling, said, store, life } = atHome();
     const stove = first('campingStove');
     life.food = 0.3;
     const tin = add('tin', 1);
     const cold = typeOf('tin').use!.food!;
+    const matches = first('matches');
     press(handling.with(stove, store.get(tin))!.main);
+    expect(store.levelOf(matches, 'goes')).toBe(39);
     expect(life.food).toBeCloseTo(0.3 + cold * COOKING.hot, 2);
     expect(store.has(tin)).toBe(false);
     expect(handling.about(stove)).toBe('Gas for 7');
-    expect(handling.with(stove, store.get(add('tin', 0)))).toBeNull();
+    const peaches = add('tin', 0);
+    expect(handling.with(stove, store.get(peaches))).toBeNull();
+    store.discard(peaches);
+    store.discard(matches);
+    life.food = 0.3;
+    press(handling.with(stove, store.get(add('tin', 1)))!.main);
+    expect(said.at(-1)).toBe('Needs a match or a lighter');
+    expect(life.food).toBe(0.3);
   });
 });
 
@@ -387,6 +398,52 @@ describe('saving', () => {
     expect(again.store.get(first('arcade')).best).toBe(1234);
     expect(again.fuel).toBeCloseTo(journey.fuel);
     expect(again.life.lively).toBe(COOKING.coffee.breath);
+  });
+});
+
+describe('the films', () => {
+  it('has something on every one of them, for as long as it’s left on', () => {
+    expect(Object.keys(FILMS).sort()).toEqual(typeOf('film').variations.map(({ look }) => look).sort());
+    for (const look of Object.keys(FILMS)) {
+      const marks: string[] = [];
+      const pen = new Proxy({}, { get: (_, name) => (...of: unknown[]) => void marks.push(`${String(name)} ${of.map((each) => (typeof each === 'number' ? Math.round(each) : each)).join()}`) });
+      const shots = new Set<string>();
+      for (let time = 0; time < 300; time += 2.5) {
+        marks.length = 0;
+        showFilm(look, pen as Parameters<typeof showFilm>[1], time);
+        expect(marks.length, `${look} at ${time}`).toBeGreaterThan(2);
+        expect(marks.join()).not.toMatch(/NaN|undefined/);
+        shots.add(marks.join());
+      }
+      expect(shots.size, look).toBeGreaterThan(15);
+    }
+    expect(FILM_SIZE.wide / FILM_SIZE.tall).toBeCloseTo(4 / 3);
+  });
+});
+
+describe('what you play yourself', () => {
+  it('sounds like something at every level, and better at each', () => {
+    for (const instrument of TYPE_KEYS.filter((type) => typeOf(type).instrument)) {
+      const sour = [0, 1, 2, 3].map((level) => {
+        const rng = makeRng(level + 5);
+        let [off, many] = [0, 0];
+        for (let which = 0; which < 6; which++) for (let bar = 0; bar < 16; bar++) {
+          const { notes, seconds } = playedBar(instrument, level, which, bar, rng);
+          expect(seconds).toBeGreaterThan(0.5);
+          for (const { at, long, pitch, loud } of notes) {
+            expect([at, long, pitch, loud].every(Number.isFinite)).toBe(true);
+            expect(pitch).toBeGreaterThan(35);
+            expect(pitch).toBeLessThan(100);
+          }
+          off += notes.reduce((sum, note) => sum + Math.abs(note.off ?? 0), 0);
+          many += notes.length;
+        }
+        expect(many).toBeGreaterThan(90);
+        return off / many;
+      });
+      expect([...sour].sort((a, b) => b - a), instrument).toEqual(sour);
+      expect(sour[3]).toBe(0);
+    }
   });
 });
 

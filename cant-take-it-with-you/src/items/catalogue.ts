@@ -46,6 +46,8 @@ export type Works = {
   readonly gives?: { readonly power: number; readonly reach: number };
   /** Something else that has to be near it, and what to say if it isn't. */
   readonly beside?: { readonly type: 'television' | 'mug'; readonly near: number; readonly needs: string };
+  /** It has to be lit, with a match or a lighter out of what you've got, and this is what to say without one. */
+  readonly strikes?: string;
   /** The game that's in it, by its name in `src/games`. One that takes cartridges plays whatever's in the slot. */
   readonly games?: readonly string[];
   /** What it gives off: its colour, how strong, how far, and whether it shines all round or only forwards, from a spot in the model. */
@@ -1771,7 +1773,7 @@ const MACHINES = {
     size: [0.262, 0.1, 0.176],
     weight: 1.5,
     slots: [{ takes: 'canister', fit: 'Fit the gas', out: 'Take out the gas', needs: 'Needs a gas canister', at: 'gas' }],
-    works: { does: 'cook' },
+    works: { does: 'cook', strikes: 'Needs a match or a lighter' },
     model: 'campingStove',
     variations: [{ look: 'green', detail: 'One ring' }],
   },

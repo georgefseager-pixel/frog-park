@@ -38,7 +38,7 @@ export type Night = {
 };
 
 /** What's been going on at home: which fridges stayed cold, what ran out, and whether there's anything to cook on and how many meals it has left. */
-export type Overnight = { readonly cold: ReadonlySet<string>; readonly stops: readonly Stop[]; readonly stove?: { readonly id: string; readonly left: number }; readonly rain?: Rained | null; /** Whose night it is, in a house where things work. Without, it's only supper and sleep. */ readonly self?: Self; readonly works?: Workings; readonly cloudy?: boolean; readonly wet?: boolean };
+export type Overnight = { readonly cold: ReadonlySet<string>; readonly stops: readonly Stop[]; readonly stove?: { readonly id: string; readonly left: number; readonly light?: string }; readonly rain?: Rained | null; /** Whose night it is, in a house where things work. Without, it's only supper and sleep. */ readonly self?: Self; readonly works?: Workings; readonly cloudy?: boolean; readonly wet?: boolean };
 
 /** "a tin of peaches", "two tins of peaches". */
 export function serving({ type, variation }: Pick<Item, 'type' | 'variation'>, n: number): string {
@@ -195,7 +195,7 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
   const full = { food: enough('food'), water: enough('water') };
   for (const { use } of used) life.use(use);
 
-  const home = new Household(store, works);
+  const home = new Household(store, works, (heated.length && stove?.light) || null);
   const hot = heated.length > 0;
   const evening = self ? spendEvening(home, self, { day, cloudy, wet, bed: bed === 'floor' ? null : (bed as TypeKey), hot }) : null;
   life.sleep(full, self?.rest);

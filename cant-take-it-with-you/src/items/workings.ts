@@ -4,7 +4,7 @@
  */
 import { GROWING, POWER } from '../tuning';
 import { typeOf, type PartKey, type Slot, type Stuff, type TypeKey } from './catalogue';
-import { drawerOf, type Item, type ItemStore } from './store';
+import { drawerOf, siteOf, type Item, type ItemStore } from './store';
 import { contentsOf } from './vessels';
 
 /** How far apart things are, which depends on the walls. */
@@ -158,8 +158,21 @@ export class Workings {
       if (empty) return NOTHING_LEFT[empty];
     }
     for (const stuff of Object.keys(holds) as Stuff[]) if (stuff !== 'wind' && store.levelOf(id, stuff) <= NONE) return NOTHING_LEFT[stuff];
-    const { beside } = works ?? {};
+    const { beside, strikes } = works ?? {};
+    if (strikes && !this.light(id)) return strikes;
     return beside && !this.where.near(id, beside.type, beside.near).length ? beside.needs : null;
+  }
+
+  /** What you'd light something with: whichever's nearest to running out, of any that's at home with it or that you've got on you. */
+  light(id: string): Item | null {
+    const { store } = this;
+    const at = (item: string) => {
+      const { location } = store.outermost(item);
+      return location.place === 'world' ? siteOf(location) : null;
+    };
+    const home = at(id) === 'home';
+    const left = (item: Item) => store.levelOf(item.id, 'goes');
+    return store.all().filter((item) => (item.type === 'matches' || item.type === 'lighter') && left(item) > 0.01 && (at(item.id) ?? 'home') === 'home' && (home || at(item.id) === null)).sort((a, b) => left(a) - left(b) || a.id.localeCompare(b.id))[0] ?? null;
   }
 
   /** Why it wouldn't do anything just now, in a few words, or null if it would. Whether it's switched on doesn't come into it. */

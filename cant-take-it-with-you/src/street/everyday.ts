@@ -104,6 +104,9 @@ export function everyday(houses: readonly House[], owners: readonly Owner[], she
     if (likely(chance.washingUpBowl)) house.about(kitchen, 'washingUpBowl');
     if (likely(chance.bucket)) into(house, ['sinkUnit'], 'bucket') ?? house.loose('bucket', kitchen);
     if (likely(chance.matches)) into(house, KITCHEN, 'matches');
+    // Where there's a stove, there's usually something to light it with.
+    const stove = house.things.find(({ type, at }) => type === 'campingStove' && at.how !== 'set');
+    if (stove && house.chance(chance.byStove)) house.about(stove.room, 'matches') ?? into(house, KITCHEN, 'matches');
 
     if (house.chance(chance.smoker)) {
       const rooms = [living, living, kitchen, bed].filter((room) => room >= 0);

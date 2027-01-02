@@ -17,6 +17,8 @@ export class Household {
   constructor(
     readonly store: ItemStore,
     readonly works: Workings | null = null,
+    /** What supper was lit with, which has one less in it than it did. */
+    readonly struck: string | null = null,
   ) {
     const all = store.all().map((item) => ({ item, last: store.outermost(item.id).location }));
     const home = all.filter(({ last }) => last.place !== 'world' || siteOf(last) === 'home');
@@ -33,16 +35,21 @@ export class Household {
     return this.count('handy', ...types) > 0;
   }
 
+  /** How much is left in something that gets used up. */
+  level(id: string): number {
+    return Math.max(this.store.levelOf(id, 'goes') - (id === this.struck ? 1 : 0), 0);
+  }
+
   /** The one of these you'd use next, out of those with any left: whichever's been started, and is nearest. */
   supply(...types: TypeKey[]): Item | null {
-    const left = ({ id }: Item) => this.store.levelOf(id, 'goes');
+    const left = ({ id }: Item) => this.level(id);
     const far = (item: Item) => (this.out.includes(item) ? 0 : this.handy.includes(item) ? 1 : 2);
     return this.all.filter((item) => types.includes(item.type) && left(item) > 0.01).sort((a, b) => left(a) - left(b) || far(a) - far(b) || a.id.localeCompare(b.id))[0] ?? null;
   }
 
   /** How many there are left of something, over all of them. */
   left(...types: TypeKey[]): number {
-    return this.all.reduce((sum, { id, type }) => sum + (types.includes(type) ? this.store.levelOf(id, 'goes') : 0), 0);
+    return this.all.reduce((sum, { id, type }) => sum + (types.includes(type) ? this.level(id) : 0), 0);
   }
 
   /** Whether any of these would work tonight, or already is. */

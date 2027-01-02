@@ -181,6 +181,34 @@ describe('smoking', () => {
     expect(store.has(packet.id)).toBe(false);
   });
 
+  it('shares its matches with the stove, and never burns one that isn’t there', () => {
+    self.smoker = true;
+    put('cigarettes');
+    const stove = put('campingStove');
+    store.add('canister', 0, { place: 'container', container: `${stove.id}/0` });
+    const add = (type: TypeKey, goes: number) => store.mark(put(type).id, { level: { goes } });
+    expect(works.lacks(stove.id)).toBe('Needs a match or a lighter');
+    add('matches', 3);
+    const supper = () => {
+      put('tin', 1);
+      life.food = 0.2;
+      const light = works.light(stove.id)!;
+      return spendNight(store, life, 'mattress', { cold: new Set(), stops: [], self, works, stove: { id: stove.id, left: 8, light: light.id } });
+    };
+    // One for the supper, and two for after it.
+    let { lines, spent, gone } = supper();
+    expect(lines.map(({ text }) => text)).toContain('Smoked two on the back step.');
+    expect(lines.map(({ text }) => text)).toContain('Used the last of the matches.');
+    expect(spent.filter(({ id }) => store.get(id).type === 'matches').reduce((sum, { amount }) => sum + amount, 0)).toBe(3);
+    expect(gone.map((id) => store.get(id).type)).toEqual(['matches']);
+    store.discard(gone[0]!);
+    add('lighter', 1);
+    ({ lines, spent, gone } = supper());
+    expect(lines.map(({ text }) => text)).toContain('Nothing to light a cigarette with.');
+    expect(lines.map(({ text }) => text)).toContain('Used the last of the lighter fuel.');
+    expect(gone.map((id) => store.get(id).type)).toEqual(['lighter']);
+  });
+
   it('matters more than a toothbrush and less than toilet roll', () => {
     const { paper, teeth, smokes } = COMFORTS.extras;
     expect(paper[1]).toBeLessThan(smokes[1]);

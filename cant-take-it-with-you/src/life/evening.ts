@@ -209,21 +209,29 @@ export function spendEvening(home: Household, self: Self, { day, cloudy, wet, be
   const spent: Spent[] = [];
   const gone: string[] = [];
   const last: string[] = [];
+  const lightOf = (id: string) => (home.store.get(id).type === 'matches' ? 'matches' : 'lighter fuel');
+  if (home.struck) {
+    spent.push({ id: home.struck, stuff: 'goes', amount: 1 });
+    if (home.level(home.struck) <= 0.01) {
+      gone.push(home.struck);
+      if (!home.left('matches', 'lighter')) last.push(lightOf(home.struck));
+    }
+  }
   /** Uses some of something, or says there isn't any. */
   const use = (amount: number, ...types: TypeKey[]): number => {
     let used = 0;
     const had = new Set<string>();
     while (used < amount) {
-      const from = home.all.length ? [home.supply(...types)].concat(home.all.filter((item) => types.includes(item.type))).find((item) => item && !had.has(item.id) && home.store.levelOf(item.id, 'goes') > 0.01) : null;
+      const from = home.all.length ? [home.supply(...types)].concat(home.all.filter((item) => types.includes(item.type))).find((item) => item && !had.has(item.id) && home.level(item.id) > 0.01) : null;
       if (!from) break;
       had.add(from.id);
-      const left = home.store.levelOf(from.id, 'goes');
+      const left = home.level(from.id);
       const some = Math.min(left, amount - used);
       used += some;
       spent.push({ id: from.id, stuff: 'goes', amount: some });
       if (left - some <= 0.01) gone.push(from.id);
     }
-    if (used && home.left(...types) - used <= 0.01) last.push(types.includes('matches') ? (home.store.get(gone.at(-1)!).type === 'matches' ? 'matches' : 'lighter fuel') : typeOf(types[0]!).name.toLowerCase());
+    if (used && home.left(...types) - used <= 0.01) last.push(types.includes('matches') ? lightOf(gone.at(-1)!) : typeOf(types[0]!).name.toLowerCase());
     return used;
   };
 

@@ -374,6 +374,11 @@ export class Tinker {
         const use = useOf(this.#store.get(food));
         if (!use) return;
         this.#works.use(id, 'gas', 1);
+        const light = this.#works.light(id);
+        if (light) {
+          this.#works.use(light.id, 'goes', 1);
+          if (this.#store.levelOf(light.id, 'goes') < 0.01) this.hands.useUp(light.id);
+        }
         this.powered.journey.life.use({ ...use, food: (use.food ?? 0) * COOKING.hot });
         this.sound.use('Eat');
         this.hands.useUp(food);

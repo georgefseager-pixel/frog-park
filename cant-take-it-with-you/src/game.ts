@@ -1204,7 +1204,7 @@ export class Game {
     const { weather, self, works, life } = journey;
     // What it's like out by the time it's dark.
     const dusk = Math.max(life.hours, (life.day - 1) * 24 + 20.5);
-    return { ...journey.overnight(), self, works, cloudy: weather.cloud(dusk) > 0.3, wet: weather.raining(dusk) > 0.1, ...(stove && { stove: { id: stove.id, left: store.levelOf(journey.works.holder(stove.id, 'gas')!, 'gas') } }) };
+    return { ...journey.overnight(), self, works, cloudy: weather.cloud(dusk) > 0.3, wet: weather.raining(dusk) > 0.1, ...(stove && { stove: { id: stove.id, left: store.levelOf(journey.works.holder(stove.id, 'gas')!, 'gas'), light: journey.works.light(stove.id)!.id } }) };
   }
 
   // Noise -------------------------------------------------------------------------------

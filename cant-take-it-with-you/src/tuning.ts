@@ -916,7 +916,7 @@ export const EVERYDAY = {
   /** What share of the rest somebody who'd been living there since would have left. */
   looted: 0.45,
   chance: {
-    toothbrush: 0.55, toothpaste: 0.3, soap: 0.4, bathMat: 0.45, doormat: 0.5, pillow: 0.4, blanket: 0.45, glass: 0.55, washingUpBowl: 0.3, bucket: 0.22, matches: 0.3,
+    toothbrush: 0.55, toothpaste: 0.3, soap: 0.4, bathMat: 0.45, doormat: 0.5, pillow: 0.4, blanket: 0.45, glass: 0.55, washingUpBowl: 0.3, bucket: 0.22, matches: 0.3, byStove: 0.6,
     smoker: 0.32, films: 0.25,
     /** In a house with a television: if you haven't got one, and if you have. */
     filmPlayer: [0.28, 0.06],
