@@ -156,6 +156,8 @@ export type Outside = {
   readonly sleep: () => void;
   /** Opening something up to look at, with everything stopped till it's shut. */
   readonly read: (id: string) => void;
+  /** A game of solitaire with that pack. */
+  readonly cards: (id: string) => void;
   /** Pictures of things, for a page with them on. */
   readonly pictures: Wardrobe['pictures'];
   /** Gets the map out, and carries on once there's somewhere to go. */
@@ -350,6 +352,7 @@ export class Game {
       useUp: (id) => this.#useUp(id),
       play: (id) => this.#sitDown(id),
       read: (id) => outside.read(id),
+      pastime: (id) => this.#pass(id),
       saveNow: () => outside.saveNow(),
       drawn: (basin) => this.#basins.fill(basin, journey.inBasin(basin)),
       cool: (id) => this.#cool(id),
@@ -599,6 +602,12 @@ export class Game {
     this.view.light(null);
   }
 
+  /** A game of something, played by you. */
+  #pass(id: string): void {
+    const { type } = this.store.get(id);
+    if (typeOf(type).pastime === 'solitaire') this.outside.cards(id);
+  }
+
   #standUp(): void {
     const { live } = this.powered;
     const { session } = live;
@@ -661,8 +670,8 @@ export class Game {
 
   /** Whatever you're holding could be switched on, or played, as it is. Anything with a plug has to be put down first. */
   #heldUse({ id, type }: Item): Offer | null {
-    const { works, instrument } = typeOf(type);
-    if (instrument || type === 'setGuide') return this.powered.handling.uses(id).find(({ deed }) => deed.does === 'perform' || deed.does === 'read') ?? null;
+    const { works, instrument, pastime } = typeOf(type);
+    if (instrument || pastime === 'solitaire' || type === 'setGuide') return this.powered.handling.uses(id).find(({ deed }) => deed.does === 'perform' || deed.does === 'pastime' || deed.does === 'read') ?? null;
     if (!works || works.draws || works.gives) return null;
     return this.powered.handling.uses(id).find(({ deed }) => deed.does === 'on' || deed.does === 'off' || deed.does === 'play') ?? null;
   }

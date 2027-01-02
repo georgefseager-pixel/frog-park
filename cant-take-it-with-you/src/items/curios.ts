@@ -191,6 +191,7 @@ export const CURIOS = {
     weight: 4,
     byHand: true,
     model: 'dartboard',
+    pastime: 'darts',
     hangs: [90, 0, 0],
     variations: [{ look: 'plain', detail: 'Two darts' }],
   },

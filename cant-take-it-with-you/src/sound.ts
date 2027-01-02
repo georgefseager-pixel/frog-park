@@ -387,6 +387,23 @@ export class Sound {
     for (let i = 0; i < 7; i++) this.#tone(to, { at: 0.1 + Math.random() * long, long: 0.05, loud: 0.06, from: 420 + Math.random() * 700, to: 900 + Math.random() * 900, attack: 0.006 });
   }
 
+  /** A pack of cards: one dealt, turned or laid down, one finished with, or the whole lot shuffled. */
+  card(what: 'deal' | 'turn' | 'lay' | 'done' | 'shuffle'): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    const flick = (at: number, loud: number, high = 1) => this.#burst(to, { at, long: 0.03 + Math.random() * 0.02, loud, from: (3000 + Math.random() * 900) * high, to: 1700 * high, q: 1, attack: 0.002 });
+    const pat = (loud: number) => this.#burst(to, { at: 0.02, long: 0.045, loud, from: 900, to: 420, q: 0.8 });
+    if (what === 'shuffle') {
+      // Riffled, and then squared up.
+      for (let i = 0; i < 24; i++) flick(0.3 * (i / 24) ** 0.8, 0.06 + 0.05 * (i / 24), 0.9 + (i / 24) * 0.4);
+      this.#burst(to, { at: 0.36, long: 0.06, loud: 0.16, from: 1100, to: 500, q: 0.9 });
+      return;
+    }
+    flick(0, what === 'deal' ? 0.09 : 0.15);
+    if (what === 'lay') pat(0.16);
+    if (what === 'done') pat(0.2), this.#tone(to, { at: 0.03, from: 620, to: 560, long: 0.09, loud: 0.05 });
+  }
+
   /** A biro, for as many words as that. */
   scribble(words: number): void {
     const to = this.#place(null, 1);

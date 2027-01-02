@@ -13,7 +13,7 @@ import { STANDING_WATER } from './tuning';
 export type Tank = 'van' | number;
 
 export type Deed =
-  | { readonly does: 'on' | 'off' | 'play' | 'brew' | 'wind' | 'perform' | 'read' | 'pick'; readonly id: string }
+  | { readonly does: 'on' | 'off' | 'play' | 'brew' | 'wind' | 'perform' | 'pastime' | 'read' | 'pick'; readonly id: string }
   | { readonly does: 'out'; readonly id: string; readonly index: number }
   /** With what's in your hands. `heat` eats it. */
   | { readonly does: 'fit' | 'fill' | 'heat'; readonly id: string; readonly with: string }
@@ -48,10 +48,11 @@ export class Handling {
   /** What you could do with something standing in front of you, likeliest first. */
   uses(id: string): readonly Offer[] {
     const { type, on } = this.#store.get(id);
-    const { works, slots = [], instrument } = typeOf(type);
+    const { works, slots = [], instrument, pastime } = typeOf(type);
     const offers: Offer[] = [];
     // Nobody sits down with a guitar in somebody else's house, with those things about.
     if (instrument && this.journey.site === 'home') offers.push({ says: 'Play', deed: { does: 'perform', id } });
+    if (pastime && this.journey.site === 'home') offers.push({ says: 'Play', deed: { does: 'pastime', id } });
     if (isReady(this.#store.get(id))) offers.push({ says: 'Pick some', deed: { does: 'pick', id } });
     if (type === 'setGuide') offers.push({ says: 'Look through it', deed: { does: 'read', id } });
     if (works) {

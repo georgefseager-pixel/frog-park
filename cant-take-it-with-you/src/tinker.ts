@@ -39,6 +39,8 @@ export type Hands = {
   readonly drawn: (basin: number) => void;
   readonly play: (id: string) => void;
   readonly read: (id: string) => void;
+  /** Cards, or darts. */
+  readonly pastime: (id: string) => void;
   /** Pours some of it into the front of the van. */
   readonly cool: (id: string) => void;
   readonly saveNow: () => void;
@@ -80,6 +82,8 @@ export class Tinker {
         return this.#brew(deed.id);
       case 'perform':
         return this.#perform(deed.id);
+      case 'pastime':
+        return this.hands.pastime(deed.id);
       case 'read':
         return this.hands.read(deed.id);
       case 'wind':

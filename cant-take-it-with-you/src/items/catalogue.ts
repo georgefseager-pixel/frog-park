@@ -191,6 +191,8 @@ export type ItemType = {
   readonly dry?: string;
   /** You can play it, and learn to from books. */
   readonly instrument?: true;
+  /** Something to pass the time with yourself, at home. Darts have to be thrown at a board that's on a wall. */
+  readonly pastime?: 'solitaire' | 'darts';
   /** Goes into something else all at once, and is gone: a bag of coffee. */
   readonly fills?: { readonly stuff: Stuff; readonly amount: number; readonly fit: string };
   /** What can be fitted to it. Each is a container of its own, numbered after its drawers. */
@@ -1638,6 +1640,7 @@ const FINDS = {
     size: [0.064, 0.017, 0.089],
     weight: 0.1,
     model: 'cards',
+    pastime: 'solitaire',
     variations: [
       { look: 'red', detail: 'Red backs' },
       { look: 'blue', detail: 'Blue backs' },

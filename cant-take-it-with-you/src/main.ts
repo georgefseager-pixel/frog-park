@@ -5,6 +5,7 @@ import { forgetAjar, forgetLooks } from './art/shapes';
 import { sendOff } from './art/slim';
 import { Game } from './game';
 import type { Region } from './house/plan';
+import { typeOf } from './items/catalogue';
 import { Journey } from './journey';
 import { Strain } from './lean';
 import { choose } from './life/chooser';
@@ -12,6 +13,7 @@ import { wants } from './life/evening';
 import { clockWords } from './life/gauges';
 import { Household } from './life/comfort';
 import { showAtlas } from './life/atlas';
+import { playCards } from './life/cards';
 import { showGuide } from './life/guide';
 import { facingOf } from './life/self';
 import { showNight } from './life/rundown';
@@ -181,6 +183,16 @@ async function start() {
           game.interrupt();
           const set = setOf(journey.store.get(id).variation);
           void showGuide(set, gathered(journey.store, set), (things) => portraits(renderer, things, 192)).then(() => (reading = false));
+        },
+        cards: (id) => {
+          reading = true;
+          game.interrupt();
+          const { variation } = journey.store.get(id);
+          const began = () => void journey.self.today.add('cards');
+          void playCards(id, typeOf('cards').variations[variation]!.look, (what) => sound.card(what), began).then(() => {
+            reading = false;
+            keeper?.touch();
+          });
         },
         pictures: (things, facing) => portraits(renderer, things, 240, facing),
         choose: (then) => {
