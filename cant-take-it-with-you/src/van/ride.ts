@@ -202,12 +202,17 @@ export class Ride {
     const asked: Pedals = this.#off ? { go: this.#off, turn: 0 } : thumbs ? { go: eased(thumbs.push.y, 0.1, 1), turn: eased(thumbs.push.x, 0.1, 1.35) } : IDLE;
     this.#asked = asked;
     if (thumbs) this.#glance(dt, thumbs);
-    const felt = driver.step(dt, asked);
+    const ahead = this.still ? (driver.running ? Math.sign(asked.go) : 0) : Math.sign(this.speed);
+    const ends = !this.#off && !!ahead && this.#pastTheEnd(ahead);
     if (!asked.go) this.#armed = true;
+    const out = ends && !!thumbs && this.#armed;
+    // The road only goes on for somebody who's leaving. Otherwise this is as far as it goes, and you can turn round.
+    const held = ends && !out;
+    if (held && !this.still) driver.park();
+    const felt = driver.step(dt, held && asked.go * ahead > 0 ? { ...asked, go: 0 } : asked);
     if (!this.still) this.#way = Math.sign(this.speed);
     this.#bounce(dt, felt);
     this.#grab -= dt;
-    const out = !!thumbs && !this.#off && this.#armed && !this.still && this.#pastTheEnd;
     return { ...felt, out };
   }
 
@@ -244,11 +249,10 @@ export class Ride {
     return { ...felt, out };
   }
 
-  /** How far out of the place the leading end of it is, and whether that's the way it's going. */
-  get #pastTheEnd(): boolean {
+  /** Whether the leading end of it is out of the place, going `ahead`: forwards is 1, and back is -1. */
+  #pastTheEnd(ahead: number): boolean {
     const { plan } = this.world;
     const outline = vanBlock(this.pose);
-    const ahead = Math.sign(this.speed);
     const way = { x: -Math.sin(this.pose.yaw) * ahead, z: -Math.cos(this.pose.yaw) * ahead };
     const { left, right } = linesOf(plan);
     const exit = plan.exit ?? 1;

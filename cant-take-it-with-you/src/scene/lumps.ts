@@ -401,7 +401,7 @@ function skip(lump: Lump): Group {
     face.position.z = side * (wide / 2 - 0.03) - 0.015;
     face.castShadow = face.receiveShadow = true;
     group.add(face);
-    for (const x of [-0.72, 0, 0.72]) group.add(box([0.07, high - 0.3, 0.04], [x, high / 2, side * (wide / 2 - 0.005)], paint));
+    for (const x of [-0.72, 0, 0.72]) group.add(box([0.07, high - 0.3, 0.04], [x, (high - 0.3) / 2 + 0.08, side * (wide / 2 - 0.005)], paint));
     for (const x of [-0.95, 0.95]) group.add(pole([x, high * 0.62, side * (wide / 2 - 0.04)], [x, high * 0.62, side * (wide / 2 + 0.06)], 0.035, dark));
     group.add(box([long, 0.07, 0.07], [0, high - 0.15, side * (wide / 2 - 0.035)], paint));
     const end = box([0.03, Math.hypot(0.62, high - 0.22), wide - 0.06], [side * (long / 2 - 0.31), (high - 0.1) / 2, 0], paint);
@@ -409,13 +409,28 @@ function skip(lump: Lump): Group {
     group.add(end, box([0.07, 0.07, wide], [side * (long / 2 - 0.035), high - 0.15, 0], paint));
   }
   group.add(box([long - 1.2, 0.06, wide - 0.1], [0, 0.05, 0], dark), box([long - 0.3, 0.04, wide - 0.08], [0, high - 0.42, 0], matt('#6e675a')));
-  // Rubble, old boards and a cupboard door.
-  const rubble = [matt('#8d8674'), matt('#7a5a4c'), matt('#a39a87'), wood('pale')];
-  for (let i = 0; i < 26; i++) {
-    const long0 = rng() < 0.3;
-    const one = box(long0 ? [between(rng, 0.7, 1.3), 0.03, between(rng, 0.1, 0.3)] : [between(rng, 0.1, 0.26), between(rng, 0.07, 0.15), between(rng, 0.1, 0.2)], [0, 0, 0], rubble[long0 ? 3 : Math.floor(rng() * 3)]!);
-    one.position.set(between(rng, -1.15, 1.15), high - 0.36 + between(rng, 0, 0.12), between(rng, -0.6, 0.6));
-    one.rotation.set(between(rng, -0.25, 0.25), rng() * 3, between(rng, -0.25, 0.25));
+  // Rubble, with old boards lying over it. Everything in it stays in it, clear of the sides, and no two things go through each other.
+  const rubble = [matt('#8d8674'), matt('#7a5a4c'), matt('#a39a87')];
+  const floor = high - 0.4;
+  const [across, down] = [9, 4];
+  for (let i = 0; i < across * down; i++) {
+    if (rng() < 0.3) continue;
+    const size = [between(rng, 0.11, 0.24), between(rng, 0.07, 0.13), between(rng, 0.1, 0.2)] as const;
+    const one = box(size, [0, 0, 0], rubble[Math.floor(rng() * 3)]!);
+    const [x, z] = [((i % across) + 0.5) / across - 0.5, (Math.floor(i / across) + 0.5) / down - 0.5];
+    one.position.set(x * 2.55 + between(rng, -0.02, 0.02), floor + size[1] / 2 - 0.02, z * 1.5 + between(rng, -0.03, 0.03));
+    one.rotation.y = between(rng, -0.4, 0.4);
+    group.add(one);
+  }
+  const boards = 3 + Math.floor(rng() * 3);
+  for (let i = 0; i < boards; i++) {
+    const [length, broad] = [between(rng, 0.9, 1.5), between(rng, 0.12, 0.28)];
+    // As far round as there's room for it to lie.
+    const turn = between(rng, -1, 1) * Math.asin(Math.min((wide - 0.3 - broad) / length, 1)) * 0.85;
+    const reach = [(length * Math.cos(turn) + broad * Math.abs(Math.sin(turn))) / 2, (length * Math.abs(Math.sin(turn)) + broad * Math.cos(turn)) / 2] as const;
+    const one = box([length, 0.028, broad], [0, 0, 0], wood('pale'));
+    one.position.set(between(rng, -1, 1) * (1.35 - reach[0]), floor + 0.14 + i * 0.036, between(rng, -1, 1) * (wide / 2 - 0.1 - reach[1]));
+    one.rotation.y = turn;
     group.add(one);
   }
   return put(group, lump);

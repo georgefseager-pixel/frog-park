@@ -91,7 +91,7 @@ export const FITTINGS = {
     size: [0.82, 1.46, 0.56],
     weight: 84,
     slots: [FUSE],
-    works: { does: 'music', verbs: ['Play', 'Stop'], draws: 2, burns: 0.3, shines: { colour: '#ffb060', strength: 6, reach: 4, forward: true } },
+    works: { does: 'music', verbs: ['Play', 'Stop'], draws: 2, burns: 0.2, shines: { colour: '#ffb060', strength: 6, reach: 4, forward: true } },
     model: 'jukebox',
     onBack: true,
     backed: true,
@@ -107,7 +107,7 @@ export const FITTINGS = {
     size: [0.74, 1.64, 1.42],
     weight: 82,
     slots: [FUSE],
-    works: { does: 'play', verbs: SWITCH, draws: 2, burns: 0.3, games: ['gullrock', 'nightschool'], shines: { colour: '#ffd8a0', strength: 5, reach: 3.5, forward: true } },
+    works: { does: 'play', verbs: SWITCH, draws: 2, burns: 0.2, games: ['gullrock', 'nightschool'], shines: { colour: '#ffd8a0', strength: 5, reach: 3.5, forward: true } },
     model: 'pinball',
     backed: true,
     variations: [

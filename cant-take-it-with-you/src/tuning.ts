@@ -74,6 +74,10 @@ export const NOISE_METRES = {
   window: 4,
   climb: 5,
   vault: 4,
+  /** Hauling yourself up a fence, slipping off it, and dropping down the other side. */
+  scrabble: 6,
+  slip: 9,
+  dropOver: 7,
   /** Landing, from upstairs. */
   dropOut: 15,
   /** A window going, whoever did it, and one of them beating on a door or the glass. */
@@ -127,8 +131,9 @@ export const LIFE = {
   /** Hours from full to empty, how much slower that is asleep, and how much quicker on an empty stomach. */
   foodHours: 40,
   waterHours: 34,
-  /** What a cup of water does. There are six to a bottle. */
-  cup: 0.075,
+  /** What a cup of water does, and how many you'd have of an evening at the very most. There are six to a bottle. */
+  cup: 0.15,
+  cups: 4,
   asleep: 0.55,
   without: 1.15,
   /** Supper: how full you'd like to be in the morning, how much of something has to be wanted to be worth opening it, and how many things you'd have. */
@@ -324,6 +329,8 @@ export const FIGHT = {
   slips: 0.26,
   /** After one of them has hurt you, nothing else can for this long. */
   sore: 0.12,
+  /** And once you've got one of them off you, none of them can get hold of you again for this long. */
+  clear: 1.3,
 } as const;
 
 /** Keeping them out. How many blows it takes one of them to get through each kind of thing. They land one about every second. */
@@ -369,6 +376,25 @@ export const VAULT = {
   /** How far you come up. */
   rise: 0.34,
   breath: 0.05,
+} as const;
+
+/** Hauling yourself over a fence as tall as you are. Nobody with any sense does it with one of them behind them. */
+export const SCALE = {
+  seconds: 2,
+  /** How long it takes to slip back down, when you do, and how far up you'd got. */
+  slipSeconds: 1.7,
+  slipsAt: 0.62,
+  reach: 0.5,
+  /** How squarely you have to be facing it. */
+  facing: 0.86,
+  /** How far you come up, to see over the top on the way. */
+  rise: 1.06,
+  /** What it takes out of you, whether you make it or not, and the least you have to have to try. */
+  breath: 0.6,
+  least: 0.16,
+  /** How often you make it with none left and with all of it, and how much likelier it is each time you've just slipped. */
+  makes: [0.3, 0.86],
+  again: 0.2,
 } as const;
 
 /** How each house was left. Shares, from 0 to 1. */
@@ -836,6 +862,8 @@ export const CHEST_FILL = {
 /** Angles in radians. */
 export const DOORS = {
   speed: 3.6,
+  /** How long one takes to get going, in seconds. */
+  gathers: 0.13,
   /** And a shutter going up or down, on the same scale. */
   rolls: 1.5,
   widest: 1.68,
@@ -915,7 +943,7 @@ export const SPOILING = { each: 0.84, least: 0.08 } as const;
 /** Generators and what runs off them. What each thing takes is in the catalogue. */
 export const POWER = {
   /** Litres an hour just to keep it turning over. */
-  idle: 0.05,
+  idle: 0.04,
   /** How much further each extension lead lets it reach, in metres. */
   lead: 5,
   /** Cable outdoors, or anywhere else, never runs further than this. */
@@ -954,7 +982,7 @@ export const FUEL = {
   /** And in the can in the back of it. */
   spare: 5,
   /** Each way. */
-  drive: { suburbs: 2.5, highStreet: 3.5, estate: 4.5 },
+  drive: { suburbs: 1.5, highStreet: 2, estate: 3 },
   /** Pouring and siphoning, a second. */
   pours: 1.5,
   /** What's in a can somebody left, in the tank of a parked car, and in a generator. */
@@ -1061,7 +1089,7 @@ export const RUNDOWN = { most: 10 } as const;
 /** Where everyday things turn up on a street. Shares are for each house, unless they say otherwise. */
 export const EVERYDAY = {
   /** How many of the toilet rolls there'd have been are still there: out, and put away. */
-  rolls: { out: 0.34, stored: 0.13 },
+  rolls: { out: 0.2, stored: 0.06 },
   /** What share of the rest somebody who'd been living there since would have left. */
   looted: 0.45,
   chance: {
@@ -1079,6 +1107,8 @@ export const EVERYDAY = {
   outdoors: { waterButt: 0.16, standing: 0.25, tinBath: 0.07, bucket: 0.35 },
   /** How much is left in them, as a share of a new one. */
   left: { toiletRoll: [0.2, 1], toothpaste: [0.2, 0.9], soap: [0.3, 1], cigarettes: [0.1, 1], matches: [0.1, 1], lighter: [0.05, 0.7] },
+  /** And bottles of water: how many of them have been started, and how much of those is left. */
+  started: { chance: 0.6, left: [0.17, 0.67] },
 } as const;
 
 /** Where clothes and bags turn up. Chances are for each house, unless they say otherwise. */
@@ -1121,8 +1151,8 @@ export const CLOTHING = {
   },
 } as const;
 
-/** What gets used up by just living somewhere, each night. */
-export const DAILY = { paper: 1, paste: 1, soap: 1, smokes: 3 } as const;
+/** What gets used up by just living somewhere, each night. A whole toilet roll lasts a fortnight. */
+export const DAILY = { paper: 0.35, paste: 1, soap: 1, smokes: 3 } as const;
 
 /**
  * Evenings. Boredom `rises` every day, by less if you've been `out`, and what you find to do eases it. The first thing does most good.
@@ -1167,6 +1197,31 @@ export const EVENING = {
     ball: { eases: 0.05, lasts: 0.88, least: 0.4 },
     exerciseBike: { eases: 0.05, lasts: 0.94, least: 0.5 },
     dumbbell: { eases: 0.04, lasts: 0.94, least: 0.5 },
+    boxingGloves: { eases: 0.05, lasts: 0.9, least: 0.4 },
+    dartboard: { eases: 0.09, lasts: 0.93, least: 0.55 },
+    golfBag: { eases: 0.07, lasts: 0.9, least: 0.45 },
+    /** A bat, and something to hit with it. */
+    bat: { eases: 0.06, lasts: 0.9, least: 0.45 },
+    surfboard: { eases: 0.05, lasts: 0.8, least: 0.3 },
+    sledge: { eases: 0.03, lasts: 0.7, least: 0.2 },
+    /** Toys: made to fight each other, raced, set out, and pointed at things. */
+    toys: { eases: 0.07, lasts: 0.92, least: 0.45 },
+    toyCar: { eases: 0.05, lasts: 0.9, least: 0.4 },
+    dollsHouse: { eases: 0.07, lasts: 0.9, least: 0.45 },
+    toyGun: { eases: 0.04, lasts: 0.85, least: 0.3 },
+    toySword: { eases: 0.04, lasts: 0.85, least: 0.3 },
+    plaything: { eases: 0.05, lasts: 0.85, least: 0.35 },
+    softToy: { eases: 0.03, lasts: 0.9, least: 0.4 },
+    /** And what's only good for an evening with nothing better to do. */
+    lavaLamp: { eases: 0.05, lasts: 0.92, least: 0.5 },
+    trafficLight: { eases: 0.04, lasts: 0.6, least: 0.2 },
+    globe: { eases: 0.04, lasts: 0.85, least: 0.3 },
+    till: { eases: 0.03, lasts: 0.7, least: 0.2 },
+    topHat: { eases: 0.03, lasts: 0.7, least: 0.2 },
+    divingHelmet: { eases: 0.04, lasts: 0.7, least: 0.2 },
+    officeChair: { eases: 0.04, lasts: 0.85, least: 0.3 },
+    photo: { eases: 0.03, lasts: 0.7, least: 0.1 },
+    letter: { eases: 0.04, lasts: 0.6, least: 0 },
   },
   /** An instrument: trying to play it, for as many evenings as anyone would, then how good it is once you've learnt from each book. */
   tries: { eases: 0.03, gives: 4 },
@@ -1184,10 +1239,10 @@ export const EVENING = {
 
 /** What's still in the plumbing of a street: how often there's any at all, and how many cups when there is. About one street in four has some. */
 export const STANDING_WATER = {
-  sink: { chance: 0.03, cups: [8, 20] },
-  basin: { chance: 0.02, cups: [6, 14] },
-  bath: { chance: 0.03, cups: [36, 90] },
-  toilet: { chance: 0.04, cups: [5, 8] },
+  sink: { chance: 0.03, cups: [5, 12] },
+  basin: { chance: 0.02, cups: [4, 8] },
+  bath: { chance: 0.03, cups: [20, 50] },
+  toilet: { chance: 0.04, cups: [3, 5] },
 } as const;
 
 /** Pouring water, in cups a second, and how long each thing done with it takes. */

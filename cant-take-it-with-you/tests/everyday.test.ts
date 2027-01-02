@@ -26,7 +26,8 @@ describe('everyday things', () => {
   it('leaves enough of what gets used up to keep looking for, and no more', () => {
     for (const [type, each] of [['toiletRoll', DAILY.paper], ['toothpaste', DAILY.paste], ['soap', DAILY.soap], ['cigarettes', DAILY.smokes]] as const) {
       expect(nights(type, each), type).toBeGreaterThan(3);
-      expect(nights(type, each), type).toBeLessThan(10);
+      // A roll lasts a good while.
+      expect(nights(type, each), type).toBeLessThan(type === 'toiletRoll' ? 16 : 10);
     }
     for (const { type, level } of MANY.flatMap(({ things }) => things)) {
       const most = typeOf(type).holds?.goes?.most;

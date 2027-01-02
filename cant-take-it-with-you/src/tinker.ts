@@ -308,7 +308,7 @@ export class Tinker {
   #sip(basin: number): void {
     const { journey } = this.powered;
     const { life } = journey;
-    const cups = journey.dip(basin, Math.ceil((1 - life.water) / LIFE.cup));
+    const cups = journey.dip(basin, Math.max(Math.round((1 - life.water) / LIFE.cup), 1));
     if (!cups) return;
     life.use({ verb: 'Drink', water: cups * LIFE.cup });
     this.sound.use('Drink');

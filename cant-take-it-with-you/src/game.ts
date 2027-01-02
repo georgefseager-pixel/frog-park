@@ -44,10 +44,11 @@ import { Steam } from './scene/steam';
 import { setWet } from './scene/stuffs';
 import { Daylight } from './scene/daylight';
 import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
+import { Swings } from './scene/swings';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
 import { Tinker, type Work } from './tinker';
-import { BATTERED, BODY, CAB, DRAWER, DOORS, FIGHT, FUEL, GROWING, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WATERING, WEAR, WINDOWS, WORK, VAULT } from './tuning';
+import { BATTERED, BODY, CAB, DRAWER, DOORS, FIGHT, FUEL, GROWING, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCALE, SCREENS_ON, SIEGE, STOW, TOUCH, WATERING, WEAR, WINDOWS, WORK, VAULT } from './tuning';
 import { Buttons, PlayPads, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
 import { SCREENS } from './art/machines';
@@ -131,10 +132,12 @@ type Climb = {
   readonly to: { readonly x: number; readonly z: number; readonly floor: number; readonly yaw: number };
   time: number;
   cut: boolean;
+  /** A fence as tall as you are, rather than a low wall: whether you come off it again, and what it's made of. */
+  readonly tall?: { readonly slips: boolean; readonly kind: 'panels' | 'wall' };
 };
 
 /** Something in a wall that you could do something about. */
-type Gap = { readonly kind: 'door' | 'window' | 'wall'; readonly index: number };
+type Gap = { readonly kind: 'door' | 'window' | 'wall' | 'fence'; readonly index: number };
 
 /** Somewhere to stand for the last look, and which way to face. */
 type View = { readonly x: number; readonly z: number; readonly yaw: number };
@@ -215,6 +218,8 @@ export class Game {
   /** How far into being held by one of them you are, for the camera. */
   #held = 0;
   #climb: Climb | null = null;
+  /** How many times running you've come off a fence. */
+  #slipped = 0;
   /** Seconds since you died, or null. */
   #dying: number | null = null;
   /** How hungry and thirsty you've been told you are. */
@@ -264,6 +269,7 @@ export class Game {
   /** The room something too big to leave it was picked up in. */
   #heldRoom = -1;
   #shadowsDue = 0;
+  readonly #swings = new Swings();
   #nextShadow = 0;
   #room = 0;
   #lastMove = 0;
@@ -823,11 +829,7 @@ export class Game {
     ride.driver.park();
     ride.stay();
     // Nobody's ever stuck: with no fuel to be had here at all, it gets home on fumes.
-    const { short } = this.journey;
-    if (short > 0) {
-      this.#buttons.tell(`Not enough fuel to get home. Needs ${litres(Math.ceil(short)).toLowerCase()} more`, 6);
-      return;
-    }
+    if (this.#tellShort()) return;
     ride.opened = true;
     this.#parting = 0;
     light.vanAt(ride.pose);
@@ -835,6 +837,14 @@ export class Game {
     this.#buttons.hush();
   }
   #toldHow = false;
+
+  /** Says so if there isn't enough fuel to get home. */
+  #tellShort(): boolean {
+    const { short } = this.journey;
+    if (short <= 0) return false;
+    this.#buttons.tell(`Not enough fuel to get home. Find ${litres(Math.ceil(short)).toLowerCase()} more`, 6);
+    return true;
+  }
 
   /** That's it for here. The van goes on up the road, and everything else is somebody else's business. */
   #setOff(): void {
@@ -857,7 +867,7 @@ export class Game {
     this.#go('drive');
     if (this.ride.home) {
       if (!this.journey.rested) this.#buttons.tell('Too late to go out again today');
-    }
+    } else this.#tellShort();
     this.#atVan = null;
     this.#gap = null;
     // It may not be here long, so nothing's shaded by it from now on.
@@ -1017,8 +1027,9 @@ export class Game {
     if (this.#climb) {
       // Pulled back down on whichever side you're mostly on.
       const { time, from: back, to } = this.#climb;
-      const { x, z, floor } = time < 0.5 ? back : to;
+      const { x, z, floor } = time < 0.5 || this.#climb.tall?.slips ? back : to;
       this.#climb = null;
+      this.danger.arms.grasp.firm = 0;
       Object.assign(this.#at, { x, z, y: floor });
       this.#height = floor;
     }
@@ -1082,6 +1093,7 @@ export class Game {
     this.#dying = 0;
     this.#stopWork();
     this.#climb = null;
+    this.danger.arms.grasp.firm = 0;
     this.interrupt();
     this.#go(this.ride.seated ? 'drive' : 'walk');
     this.#buttons.hush();
@@ -1095,7 +1107,7 @@ export class Game {
     const item = this.store.get(id);
     if (isVessel(item.type)) {
       // No more than you need, and the rest stays where it is.
-      const cups = Math.min(cupsIn(item), Math.ceil((1 - this.life.water) / LIFE.cup));
+      const cups = Math.min(cupsIn(item), Math.max(Math.round((1 - this.life.water) / LIFE.cup), 1));
       this.store.mark(id, { level: { water: cupsIn(item) - cups } });
       this.life.use({ verb: 'Drink', water: cups * LIFE.cup });
       this.#redraw(id);
@@ -1488,6 +1500,7 @@ export class Game {
     const { doors, windows, plan } = this.world;
     const inside = this.#roomNow() >= 0;
     if (kind === 'wall') return { label: 'Wall', main: 'Climb over' };
+    if (kind === 'fence') return { label: index ? 'Wall' : 'Fence', main: 'Climb over' };
     if (kind === 'door') {
       const { kind: what, shop } = plan.doors[index]!;
       const unit = numberOf(plan, plan.doors[index]!);
@@ -1541,6 +1554,10 @@ export class Game {
     const { index } = gap;
     if (gap.kind === 'wall') {
       this.#vault(this.#ahead, VAULT.reach, VAULT.seconds);
+      return;
+    }
+    if (gap.kind === 'fence') {
+      this.#scale();
       return;
     }
     if (gap.kind === 'door') {
@@ -1635,6 +1652,71 @@ export class Game {
     return true;
   }
 
+  /** Hauling yourself up a fence as tall as you are, and over if you're lucky. */
+  #scale(): void {
+    const { breath, arms } = this.danger;
+    const to = this.world.overFence(this.#at, this.#ahead);
+    if (!to) return;
+    if (breath.spent || breath.level < SCALE.least) {
+      this.#buttons.tell('You’re too worn out to climb');
+      return;
+    }
+    const slips = Math.random() > MathUtils.lerp(...SCALE.makes, breath.level) + this.#slipped * SCALE.again;
+    this.#slipped = slips ? this.#slipped + 1 : 0;
+    this.#stopWork();
+    this.#gap = null;
+    this.#speed.x = this.#speed.z = 0;
+    const seconds = slips ? SCALE.slipSeconds : SCALE.seconds;
+    this.#climb = { window: null, seconds, from: { ...this.#at, floor: this.#height, yaw: this.#yaw, pitch: this.#pitch }, to: { x: to.x, z: to.z, floor: floorAt(this.world.groundAt(), to.x, to.z), yaw: this.#yaw }, time: 0, cut: false, tall: { slips, kind: to.fence.kind as 'panels' | 'wall' } };
+    // A hand either side of you, on top of it, and kept there while the rest of you goes up.
+    const way = this.#ahead;
+    const { along, at: line } = to.fence;
+    for (const [i, side] of [-1, 1].entries()) {
+      const beside = side * 0.13 * (along === 'x' ? -Math.sign(way.z) : Math.sign(way.x));
+      const [x, z] = along === 'x' ? [this.#at.x + beside, line] : [line, this.#at.z + beside];
+      arms.grasp.at[i]!.set(x, YARD.ground + YARD.fence.high + 0.045, z);
+    }
+    this.danger.noise(this.#at, NOISE_METRES.scrabble);
+  }
+
+  /** Up in two or three heaves, a leg over, and down. Or up, and back down where you started. */
+  #stepScale(dt: number, climb: Climb, { slips, kind }: NonNullable<Climb['tall']>): void {
+    const { from, to, seconds } = climb;
+    const was = climb.time;
+    const time = (climb.time = Math.min(1, was + dt / seconds));
+    // It's the pulling up that does it, and there's no getting any back until you're down.
+    this.danger.breath.spend(Math.max(Math.min(time, 0.6) - was, 0) * (SCALE.breath / 0.6));
+    for (const when of slips ? [0.14, 0.36, 0.5, 0.64] : [0.12, 0.28, 0.42, 0.56]) if (was < when && time >= when) this.sound.scrabble(kind === 'panels', when > 0.13 && when < 0.15);
+    const { smoothstep } = MathUtils;
+    const top = slips ? SCALE.slipsAt : 1;
+    // Hands up, a heave to your elbows, and another.
+    const up = (smoothstep(time, 0.14, 0.34) * 0.42 + smoothstep(time, 0.36, 0.58) * 0.58) * top;
+    const down = Math.max((time - (slips ? 0.64 : 0.74)) / (slips ? 0.2 : 0.26), 0);
+    const high = Math.max(up - Math.min(down, 1) ** 2 * top, 0);
+    const over = slips ? 0 : smoothstep(time, 0.5, 0.84);
+    // Right up against it, to start with.
+    const near = Math.hypot(to.x - from.x, to.z - from.z) || 1;
+    const close = smoothstep(time, 0, 0.2) * (slips ? 1 - smoothstep(time, 0.64, 0.9) : 1) * Math.min(0.1 / near, 0.2);
+    for (const axis of ['x', 'z'] as const) this.#at[axis] = MathUtils.lerp(from[axis], to[axis], Math.max(over, close));
+    this.#at.y = MathUtils.lerp(from.floor, to.floor, over);
+    this.#height = this.#at.y + high * SCALE.rise;
+    this.danger.arms.grasp.firm = time < 1 ? smoothstep(time, 0.02, 0.13) * (1 - (slips ? smoothstep(time, 0.63, 0.68) : smoothstep(time, 0.68, 0.82))) : 0;
+    this.world.solids.stand(this.#at.x, this.#height, this.#at.z);
+    if (time < 1 && !(slips && was < 0.84 && time >= 0.84)) return;
+    if (time < 1) {
+      this.#kick = 1;
+      this.sound.thud(this.#at, 30);
+      this.danger.noise(this.#at, NOISE_METRES.slip);
+      this.#buttons.tell('You couldn’t get over');
+      return;
+    }
+    this.#climb = null;
+    if (slips) return;
+    this.#kick = Math.max(this.#kick, 0.8);
+    this.sound.step(true, 30);
+    this.danger.noise(this.#at, NOISE_METRES.dropOver);
+  }
+
   /** A hand on top, up, and over, looking wherever you like. */
   #stepVault(dt: number, climb: Climb): void {
     const { from, to, seconds } = climb;
@@ -1661,7 +1743,8 @@ export class Game {
   #stepClimb(dt: number, climb: Climb): void {
     const { from, to, window } = climb;
     if (window === null) {
-      this.#stepVault(dt, climb);
+      if (climb.tall) this.#stepScale(dt, climb, climb.tall);
+      else this.#stepVault(dt, climb);
       return;
     }
     const { along, x, z } = this.world.windows.plans[window]!;
@@ -2689,6 +2772,8 @@ export class Game {
     const door = this.#doorAhead();
     if (door) return this.#gapWords(door).main ? door : null;
     if (this.world.overWall(this.#at, this.#ahead, VAULT.reach)) return { kind: 'wall', index: 0 };
+    const tall = this.world.overFence(this.#at, this.#ahead);
+    if (tall) return { kind: 'fence', index: Number(tall.fence.kind === 'wall') };
     const window = windows.at(this.camera.position, way, BODY.reach);
     // Whatever's in front of it is what you're looking at.
     if (!window || (hit && hit.away < window.away - 0.3)) return null;
@@ -2784,7 +2869,7 @@ export class Game {
     // Nothing else matters just now.
     const weapon = this.#weapon;
     if (this.#climb) {
-      if (this.#climb.window !== null) this.#buttons.show({});
+      if (this.#climb.window !== null || this.#climb.tall) this.#buttons.show({});
       return;
     }
     const { grip } = this.danger;
@@ -2949,7 +3034,9 @@ export class Game {
     const climb = this.#climb ? Math.sin(this.#climb.time * Math.PI) : 0;
     const through = this.#climb?.window === null ? 0 : climb;
     const vaults = climb - through;
-    const pitch = MathUtils.lerp(MathUtils.lerp(this.#pitch, 0.1, over), Math.min(this.#pitch, -1), this.#treads * (1 - over)) - Math.abs(jolt) * 0.09 - kick * 0.045 + held * rock * 0.02 - vaults * 0.16;
+    // Going over a fence, you look where your hands are, and then where you're going to come down.
+    const looks = this.#climb?.tall ? MathUtils.smoothstep(this.#climb.time, 0.1, 0.5) * (1 - MathUtils.smoothstep(this.#climb.time, 0.72, 1)) * 0.5 : 0;
+    const pitch = MathUtils.lerp(MathUtils.lerp(this.#pitch, 0.1, over), Math.min(this.#pitch, -1), this.#treads * (1 - over)) - Math.abs(jolt) * 0.09 - kick * 0.045 + held * rock * 0.02 - vaults * 0.16 - looks;
     const roll = Math.sin(this.#stride) * this.#bob * 0.12 + jolt * 0.16 + over * 1.25 * this.#joltSide - kick * this.#kickSide * 0.03 + held * sway * 0.045 + through * 0.16 - vaults * 0.07;
     return {
       at: new Vector3(
@@ -3156,6 +3243,8 @@ export class Game {
 
     // Each light's shadows mean drawing the whole house again, so do one light a frame, in turn.
     const { lights } = this.light;
+    const { doors: hung, gates = null, van } = this.house;
+    this.#swings.step([...hung, ...(gates ?? []), ...van.leaves, ...(this.#live?.unit.leaves.map(({ pivot }) => pivot) ?? [])], lights.length);
     if (this.view.shadowsStale) this.#shadowsDue = lights.length;
     this.view.shadowsStale = false;
     if (!this.#shadowsDue) return;
@@ -3216,7 +3305,7 @@ export class Game {
   /** Draws shadows, with the whole of the house there to cast them. */
   cast(draw: () => void): void {
     const { region } = this.light;
-    this.house.cast(region, () => this.view.cast(region, draw));
+    this.house.cast(region, () => this.view.cast(region, () => this.#swings.cast(this.light.lights, draw)));
   }
 
   /** Bits fly off a door on the side away from whoever's hitting it, and more the nearer it is to going. */

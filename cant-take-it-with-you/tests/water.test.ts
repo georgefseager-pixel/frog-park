@@ -124,8 +124,8 @@ describe('supper', () => {
     const night = spendNight(store, new Life({ food: 1, water: 0.5, hours: 21 }), 'bed');
     expect(night.used).toEqual([]);
     expect(night.sips.map(({ id }) => id)).toEqual([bucket]);
-    expect(night.sips[0]!.cups).toBeGreaterThan(4);
-    expect(night.sips[0]!.cups).toBeLessThan(10);
+    expect(night.sips[0]!.cups).toBeGreaterThanOrEqual(3);
+    expect(night.sips[0]!.cups).toBeLessThanOrEqual(LIFE.cups);
     expect(night.lines.some(({ text }) => /^Drank \w+ cups of water\.$/.test(text))).toBe(true);
     expect(night.lines.some(({ text }) => text.includes('last of'))).toBe(false);
     expect(night.sips.some(({ id }) => id === bottle)).toBe(false);

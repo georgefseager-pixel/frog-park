@@ -16,7 +16,7 @@ import { sortOf, type RoomKind, type Sort } from './layouts';
 import { INTERESTS, someone, type Odds, type Owner } from './owners';
 import { stock } from './outhouses';
 import { hide } from './prizes';
-import { everyday } from './everyday';
+import { everyday, sipped } from './everyday';
 import { lately } from './lately';
 import { trade } from './trades';
 import { works } from './works';
@@ -994,6 +994,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     if ((since === 'looted' || since === 'rummaged') && roll < SHEDS.open) angles[i] = 1.44;
     else if (kind === 'shed' && roll > 1 - SHEDS.locked) locked.push(i);
   });
+  sipped(houses, seed);
   const things = [...houses.flatMap((house) => house.things), ...boots(plan, seed, freshOn(trip))];
 
   // Rugs under everything, and then things in the order they were thought of.

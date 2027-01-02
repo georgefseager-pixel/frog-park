@@ -31,6 +31,8 @@ type State = {
   shake: number;
   /** Which way the last blow pushed it. */
   way: number;
+  /** How nearly it's up to speed, from 0 to 1. */
+  pace: number;
 };
 
 /** How every door was left, for saving. */
@@ -73,7 +75,7 @@ export class Doors {
       const pain = hurt[i] ?? 0;
       const fell = Math.abs(pain) >= 1 ? (pain < 0 ? -1 : 1) : 0;
       const angle = fell ? 0 : (angles[i] ?? 0);
-      return { plan, name: `door-${i}`, angle, goal: angle, locked: !fell && locked.includes(i) && !angle, hurt: Math.min(Math.abs(pain), 1), fell, over: fell ? 1 : 0, shake: 0, way: 1 };
+      return { plan, name: `door-${i}`, angle, goal: angle, locked: !fell && locked.includes(i) && !angle, hurt: Math.min(Math.abs(pain), 1), fell, over: fell ? 1 : 0, shake: 0, way: 1, pace: 0 };
     });
     for (const state of this.#states) this.#stand(state);
   }
@@ -271,10 +273,14 @@ export class Doors {
         continue;
       }
       if (angle !== goal) {
-        const step = (isShutter(state.plan) ? DOORS.rolls : DOORS.speed) * dt;
+        state.pace = Math.min(state.pace + dt / DOORS.gathers, 1);
+        const step = (isShutter(state.plan) ? DOORS.rolls : DOORS.speed) * state.pace ** 2 * dt;
         state.angle = Math.abs(goal - angle) <= step ? goal : angle + Math.sign(goal - angle) * step;
         moved = true;
-        if (state.angle === goal) this.#stand(state);
+        if (state.angle === goal) {
+          state.pace = 0;
+          this.#stand(state);
+        }
         continue;
       }
       if (!this.obliging || angle !== 0 || !this.#wanted(state.plan, at, going)) continue;

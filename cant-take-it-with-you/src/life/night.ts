@@ -112,18 +112,20 @@ function eat(from: Larder, level: number, drop: number): Larder {
   return plate;
 }
 
-/** And something to drink. Water's had a cup at a time, out of whatever's standing open and then whatever's already been started, so the rest keeps. */
+/** And something to drink. Water's had a cup at a time, a few at most, out of whatever's standing open and then whatever's already been started, so the rest keeps. */
 function drink(from: Larder, level: number, drop: number): Larder {
   const had: Larder = [];
   const left = from.filter(({ use }) => use.verb === 'Drink');
   const started = ({ item }: Larder[number]) => (!isVessel(item.type) ? 3 : wouldSpill(item) ? 0 : cupsIn(item) < typeOf(item.type).holds!.water!.most - 0.05 ? 1 : 2);
   left.sort((a, b) => a.far - b.far || Math.min(a.keeps, 99) - Math.min(b.keeps, 99) || started(a) - started(b) || cupsIn(a.item) - cupsIn(b.item) || a.item.id.localeCompare(b.item.id));
+  let most: number = LIFE.cups;
   for (const each of left) {
     const need = LIFE.morning - (Math.min(level, 1) - drop);
-    const cups = isVessel(each.item.type) ? Math.min(cupsIn(each.item), Math.ceil(need / LIFE.cup - LIFE.worthOpening)) : 0;
+    const cups = isVessel(each.item.type) ? Math.min(cupsIn(each.item), Math.ceil(need / LIFE.cup - LIFE.worthOpening), most) : 0;
     if (isVessel(each.item.type) ? cups <= 0 : need <= (each.use.water ?? 0) * LIFE.worthOpening) continue;
     const use = cups ? { ...each.use, water: cups * LIFE.cup } : each.use;
     had.push({ ...each, use });
+    most -= cups;
     level += use.water ?? 0;
   }
   return had;

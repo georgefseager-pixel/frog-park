@@ -23,6 +23,8 @@ export type Van = {
   readonly bay: Group;
   /** What you see from the seat. Only there while you're in it, when the outside isn't. */
   readonly cab: Cab;
+  /** The back doors themselves. */
+  readonly leaves: readonly Group[];
   /** Opens the back doors: 0 is shut, and 1 is folded right back against the sides. */
   swing(open: number): void;
   /** Whether you're looking at it, or out of it. */
@@ -482,6 +484,7 @@ export function buildVan(): Van {
     roof: lid,
     bay,
     cab: inside,
+    leaves: doors,
     swing: (open) => doors.forEach((leaf, i) => (leaf.rotation.y = (i ? 1 : -1) * open * Math.PI * 1.5)),
     seated: (sitting) => {
       sat = sitting;

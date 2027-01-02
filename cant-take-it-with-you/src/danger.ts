@@ -286,7 +286,7 @@ export class Danger {
     this.arms.go('heave', 0.24);
     if (grip.struggle < 1) return;
     this.#grip = null;
-    this.#clear = 0.9;
+    this.#clear = FIGHT.clear;
     this.horde.push(grip.zombie, { x, z, y }, 0.55 + 0.45 * breath.strength);
     sound.shove(true);
     this.arms.go('shove', 0.5);
@@ -302,7 +302,10 @@ export class Danger {
     if (grip) {
       grip.since += dt;
       grip.struggle = Math.max(0, grip.struggle - FIGHT.slips * dt);
-      if (grip.zombie.mood !== 'hold' && grip.since > 0.1) this.#grip = null;
+      if (grip.zombie.mood !== 'hold' && grip.since > 0.1) {
+        this.#grip = null;
+        this.#clear = FIGHT.clear;
+      }
       return;
     }
     if (this.#trodden && (this.#trodden.left -= dt) < 0) this.#trodden = null;

@@ -1,5 +1,5 @@
 /** Your own arms: holding something ready, swinging, shoving, and pushing one of them off you. Out of sight the rest of the time. */
-import { Group, MathUtils, Mesh, type PerspectiveCamera } from 'three';
+import { Group, MathUtils, Matrix4, Mesh, type PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { solidOf } from '../art/shapes';
 import { type TypeKey, typeOf } from '../items/catalogue';
 import { armShape, GRASP, yourArms, type BoneName } from '../zombies/figure';
@@ -49,7 +49,17 @@ export type Move = keyof typeof MOVES;
 /** How you're holding yourself when you aren't in the middle of anything. */
 export type Bearing = 'away' | 'carrying' | 'ready' | 'tired' | 'held';
 
+/** An arm hanging straight, from the shoulder down: where it hangs from, the elbow, and the wrist. And a hand laid flat on top of something, thumbs in. */
+const HANGS = [1, -1].map((side) => {
+  const [shoulder, elbow, wrist] = [[0.175, 1.395, -0.015], [0.222, 1.125, -0.02], [0.243, 0.885, 0.01]].map(([x, y, z]) => new Vector3(x! * side, y, z)) as [Vector3, Vector3, Vector3];
+  const flat = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(0, side, 0), new Vector3(0, 0, -1), new Vector3(-side, 0, 0)));
+  const over = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.5);
+  return { side, shoulder, upper: elbow.clone().sub(shoulder), fore: wrist.clone().sub(elbow), hand: over.multiply(flat), names: side > 0 ? (['armL', 'foreL', 'handL'] as const) : (['armR', 'foreR', 'handR'] as const) };
+});
+
 export class Arms {
+  /** Where each hand has hold of something, out in the world, left first, and how firmly, from 0 to 1. */
+  readonly grasp = { at: [new Vector3(), new Vector3()] as const, firm: 0 };
   readonly root = new Group();
   /** With both hands open, and with the right one closed. */
   readonly #open = yourArms(false);
@@ -135,11 +145,12 @@ export class Arms {
         along = next === 1 ? t ** 1.7 : next === 2 ? 1 - (1 - t) ** 2 : MathUtils.smoothstep(t, 0, 1);
       }
     }
-    const wanted = this.#move !== null || bearing !== 'away';
+    const { firm } = this.grasp;
+    const wanted = this.#move !== null || bearing !== 'away' || firm > 0;
     this.#up = MathUtils.clamp(this.#up + (wanted ? dt * 9 : -dt * 3), 0, 1);
     this.root.visible = this.#up > 0;
     if (!this.root.visible) return;
-    this.#take(this.#move === 'shove' || this.#move === 'heave' || bearing === 'held' ? null : weapon);
+    this.#take(this.#move === 'shove' || this.#move === 'heave' || bearing === 'held' || firm > 0 ? null : weapon);
     const share = 1 - Math.exp(-quick * dt);
     this.#open.mesh.visible = !this.#holding;
     this.#closed.mesh.visible = !!this.#holding;
@@ -161,5 +172,35 @@ export class Arms {
       .applyQuaternion(camera.quaternion)
       .add(camera.position);
     this.root.quaternion.copy(camera.quaternion);
+    if (firm > 0) this.#hold(firm);
+  }
+
+  /** Bends both arms so that the hands stay where they've got hold, whatever the rest of you is doing. */
+  #hold(firm: number): void {
+    const { mesh, bones } = this.#open;
+    this.root.updateMatrixWorld();
+    // Your shoulders go wherever leaves your arms all but straight. Nobody can see them, and a bent elbow is all you'd see otherwise.
+    const reach = HANGS.map(({ side, shoulder }) => this.grasp.at[side > 0 ? 0 : 1].clone().sub(mesh.localToWorld(shoulder.clone())));
+    const short = Math.max(...reach.map((to) => to.length())) - 0.505;
+    if (short > -0.3) {
+      this.root.position.addScaledVector(reach[0]!.add(reach[1]!).normalize(), short * firm);
+      this.root.updateMatrixWorld();
+    }
+    for (const { side, shoulder, upper, fore, hand, names } of HANGS) {
+      const to = mesh.worldToLocal(this.grasp.at[side > 0 ? 0 : 1].clone()).sub(shoulder);
+      const [a, b] = [upper.length(), fore.length()];
+      const far = MathUtils.clamp(to.length(), 0.12, a + b - 0.004);
+      to.normalize();
+      // The elbow goes down and out, as far as it has to.
+      const out = new Vector3(side * 0.55, -1, -0.15);
+      out.addScaledVector(to, -out.dot(to)).normalize();
+      const along = (a * a - b * b + far * far) / (2 * far);
+      const elbow = to.clone().multiplyScalar(along).addScaledVector(out, Math.sqrt(Math.max(a * a - along * along, 0)));
+      const wrist = to.multiplyScalar(far).sub(elbow).normalize();
+      const first = new Quaternion().setFromUnitVectors(upper.clone().normalize(), elbow.normalize());
+      const second = new Quaternion().setFromUnitVectors(fore.clone().normalize().applyQuaternion(first), wrist).multiply(first);
+      const turns = [first, first.clone().invert().multiply(second), second.clone().invert().multiply(hand)];
+      names.forEach((name, i) => bones.get(name)!.quaternion.slerp(turns[i]!, firm));
+    }
   }
 }

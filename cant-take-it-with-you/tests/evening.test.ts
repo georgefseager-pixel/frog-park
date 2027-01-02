@@ -11,7 +11,7 @@ import { wants } from '../src/life/evening';
 import { spendNight } from '../src/life/night';
 import { ARTS, genreOf, genresOf, Self, type SavedSelf } from '../src/life/self';
 import { gathered, SETS, setOf } from '../src/life/sets';
-import { COMFORTS, EVENING, GROWING, MOODS, RUNDOWN } from '../src/tuning';
+import { COMFORTS, DAILY, EVENING, GROWING, MOODS, RUNDOWN } from '../src/tuning';
 
 const at = (x = 0, z = 0): Location => ({ place: 'world', at: [x, 0, z], turn: [0, 0, 0, 1], rest: 0, wall: false });
 let store: ItemStore;
@@ -67,6 +67,31 @@ describe('an evening', () => {
     expect(fell.map(([text]) => text)).toEqual(['Read *The Salt Road*.', 'Read *The Salt Road* again.', 'Read *The Salt Road* again.']);
     expect(fell[0]![1]).toBeGreaterThan(fell[1]![1] * 1.5);
     expect(fell[1]![1]).toBeGreaterThan(fell[2]![1]);
+  });
+
+  it('finds something to do with anything that looks as if there ought to be', () => {
+    const does = (...types: (TypeKey | readonly [TypeKey, number])[]) => {
+      store = new ItemStore();
+      works = new Workings(store, { cable: () => 1, near: (_, type) => store.all().filter((item) => item.type === type).map(({ id }) => id) });
+      self = new Self({ tastes: {} });
+      for (const each of types) typeof each === 'string' ? put(each) : put(...each);
+      self.boredom = 0.5;
+      const lines = night();
+      expect(self.boredom).toBeLessThan(0.5 + EVENING.rises);
+      return lines.find((line) => !line.startsWith('Nothing to drink') && !line.startsWith('Nothing to eat'));
+    };
+    expect(does('cards')).toBe('Played solitaire.');
+    expect(does('golfBag', 'mug')).toBe('Putted golf balls into a mug.');
+    expect(does(['toyCar', 0], ['toyCar', 2])).toMatch(/^Raced the model cars\. The (red|blue) one won\.$/);
+    expect(does('hero', 'dinosaur')).toMatch(/fought .+ won\.$/);
+    for (const type of ['dollsHouse', 'plaything', 'globe', 'bear', 'toySword', 'toyGun', 'boxingGloves', 'surfboard', 'divingHelmet', 'officeChair', 'letter'] as const) expect(does(type), type).not.toBe('Nothing to do.');
+    // A dartboard has to be up on a wall.
+    store = new ItemStore();
+    const board = put('dartboard');
+    expect(night()).toContain('Nothing to do.');
+    store.move({ [board.id]: { place: 'world', at: [0, 1.7, 0], turn: [0, 0, 0, 1], rest: 0, wall: true } });
+    expect(night()).toContain('Played darts. Mostly hit the wall.');
+    expect(night()).toContain('Played darts.');
   });
 
   it('picks what it loves first, then what’s new, then what it has had, and what it hates last of all', () => {
@@ -156,7 +181,7 @@ describe('an evening', () => {
     const paste = put('toothpaste');
     put('toothbrush');
     store.mark(paste.id, { level: { goes: 2 } });
-    const most = typeOf('toiletRoll').holds!.goes!.most;
+    const most = Math.ceil(typeOf('toiletRoll').holds!.goes!.most / DAILY.paper);
     const said = Array.from({ length: most + 1 }, () => night());
     expect(said[0]!.some((text) => text.startsWith('No '))).toBe(false);
     expect(said[1]).toContain('Used the last of the toothpaste.');

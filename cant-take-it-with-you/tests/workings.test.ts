@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { TypeKey } from '../src/items/catalogue';
+import { typeOf, type TypeKey } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
 import { nowhere, Workings, type Where } from '../src/items/workings';
+import { FUEL, POWER } from '../src/tuning';
 
 const out = { place: 'world', at: [0, 0, 0], turn: [0, 0, 0, 1], rest: 0, wall: false } as const;
 /** Everything's three metres from everything else, unless it says otherwise. */
@@ -192,8 +193,8 @@ describe('running out', () => {
     const before = store.levelOf(generator, 'fuel');
     works.pass(5);
     const used = before - store.levelOf(generator, 'fuel');
-    expect(used).toBeGreaterThan(2);
-    expect(used).toBeLessThan(4);
+    expect(used).toBeGreaterThan(FUEL.drive.suburbs * 0.8);
+    expect(used).toBeLessThan(FUEL.drive.suburbs * 1.8);
   });
 
   it('with nobody about, only what has to stay on costs anything', () => {
@@ -217,7 +218,7 @@ describe('running out', () => {
     const { store, works, add, generator } = powered();
     const fridge = add('fridge');
     works.turnOn(fridge);
-    store.mark(generator, { level: { fuel: 0.4 } });
+    store.mark(generator, { level: { fuel: 5 * (POWER.idle + typeOf('fridge').works!.burns!) } });
     const { stops, ran } = works.pass(14, nowhere);
     expect(stops).toHaveLength(1);
     expect(ran.get(fridge)).toBeCloseTo(5);

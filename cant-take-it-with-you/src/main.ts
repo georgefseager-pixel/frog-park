@@ -23,6 +23,7 @@ import { paintedLight } from './scene/yard';
 import { fillScreen, screenTrouble } from './screen';
 import { Sound } from './sound';
 import { makeStats } from './stats';
+import { claimTouches } from './touch';
 import { Travel } from './scene/travel';
 import { CUT_SECONDS, HAZE, LAST, RENDER, TRAVEL } from './tuning';
 import testHome from './world/test-home.json?url';
@@ -30,6 +31,7 @@ import { watchForUpdates } from './update';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 fillScreen();
+claimTouches(document);
 const query = new URLSearchParams(location.search);
 
 function tell(message: string, seconds = 0) {
@@ -414,9 +416,6 @@ async function start() {
     document.addEventListener('visibilitychange', () => document.hidden && leaving());
     window.addEventListener('pagehide', leaving);
   }
-
-  // A long press is never for picking out words.
-  for (const grab of ['selectstart', 'dragstart'] as const) document.addEventListener(grab, (event) => event.preventDefault());
 
   // Nothing moves while you're away, and with anyone about you say when it starts again.
   const cover = document.querySelector<HTMLElement>('#pause')!;

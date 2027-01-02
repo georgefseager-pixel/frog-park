@@ -718,7 +718,7 @@ button {
   touch-action: manipulation;
 }
 
-button:active {
+button:is(:active, .down) {
   background: rgb(70 61 50 / 0.9);
 }
 
@@ -790,7 +790,7 @@ button:active {
   font-size: 20px;
 }
 
-#main.big:active {
+#main.big:is(:active, .down) {
   background: rgb(176 126 66 / 0.95);
 }
 
@@ -800,7 +800,7 @@ button:active {
   border-color: rgb(255 214 190 / 0.66);
 }
 
-:is(#main.urgent, #fight button):active {
+:is(#main.urgent, #fight button):is(:active, .down) {
   background: rgb(176 66 42 / 0.96);
 }
 

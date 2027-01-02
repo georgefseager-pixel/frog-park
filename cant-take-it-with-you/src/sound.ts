@@ -543,6 +543,20 @@ export class Sound {
     if (big > 0.35) this.#burst(to, { at: 0.07, from: 320, to: 160, long: 0.22, loud: big * 0.2, q: 2 });
   }
 
+  /** Boots looking for something to push on, going up a fence. `caught` is getting hold of the top of it. */
+  scrabble(wood: boolean, caught: boolean): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    if (caught) this.#tone(to, { from: wood ? 210 : 130, to: wood ? 96 : 60, long: 0.13, loud: 0.34 });
+    for (let i = 0; i < (caught ? 1 : 3); i++) {
+      const at = i * (0.07 + Math.random() * 0.03);
+      if (wood) this.#tone(to, { at, from: 250 + Math.random() * 90, to: 120, long: 0.06, loud: 0.2 }, 'triangle');
+      this.#burst(to, { at, from: wood ? 1500 : 2600, to: wood ? 600 : 1300, long: 0.09, loud: 0.13, q: 1.1, attack: 0.02 });
+    }
+    if (wood) this.#creak(to, 0.35);
+    this.#burst(to, { at: 0.05, from: 640, to: 420, long: 0.2, loud: 0.09, q: 2, attack: 0.04 });
+  }
+
   /** One turn of a screwdriver or a spanner. */
   tool(heavy: boolean): void {
     const to = this.#place(null, 1);

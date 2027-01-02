@@ -69,7 +69,19 @@ function running({ works, store }: Household, id: string): Spent[] {
 }
 
 /** Different things, but all much the same of an evening. */
-const SORTS: Readonly<Partial<Record<TypeKey, string>>> = { arcade: 'game', pinball: 'game', cartridge: 'game', handheld: 'game', comic: 'book', boxSet: 'film', bicycle: 'wheels', skateboard: 'wheels', rollerSkates: 'wheels', racket: 'ball', punchbag: 'exercise', exerciseBike: 'exercise', dumbbell: 'exercise' };
+const SORTS: Readonly<Partial<Record<TypeKey, string>>> = { arcade: 'game', pinball: 'game', cartridge: 'game', handheld: 'game', comic: 'book', boxSet: 'film', bicycle: 'wheels', skateboard: 'wheels', rollerSkates: 'wheels', racket: 'ball', punchbag: 'exercise', exerciseBike: 'exercise', dumbbell: 'exercise', boxingGloves: 'exercise', toyCar: 'toys', dollsHouse: 'toys', toyGun: 'toys', toySword: 'toys', plaything: 'toys', photo: 'looking', letter: 'looking', globe: 'looking', lavaLamp: 'looking', trafficLight: 'looking', topHat: 'silly', divingHelmet: 'silly', officeChair: 'silly', till: 'silly', surfboard: 'silly', sledge: 'silly' };
+
+/** Anything that could take on anything else, and what it goes by. */
+const FIGHTS: readonly TypeKey[] = ['hero', 'cityMonster', 'mecha', 'dinosaur', 'figure', 'toyRobot', 'fenling'];
+const fighter = ({ type, variation }: Item) => {
+  const { detail } = nameOf(type, variation);
+  return type === 'toyRobot' ? 'the tin robot' : type === 'dinosaur' ? `the ${detail.toLowerCase()}` : detail;
+};
+const OLD_TOYS: Readonly<Record<string, string>> = { jack: 'Shut Jack in his box. He got out again.', top: 'Spun the spinning top until it fell over.', blocks: 'Built a tower out of blocks, and knocked it down.', rings: 'Stacked the rings, biggest at the bottom.' };
+const SOFT: readonly TypeKey[] = ['bear', 'giantToy', 'pudge', 'rabbit', 'folk', 'fieldToy'];
+
+/** What there's one sort of, as far as an evening goes. */
+type Plain = Exclude<keyof typeof EVENING.things, 'book' | 'comic' | 'film' | 'boxSet' | 'record' | 'cartridge' | 'arcade' | 'pinball' | 'handheld'>;
 
 /** Everything there is to do, and what each would be worth tonight. */
 function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pastime[] {
@@ -113,16 +125,20 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   each('pinball', 'Played', (item) => (wouldGo(home, item, 'pinball') ? item.id : null));
   each('handheld', 'Played', (item) => (works && works.missing(item.id) === null ? item.id : null));
 
+  const met = (key: string) => self.had.get(key)?.n ?? 0;
+  const add = (key: Plain, text: string, spent: Spent[] = []) => {
+    const rule = EVENING.things[key];
+    all.push({ key, sort: (SORTS as Record<string, string>)[key] ?? key, feels: null, text, worth: rule.eases * faded(rule, met(key)), spent });
+  };
   /** And those it's all the same which one you have. */
-  const one = (type: 'radio' | 'jukebox' | 'cards' | 'telescope' | 'binoculars' | 'railway' | 'newspaper' | 'tableFootball' | 'bicycle' | 'punchbag' | 'skateboard' | 'rollerSkates' | 'racket' | 'ball' | 'exerciseBike' | 'dumbbell', text: string, can: (item: Item) => boolean = () => true) => {
+  const one = (type: Plain & TypeKey, text: string, can: (item: Item) => boolean = () => true) => {
     const item = handy.find((each) => each.type === type && can(each));
-    if (!item) return;
-    const rule = EVENING.things[type];
-    all.push({ key: type, sort: SORTS[type] ?? type, feels: null, text, worth: rule.eases * faded(rule, self.had.get(type)?.n ?? 0), spent: type === 'radio' || type === 'jukebox' ? running(home, item.id) : [] });
+    if (item) add(type, text, typeOf(type).works ? running(home, item.id) : []);
   };
   one('radio', 'Listened to the radio.', (item) => !!works && works.missing(item.id) === null);
   one('jukebox', 'Put the jukebox on.', (item) => out.includes(item) && !!works && works.missing(item.id) === null);
-  one('cards', 'Played patience.');
+  one('cards', 'Played solitaire.');
+  one('dartboard', met('dartboard') ? 'Played darts.' : 'Played darts. Mostly hit the wall.', ({ location }) => location.place === 'world' && location.wall);
   one('railway', 'Ran the model railway.', (item) => out.includes(item));
   one('newspaper', self.had.has('newspaper') ? 'Read the old newspaper again.' : 'Read an old newspaper.');
   if (!cloudy) one('telescope', 'Looked at the stars through the telescope.', (item) => out.includes(item));
@@ -133,10 +149,43 @@ function pastimes(home: Household, self: Self, day: number, cloudy: boolean): Pa
   one('skateboard', self.had.has('skateboard') ? 'Stayed on the skateboard a bit longer.' : 'Fell off the skateboard.');
   one('rollerSkates', 'Went round the yard on roller skates.');
   // There's nobody to play with, but there's a fence.
-  if (handy.some(({ type }) => type === 'ball')) one('racket', 'Hit a ball against the fence.');
+  if (handy.some(({ type }) => type === 'ball')) {
+    one('racket', 'Hit a ball against the fence.');
+    if (handy.some(({ type }) => type === 'cricketBat' || type === 'roundersBat')) add('bat', 'Hit a ball round the yard. Had to fetch it every time.');
+  }
   one('ball', 'Threw a ball about.');
   one('exerciseBike', 'Rode the exercise bike. Got nowhere.', (item) => out.includes(item));
   one('dumbbell', 'Lifted a dumbbell, and put it down again.');
+  one('boxingGloves', 'Shadow-boxed. Won on points.');
+  one('golfBag', handy.some(({ type }) => type === 'mug') ? 'Putted golf balls into a mug.' : 'Hit golf balls over the fence.');
+  one('surfboard', 'Practised standing up on the surfboard.');
+  one('sledge', 'Sat on the sledge and waited for snow.');
+
+  // Two of them, and not the same two every time.
+  const sides = [...new Map(handy.filter(({ type }) => FIGHTS.includes(type)).map((item) => [fighter(item), item])).keys()].sort();
+  if (sides.length > 1) {
+    const [a, b] = [day % sides.length, (day + 1 + (Math.floor(day / sides.length) % (sides.length - 1))) % sides.length].map((n) => sides[n]!) as [string, string];
+    add('toys', `${a[0]!.toUpperCase()}${a.slice(1)} fought ${b}. ${day % 2 ? b[0]!.toUpperCase() + b.slice(1) : a[0]!.toUpperCase() + a.slice(1)} won.`);
+  }
+  const cars = [...new Set(handy.filter(({ type }) => type === 'toyCar').map(({ variation }) => nameOf('toyCar', variation).detail.split(' ')[0]!.toLowerCase()))];
+  if (cars.length) add('toyCar', cars.length > 1 ? `Raced the model cars. The ${cars[day % cars.length]} one won.` : 'Drove a model car round the furniture.');
+  one('dollsHouse', 'Moved everything round in the doll’s house.');
+  one('toyGun', 'Practised quick draws with a toy gun.');
+  one('toySword', 'Had a sword fight with the door frame.');
+  const old = [...new Set(handy.filter(({ type }) => type === 'plaything').map(({ variation }) => typeOf('plaything').variations[variation]!.look))].sort();
+  if (old.length) add('plaything', OLD_TOYS[old[day % old.length]!]!);
+  const friend = handy.find(({ type }) => SOFT.includes(type));
+  if (friend) add('softToy', `Told the ${typeOf(friend.type).name.toLowerCase()} all about it.`);
+
+  one('lavaLamp', 'Watched the lava lamp.', (item) => out.includes(item) && !!works && works.missing(item.id) === null);
+  one('trafficLight', 'Watched the traffic light. It didn’t change.', (item) => out.includes(item) && !!works && works.missing(item.id) === null);
+  one('globe', 'Spun the globe to see where it would stop.');
+  one('till', 'Played at shops with the till.');
+  one('divingHelmet', 'Sat about in the diving helmet.');
+  if (home.count('out', 'mirror')) one('topHat', 'Tried the top hat on in the mirror.');
+  one('officeChair', 'Went round and round on the office chair.', (item) => out.includes(item));
+  one('photo', 'Wondered who the people in the photos were.');
+  one('letter', met('letter') ? 'Read somebody else’s post again.' : 'Read somebody else’s post.');
 
   for (const { id, type } of handy) {
     if (!typeOf(type).instrument || all.some(({ key }) => key === type) || (typeOf(type).works && works?.missing(id) !== null)) continue;
@@ -312,7 +361,7 @@ export function spendEvening(home: Household, self: Self, { day, cloudy, wet, be
 /** What they're going without, most wanted first: enough to go out for, and never where to look. */
 export function wants(home: Household, self: Self): string[] {
   const any = (...types: TypeKey[]) => home.all.some(({ type }) => types.includes(type));
-  const fun = new Set(home.all.filter(({ type }) => type in EVENING.things || typeOf(type).instrument).map((item) => keyOf(item)));
+  const fun = new Set(home.all.filter(({ type }) => (EVENING.things as Record<string, { eases: number }>)[type]?.eases! >= 0.05 || typeOf(type).instrument).map((item) => keyOf(item)));
   const all: (string | false)[] = [
     !home.left('toiletRoll') && 'toilet roll',
     self.smoker && !home.left('cigarettes') && 'cigarettes',

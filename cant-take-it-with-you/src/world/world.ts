@@ -6,11 +6,11 @@ import { Quaternion, Vector3 } from 'three';
 import { hangingPose, outline, pose, restingPose, seedOf, type Posed } from '../art/shapes';
 import { CATALOGUE, restsOf, typeOf, type TypeKey } from '../items/catalogue';
 import { drawerOf, type Item, type ItemStore, type Location, type Placed, type Site } from '../items/store';
-import { COMPOUND, floorsOf, HOME, houseBlocks, linesOf, lowWalls, onVan, parkedAt, type Plan, rectangle, roomAt, solids as houseSolids, STOREY, storeyOf, VAN, VAN_OUT, vanBlock, type VanPose, wellOf, windowsOf, YARD } from '../house/plan';
+import { COMPOUND, type Fence, floorsOf, HOME, houseBlocks, linesOf, lowWalls, onVan, parkedAt, type Plan, plotAt, rectangle, roomAt, solids as houseSolids, STOREY, storeyOf, VAN, VAN_OUT, vanBlock, type VanPose, wellOf, windowsOf, YARD } from '../house/plan';
 import { floorAt, outlineOf, outOf, roomFor, type Block, type Ground } from '../player/walk';
 import { hungOf, type Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
-import { BODY, DRIVING, SIEGE, WORK } from '../tuning';
+import { BODY, DRIVING, SCALE, SIEGE, WORK } from '../tuning';
 import { apart } from '../van/drive';
 import { Falling, pack, PATCH, patchOf, press, unpack } from './fabric';
 import { Doors, type ByStorey, type SavedDoors } from './doors';
@@ -992,6 +992,31 @@ export class World {
     for (const aside of [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5]) {
       const x = Math.min(Math.max(at.x + aside, stretch[0]), stretch[1]);
       if (this.standsClear(x, z, radius, 0)) return { x, z };
+    }
+    return null;
+  }
+
+  /** Where you'd come down on the other side of the tall fence or yard wall you're up against, or null if there isn't one, or there's no room. Only ever from one garden into another. */
+  overFence(at: { readonly x: number; readonly z: number; readonly y?: number }, way: { readonly x: number; readonly z: number }, reach: number = SCALE.reach, radius: number = BODY.radius): { x: number; z: number; fence: Fence } | null {
+    const { plan } = this;
+    if (plan.fence || storeyOf(at.y ?? 0) || roomAt(plan, at.x, at.z) >= 0) return null;
+    const far = Math.hypot(way.x, way.z) || 1;
+    const half = YARD.fence.thick / 2 + 0.015;
+    for (const fence of plan.fences) {
+      const { kind, along, at: line, from, to } = fence;
+      // A hedge only gives way, and there are spikes on a steel one.
+      if (kind !== 'panels' && kind !== 'wall') continue;
+      const [off, on, towards] = along === 'x' ? [at.z - line, at.x, -way.z / far] : [at.x - line, at.z, -way.x / far];
+      const side = Math.sign(off);
+      if (!side || Math.abs(off) - half > reach + radius || towards * side < SCALE.facing || on < from + 0.1 || on > to - 0.1) continue;
+      for (const aside of [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5]) {
+        const beside = Math.min(Math.max(on + aside, from + radius), to - radius);
+        const over = line - side * (half + radius + 0.1);
+        const spot = along === 'x' ? { x: beside, z: over } : { x: over, z: beside };
+        const { plot } = plan.houses[plotAt(plan, spot.x)]!;
+        const within = spot.x > plot.x0 + radius && spot.x < plot.x1 - radius && spot.z > plan.wall && spot.z < plot.z1 - radius;
+        if (within && roomAt(plan, spot.x, spot.z) < 0 && this.standsClear(spot.x, spot.z, radius, 0)) return { ...spot, fence };
+      }
     }
     return null;
   }

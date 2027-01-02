@@ -76,6 +76,17 @@ function started(rng: Rng, things: readonly Thing[]): void {
   }
 }
 
+/** Most bottles of water had been started too. By dice of its own, as it's the last thing to be thought of. */
+export function sipped(houses: readonly House[], seed: number): void {
+  const rng = makeRng(seed ^ 0x510e5a77);
+  const { chance, left } = EVERYDAY.started;
+  for (const thing of houses.flatMap(({ things }) => things)) {
+    if (thing.type !== 'bottle' || thing.level) continue;
+    const [some, much] = [rng(), rng()];
+    if (some < chance) thing.level = { water: Math.max(Math.round((left[0] + much * (left[1] - left[0])) * typeOf('bottle').holds!.water!.most), 1) };
+  }
+}
+
 /** `learning` is which lesson books would do you some good, by their place in the catalogue. */
 export function everyday(houses: readonly House[], owners: readonly Owner[], sheds: Sheds, seed: number, owned: ReadonlySet<TypeKey>, learning: readonly number[]): void {
   const rng = makeRng(seed ^ 0x6a09e667);
