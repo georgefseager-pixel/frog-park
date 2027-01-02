@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { onVan, VAN_OUT, type Plan, type VanPose } from '../house/plan';
 import { roomFor } from '../player/walk';
-import { BODY, CAB, DRIVING, NOISE_METRES, PLOUGHING, RAILS, RAMMING } from '../tuning';
+import { BATTERED, BODY, CAB, DRIVING, NOISE_METRES, PLOUGHING, RAILS, RAMMING } from '../tuning';
 import type { World } from '../world/world';
 import type { Horde } from '../zombies/horde';
 import type { Zombie } from '../zombies/mind';
@@ -40,6 +40,27 @@ export class Driver {
     this.drive = new Drive(world.van);
   }
 
+  /** What running them over has done to it, from 0 to 1. */
+  get battered(): number {
+    return this.#battered;
+  }
+  set battered(share: number) {
+    this.#battered = Math.min(Math.max(share, 0), 1);
+    const { worn } = this;
+    this.drive.strength = { top: 1 - worn * (1 - BATTERED.top), pulls: 1 - worn * (1 - BATTERED.pulls) };
+  }
+  #battered = 0;
+
+  /** How badly it's running for it, from 0 to 1. A few dents make no difference. */
+  get worn(): number {
+    return Math.max((this.#battered - BATTERED.tells) / (1 - BATTERED.tells), 0);
+  }
+
+  /** How long it takes to catch. */
+  get catches(): number {
+    return DRIVING.startSeconds * (1 + this.worn * (BATTERED.starts - 1));
+  }
+
   get running(): boolean {
     return this.#engine === 'on';
   }
@@ -56,7 +77,7 @@ export class Driver {
   start(): void {
     if (this.#engine !== 'off') return;
     this.#engine = 'starting';
-    this.#turning = DRIVING.startSeconds;
+    this.#turning = this.catches;
     this.#noise(NOISE_METRES.startVan);
   }
 
@@ -109,10 +130,12 @@ export class Driver {
     if (drive.speed !== 0 || !world.vanParked) world.rollVan(drive.pose);
     const { met, leaning, over } = this.horde?.meetVan(drive.pose, drive.speed || was, dt) ?? { met: [], leaning: 0, over: 0 };
     for (const { speed } of met) {
+      this.battered += speed < RAMMING.floors ? BATTERED.leant : BATTERED.hit + BATTERED.faster * speed;
       if (speed >= RAMMING.floors) this.#slowBy(RAMMING.keeps);
       this.#noise(speed < RAMMING.floors ? NOISE_METRES.thump : NOISE_METRES.hitWithVan);
     }
     if (over) {
+      this.battered += BATTERED.rolled * over;
       this.#slowBy(RAMMING.rolls ** over);
       this.#noise(NOISE_METRES.thump);
     }
@@ -195,7 +218,8 @@ export class Driver {
   /** How far off it can be heard at the moment. */
   get loud(): number {
     if (this.#engine !== 'on') return 0;
-    const { idle, crawl, flatOut } = NOISE_METRES.drive;
+    const more = 1 + this.worn * (BATTERED.louder - 1);
+    const { idle, crawl, flatOut } = { idle: NOISE_METRES.drive.idle * more, crawl: NOISE_METRES.drive.crawl * more, flatOut: NOISE_METRES.drive.flatOut * more };
     const speed = Math.abs(this.drive.speed);
     if (speed < 0.05) return idle;
     if (speed < DRIVING.crawl) return idle + ((crawl - idle) * speed) / DRIVING.crawl;

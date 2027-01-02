@@ -3,10 +3,11 @@ import { BoxGeometry, type BufferGeometry, CylinderGeometry, DoubleSide, BackSid
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { weathered } from '../art/build';
 import { DIAL, dials, PANEL, roadMap, stack, vinyl } from '../art/dashboard';
-import { dust } from '../art/livery';
+import { crackedScreen, dust } from '../art/livery';
 import { VAN } from '../house/plan';
-import { CAB } from '../tuning';
-import { along, beside, type Body, type Flat, laid, over, rounded, ROUND, SCREEN, SCREEN_FROM, SCREEN_TO, SIDE_WINDOW, swept } from './bodywork';
+import { BATTERED, CAB } from '../tuning';
+import { along, beside, type Body, type Flat, laid, over, rounded, halfOfScreen, onScreen, ROUND, SCREEN, SIDE_WINDOW, swept } from './bodywork';
+import { Bent } from './dents';
 import { box, gloss, joined, matt, type Spot } from './kit';
 
 export type Cab = {
@@ -19,6 +20,8 @@ export type Cab = {
   sway(dt: number, across: number, along: number): void;
   /** The windows at your side, with what has been done to them. 0 is whole, and 1 is gone. */
   hurt(side: -1 | 1, amount: number): void;
+  /** What you can see from here of how battered the front is, from 0 to 1. */
+  batter(share: number): void;
   /** Hangs the mirror where you can see it, on a screen this shape. `big` is how far it has come up for reversing. */
   mirrorAt(big: number, aspect: number): void;
   /** What's looking back, for the mirror. */
@@ -161,8 +164,12 @@ export function buildCab(body: Body, paint: MeshStandardMaterial): Cab {
   for (const a of [-0.445, 0.22]) {
     for (const path of [[[ROUND.foot + 0.006, a], [ROUND.foot - 0.07, a + 0.34]], [[ROUND.foot - 0.055, a + 0.06], [ROUND.foot - 0.078, a + 0.6]]] as const) wipers.add(new Mesh(along(over, path, 0.014, 0.015), rim));
   }
-  const grime = new Mesh(laid(over, SCREEN, { rise: -0.004, rings: 7, paint: (s, a) => [(a + 0.94) / 1.88, 1 - (s - SCREEN_FROM) / (SCREEN_TO - SCREEN_FROM)] }), new MeshBasicMaterial({ map: dust(), transparent: true, opacity: 0.42, depthWrite: false, side: BackSide, fog: false }));
-  root.add(all, bonnet, joined(wipers), grime);
+  const grime = new Mesh(laid(over, SCREEN, { rise: -0.004, rings: 7, paint: onScreen }), new MeshBasicMaterial({ map: dust(), transparent: true, opacity: 0.42, depthWrite: false, side: BackSide, fog: false }));
+  const swept0 = joined(wipers);
+  const cracks = ([-1, 1] as const).map((side) => new Mesh(laid(over, halfOfScreen(side), { rise: -0.006, rings: 4, paint: onScreen }), new MeshBasicMaterial({ map: crackedScreen(), transparent: true, opacity: 0.8, depthWrite: false, side: BackSide, fog: false })));
+  for (const crack of cracks) crack.visible = false;
+  const bent = new Bent(new Group().add(bonnet, swept0), paint);
+  root.add(all, bonnet, swept0, grime, ...cracks);
 
   // The wheel, tipped towards you.
   const wheel = new Group();
@@ -308,6 +315,10 @@ export function buildCab(body: Body, paint: MeshStandardMaterial): Cab {
         swing[axis] += swing[d] * Math.min(dt, 0.05);
       }
       hanger.rotation.set(Math.max(-0.9, Math.min(0.9, swing.x)), 0, Math.max(-0.9, Math.min(0.9, swing.z)));
+    },
+    batter: (share) => {
+      bent.show(share);
+      cracks.forEach((crack, i) => (crack.visible = share >= BATTERED.cracks[i]!));
     },
     hurt: (side, amount) => {
       const { pane, cracks } = panes[side < 0 ? 0 : 1]!;

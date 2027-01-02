@@ -418,6 +418,63 @@ export function dustyScreen(): Texture {
   );
 }
 
+/** The screen once somebody's been over it: a star low down on the passenger's side, and another in the driver's top corner. Nothing where it isn't cracked. */
+export function crackedScreen(): Texture {
+  return once('van-cracks', () =>
+    single(
+      paint(1024, 640, (ctx) => {
+        const rng = makeRng(61);
+        ctx.lineCap = 'round';
+        for (const [x, y, least, most] of [[250, 400, 110, 250], [812, 190, 60, 205]] as const) {
+          const many = 15;
+          const rays = Array.from({ length: many }, (_, i) => {
+            const way = ((i + (rng() - 0.5) * 0.8) / many) * Math.PI * 2;
+            const far = between(rng, least, most);
+            const points: [number, number][] = [];
+            let bend = way;
+            let [px, py] = [x + Math.cos(way) * 7, y + Math.sin(way) * 7];
+            for (let gone = 7; gone < far; gone += 17) {
+              points.push([px, py]);
+              bend += (rng() - 0.5) * 0.2 + (way - bend) * 0.3;
+              px += Math.cos(bend) * 17;
+              py += Math.sin(bend) * 17;
+            }
+            return points;
+          });
+          const line = (points: readonly (readonly [number, number])[], wide: number, strength: number) => {
+            // A dark side and a bright side, as the light catches the edge of it.
+            for (const [colour, aside] of [['20,26,25', 1.1], ['236,241,236', 0]] as const) {
+              ctx.strokeStyle = `rgba(${colour},${strength})`;
+              ctx.lineWidth = wide;
+              ctx.beginPath();
+              points.forEach(([a, b], i) => (i ? ctx.lineTo(a + aside, b + aside) : ctx.moveTo(a + aside, b + aside)));
+              ctx.stroke();
+            }
+          };
+          rays.forEach((points, i) => {
+            points.forEach((at, k) => {
+              const next = points[k + 1];
+              if (next) line([at, next], 2.5 * (1 - k / points.length) + 0.8, 0.85 - (0.45 * k) / points.length);
+            });
+            // Webbed together, near the middle.
+            const beside = rays[(i + 1) % many]!;
+            for (const k of [1, 2, 4, 6]) {
+              const [a, b] = [points[k], beside[k]];
+              if (a && b && rng() < 1.15 - k * 0.13) line([a, [(a[0] + b[0]) / 2 + (rng() - 0.5) * 6, (a[1] + b[1]) / 2 + (rng() - 0.5) * 6], b], 1.4, 0.6);
+            }
+          });
+          const white = ctx.createRadialGradient(x, y, 2, x, y, 30);
+          white.addColorStop(0, 'rgba(238,243,238,0.85)');
+          white.addColorStop(0.35, 'rgba(228,234,228,0.4)');
+          white.addColorStop(1, 'rgba(228,234,228,0)');
+          ctx.fillStyle = white;
+          ctx.fillRect(x - 32, y - 32, 64, 64);
+        }
+      }),
+    ),
+  );
+}
+
 /** Two number plates: white for the front, and yellow for the back underneath it. */
 export function plates(): Texture {
   return once('van-plates', () =>

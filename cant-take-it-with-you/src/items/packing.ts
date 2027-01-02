@@ -17,9 +17,19 @@ export type Plan =
 export const sides = (footprint: Footprint, turned: boolean): Footprint =>
   turned ? { cols: footprint.rows, rows: footprint.cols } : footprint;
 
+/** Which columns there are in a row: the first, and the one after the last. */
+export const rowOf = ({ cols, shape }: GridSize, row: number): readonly [from: number, to: number] => shape?.[row] ?? [0, cols];
+/** How many squares there are. */
+export const squaresIn = (grid: GridSize): number => Array.from({ length: grid.rows }, (_, row) => rowOf(grid, row)).reduce((sum, [from, to]) => sum + to - from, 0);
+
 export function inside(grid: GridSize, footprint: Footprint, spot: Spot): boolean {
   const { cols, rows } = sides(footprint, spot.turned);
-  return spot.col >= 0 && spot.row >= 0 && spot.col + cols <= grid.cols && spot.row + rows <= grid.rows;
+  if (spot.row < 0 || spot.row + rows > grid.rows) return false;
+  for (let row = spot.row; row < spot.row + rows; row++) {
+    const [from, to] = rowOf(grid, row);
+    if (spot.col < from || spot.col + cols > to) return false;
+  }
+  return true;
 }
 
 export function overlapping(packed: readonly Packed[], footprint: Footprint, spot: Spot): Packed[] {
@@ -50,11 +60,14 @@ function spotsNear(grid: GridSize, footprint: Footprint, turned: boolean, x: num
   const spots: { spot: Spot; away: number }[] = [];
   for (let col = 0; col <= grid.cols - cols; col++) {
     for (let row = 0; row <= grid.rows - rows; row++) {
-      const away = Math.hypot(col - left, row - top);
-      if (away <= within) spots.push({ spot: { col, row, turned }, away });
+      const spot = { col, row, turned };
+      if (inside(grid, footprint, spot)) spots.push({ spot, away: Math.hypot(col - left, row - top) });
     }
   }
-  return spots.sort((a, b) => a.away - b.away).map(({ spot }) => spot);
+  spots.sort((a, b) => a.away - b.away);
+  // Over a corner that's been cut off, it's the nearest there is.
+  const most = Math.max(within, (spots[0]?.away ?? 0) + 1e-6);
+  return spots.filter(({ away }) => away <= most).map(({ spot }) => spot);
 }
 
 /**
@@ -105,6 +118,32 @@ function nearestFree(grid: GridSize, packed: readonly Packed[], item: Packed, ne
     if (spot) return spot;
   }
   return null;
+}
+
+/**
+ * For when a grid isn't the shape it was: finds somewhere for whatever isn't in it any more, moving as little
+ * as it can. Returns where everything goes, and null for what there's no room for.
+ */
+export function refit(grid: GridSize, packed: readonly Packed[]): Map<string, Spot | null> {
+  const fits = (item: Packed) => inside(grid, item.footprint, item);
+  const lay = (start: readonly Packed[], waiting: readonly Packed[]) => {
+    const placed = [...start];
+    const spots = new Map<string, Spot | null>();
+    for (const item of waiting) {
+      const spot = nearestFree(grid, placed, item, item);
+      spots.set(item.id, spot);
+      if (spot) placed.push({ ...item, ...spot });
+    }
+    return spots;
+  };
+  const big = ({ footprint: { cols, rows } }: Packed) => cols * rows * 10 + Math.max(cols, rows);
+  const loose = packed.filter((item) => !fits(item)).sort((a, b) => big(b) - big(a));
+  const few = lay(packed.filter(fits), loose);
+  if ([...few.values()].every(Boolean)) return few;
+  // Not without moving the rest as well.
+  const all = lay([], [...packed].sort((a, b) => big(b) - big(a)));
+  const without = (spots: Map<string, Spot | null>) => [...spots.values()].filter((spot) => !spot).length;
+  return without(all) < without(few) ? all : few;
 }
 
 /** How far an item may shuffle along, in squares, to make room to turn. */

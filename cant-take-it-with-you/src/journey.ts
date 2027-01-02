@@ -35,6 +35,8 @@ export class Journey {
   readonly works: Workings;
   /** Litres in the van. */
   #fuel: number;
+  /** What running them over has done to the van, from 0 to 1. */
+  battered: number;
   #cars: Record<number, number>;
   #since: number;
   readonly #cold: Map<string, number>;
@@ -76,6 +78,7 @@ export class Journey {
     this.life = new Life(home?.body);
     this.works = new Workings(this.store, { cable: () => null, near: () => [] });
     this.#fuel = Math.min(Math.max(home ? (home.fuel ?? FUEL.before) : FUEL.start, 0), FUEL.tank);
+    this.battered = Math.min(Math.max(home?.battered ?? 0, 0), 1);
     this.#cars = { ...home?.cars };
     this.#since = home?.running?.since ?? this.life.hours;
     this.#cold = new Map(Object.entries(home?.running?.cold ?? {}));
@@ -329,6 +332,7 @@ export class Journey {
       seed: this.seed,
       next: this.#next,
       fuel: this.#fuel,
+      ...(this.battered && { battered: Math.round(this.battered * 1000) / 1000 }),
       cars: this.#cars,
       running: { since: this.#since, cold: Object.fromEntries(this.#cold), stops: this.#stops },
       doors: { ...this.#doors, [this.#site]: world.doors.angles },

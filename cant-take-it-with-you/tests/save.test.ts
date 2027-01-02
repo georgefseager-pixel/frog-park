@@ -2,8 +2,8 @@ import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { nameOf, typeOf } from '../src/items/catalogue';
-import { ItemStore } from '../src/items/store';
+import { footprintOf, nameOf, type TypeKey, typeOf } from '../src/items/catalogue';
+import { type Item, ItemStore } from '../src/items/store';
 import { makeRng } from '../src/rng';
 import { forget, homeFromText, homeToText, Keeper, readHome, UnreadableSave, type Shelf } from '../src/save';
 import { buildTestHome, TEST_COUNT } from '../src/world/test-home';
@@ -159,6 +159,37 @@ describe('saving', () => {
     shelf.room = Infinity;
     keeper.write();
     expect(told).toEqual([true, false]);
+  });
+
+  it('moves what was in the corners of the old backpack, and loses nothing, however full it was', () => {
+    // As it was written when the backpack was a plain 6 by 5.
+    const old = (packed: readonly (readonly [type: TypeKey, col: number, row: number])[], more: readonly Item[] = []) => {
+      const items: Item[] = packed.map(([type, col, row], i) => ({ id: `${type}-${i}`, type, variation: 0, location: { place: 'grid', space: 'backpack', col, row, turned: false } }));
+      const shelf = new Box();
+      shelf.setItem('cant-take-it-with-you/save', JSON.stringify({ version: 1, seed: 7, person, store: { next: 900, items: [...items, ...more] }, falling: [] }));
+      const home = readHome(shelf)!;
+      expect(home.store.items.map(({ id, type }) => [id, type])).toEqual([...items, ...more].map(({ id, type }) => [id, type]));
+      return { home, store: ItemStore.load(home.store) };
+    };
+    const few = old([['tin', 0, 0], ['bear', 2, 2]]);
+    expect(few.store.get('bear-1').location).toMatchObject({ place: 'grid', space: 'backpack', col: 2, row: 2 });
+    expect(few.store.get('tin-0').location).toMatchObject({ place: 'grid', space: 'backpack' });
+    // Every square of it, which is two fewer than there are now.
+    const full = old(Array.from({ length: 30 }, (_, i) => ['tin', i % 6, Math.floor(i / 6)] as const));
+    expect(full.store.packedIn('backpack')).toHaveLength(30);
+    // Things too big for it now, one in the backpack and one in a drawer.
+    const chest: Item = { id: 'chest-9', type: 'chest', variation: 0, location: { place: 'world', at: [0, 0, 0], turn: [0, 0, 0, 1], rest: 0, wall: false } };
+    const big = old([['mirror', 0, 0]], [chest, { id: 'mirror-8', type: 'mirror', variation: 0, location: { place: 'container', container: 'chest-9/0' } }]);
+    expect(big.store.get('mirror-0').location).toMatchObject({ place: 'grid', space: 'van' });
+    expect(big.store.get('mirror-8').location).toMatchObject({ place: 'container' });
+    // And if there's no room in the van, it's at your feet.
+    const { cols, rows } = footprintOf('mirror', false);
+    const crates: Item[] = [];
+    for (let row = 0; row + rows <= 8; row += rows) for (let col = 0; col + cols <= 11; col += cols) crates.push({ id: `mirror-van-${col}-${row}`, type: 'mirror', variation: 0, location: { place: 'grid', space: 'van', col, row, turned: false } });
+    const packedOut = old([['mirror', 0, 0]], crates);
+    const { location } = packedOut.store.get('mirror-0');
+    expect(['world', 'grid']).toContain(location.place);
+    if (location.place === 'world') expect(packedOut.home.falling).toEqual(['mirror-0']);
   });
 
   it('refuses a save it can’t read instead of guessing', () => {

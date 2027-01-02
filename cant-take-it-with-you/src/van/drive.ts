@@ -26,6 +26,8 @@ export class Drive {
   yaw: number;
   /** Metres a second, and less than nothing backwards. */
   speed = 0;
+  /** What's left of how fast it can go, and how hard it pulls, from when it was new. */
+  strength = { top: 1, pulls: 1 };
   /** How far over the front wheels are, in radians. Right is more than nothing. */
   wheels = 0;
   /** How long it has been standing still, so that braking hard doesn't send you backwards. */
@@ -48,14 +50,15 @@ export class Drive {
 
   /** One moment of it. `blocks` is whatever it can't go through. */
   step(dt: number, { go, turn }: Pedals, blocks: readonly Block[]): Came {
-    const { top, back, crawl } = DRIVING;
+    const { back, crawl } = DRIVING;
+    const top = DRIVING.top * this.strength.top;
     // A little push creeps. It takes a good one to go fast.
     const want = Math.abs(go) < 0.06 ? 0 : go > 0 ? crawl * Math.min(go / 0.45, 1) + (top - crawl) * Math.max((go - 0.45) / 0.55, 0) ** 1.5 : back * go;
     this.#stood = Math.abs(this.speed) < 0.02 ? this.#stood + dt : 0;
     const against = want * this.speed < 0;
     const goal = against || (want !== 0 && this.speed === 0 && Math.sign(want) !== this.#way && this.#stood < DRIVING.changeSeconds) ? 0 : want;
     if (want !== 0 && this.speed === 0 && goal !== 0) this.#way = Math.sign(want);
-    const rate = against ? DRIVING.brakes : Math.abs(goal) > Math.abs(this.speed) ? DRIVING.pulls : goal === 0 ? DRIVING.slows : DRIVING.eases;
+    const rate = against ? DRIVING.brakes : Math.abs(goal) > Math.abs(this.speed) ? DRIVING.pulls * this.strength.pulls : goal === 0 ? DRIVING.slows : DRIVING.eases;
     this.speed += clamp(goal - this.speed, -rate * dt, rate * dt);
     if (goal === 0 && Math.abs(this.speed) < 0.03) this.speed = 0;
     // The faster you go, the less the wheel does.

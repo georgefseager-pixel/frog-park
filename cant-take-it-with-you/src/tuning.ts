@@ -3,11 +3,13 @@
  * Values come from design.md. Add a phase's numbers when that phase is built.
  */
 
-export type GridSize = { readonly cols: number; readonly rows: number };
+/** `shape` is for one that isn't square: the first column each row has, and the one after its last. */
+export type GridSize = { readonly cols: number; readonly rows: number; readonly shape?: readonly (readonly [from: number, to: number])[] };
 
 /** Packing grids, in squares. */
 export const GRIDS = {
-  backpack: { cols: 6, rows: 5 },
+  /** Narrower at the top, with its bottom corners cut off. */
+  backpack: { cols: 6, rows: 6, shape: [[1, 5], [0, 6], [0, 6], [0, 6], [0, 6], [1, 5]] },
   hikingRucksack: { cols: 7, rows: 6 },
   hatchback: { cols: 8, rows: 6 },
   van: { cols: 11, rows: 8 },
@@ -447,6 +449,29 @@ export const RAMMING = {
   arm: 0.56,
   window: 9,
   grabs: 2.1,
+} as const;
+
+/**
+ * What running them over does to the van, which goes from 0, as good as it ever was, to 1. It's never so bad that it won't get you
+ * home, and it'll always push through a crowd. Each one it knocks down costs it `hit`, and `faster` for each metre a second it was
+ * doing. Each one pushed over costs `leant`, and each axle over one `rolled`.
+ */
+export const BATTERED = {
+  hit: 0.02,
+  faster: 0.0034,
+  leant: 0.005,
+  rolled: 0.003,
+  /** When each half of the screen cracks, and when a lamp goes. */
+  cracks: [0.24, 0.66],
+  lamp: 0.34,
+  /** From here on it steams, and it's slower, louder and harder to start. This is how much so when it's as bad as it gets. */
+  tells: 0.5,
+  top: 0.5,
+  pulls: 0.6,
+  louder: 1.45,
+  starts: 2.4,
+  /** How much of it you can put right in a second, with a spanner. */
+  mends: 0.05,
 } as const;
 
 /** The van against furniture left in its way. What one this `heavy`, in kilograms, or any heavier, `costs` it in speed, and the seconds until the same one can be shoved again. */

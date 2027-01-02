@@ -145,7 +145,7 @@ export class Sound {
   }
 
   /** The van's engine, every frame. Null is off. `at` is where it is if you aren't in it, and `hard` how much it's being asked to do. */
-  engine(now: { readonly speed: number; readonly hard: number; readonly at: Spot | null } | null, dt: number): void {
+  engine(now: { readonly speed: number; readonly hard: number; /** How badly it's running, from 0 to 1. */ readonly worn?: number; readonly at: Spot | null } | null, dt: number): void {
     if (!this.#ready || !this.#engine) return;
     const { gain, dull, pan, notes, chug, rough } = this.#engine;
     const { currentTime } = this.#context!;
@@ -161,10 +161,15 @@ export class Sound {
     const [from, to] = [gears[gear - 1]!, Math.min(gears[gear]!, 9)];
     const wanted = speed < 0.05 ? 0.08 * now.hard : (gear === 1 ? 0.12 : 0.34) + Math.min((speed - from) / (to - from), 1) * 0.5 + now.hard * 0.1;
     this.#revs += (wanted - this.#revs) * Math.min(1, dt * 5);
-    const fire = 36 + this.#revs * 72;
+    // Knocked about, it hunts up and down, and every so often it misses.
+    const { worn = 0 } = now;
+    this.#ragged += dt;
+    const hunts = worn * (Math.sin(this.#ragged * 9.1) * 0.05 + Math.sin(this.#ragged * 23.7) * 0.045);
+    const misses = worn > 0 && Math.sin(this.#ragged * 3.3) * Math.sin(this.#ragged * 7.9 + 1) > 0.86 - worn * 0.3;
+    const fire = (36 + this.#revs * 72) * (1 + hunts - (misses ? 0.13 : 0));
     [2, 1, 3.01].forEach((times, i) => notes[i]!.frequency.setTargetAtTime(fire * times, currentTime, 0.04));
     chug.frequency.setTargetAtTime(fire / 2, currentTime, 0.04);
-    rough.gain.setTargetAtTime(0.22 + now.hard * 0.3, currentTime, 0.1);
+    rough.gain.setTargetAtTime(0.22 + now.hard * 0.3 + worn * 0.5, currentTime, 0.1);
     let [level, top, side] = [0.3 + this.#revs * 0.24 + now.hard * 0.08, 480 + this.#revs * 900, 0];
     if (now.at) {
       const { x, z, yaw } = this.#ear;
@@ -174,10 +179,12 @@ export class Sound {
       top = (this.#indoors ? 260 : 900) / (1 + away * 0.06);
       side = away > 0.5 ? ((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / away) * 0.8 : 0;
     }
-    gain.gain.setTargetAtTime(level, currentTime, 0.1);
+    gain.gain.setTargetAtTime(level * (misses ? 0.4 : 1 + worn * 0.25), currentTime, misses ? 0.02 : 0.1);
     dull.frequency.setTargetAtTime(top, currentTime, 0.1);
     pan.pan.setTargetAtTime(side, currentTime, 0.1);
   }
+
+  #ragged = 0;
 
   /** Everything that's on, every frame. */
   running(dt: number, going: readonly Going[]): void {

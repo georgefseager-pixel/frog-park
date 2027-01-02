@@ -40,6 +40,10 @@ export function sendOff(root: Object3D): void {
     slim(geometry);
     // Whether it's in view is worked out from this, and it can't be later.
     geometry.computeBoundingSphere();
-    for (const attribute of [...Object.values(geometry.attributes), geometry.index]) if (attribute instanceof BufferAttribute) attribute.onUpload(drop);
+    // What can still be dented has to be kept.
+    const keeps = geometry.userData.bends ? ['position', 'normal'] : [];
+    for (const name of keeps) (geometry.getAttribute(name) as BufferAttribute).onUpload(() => {});
+    const goes = Object.entries(geometry.attributes).flatMap(([name, attribute]) => (keeps.includes(name) ? [] : [attribute]));
+    for (const attribute of [...goes, geometry.index]) if (attribute instanceof BufferAttribute) attribute.onUpload(drop);
   });
 }

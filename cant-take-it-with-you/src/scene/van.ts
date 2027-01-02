@@ -5,12 +5,14 @@
 import { type BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, type Material, Mesh, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { weathered } from '../art/build';
-import { bodyPaint, bodyRelief, DOOR_WINDOW, dustyScreen, lampGlass, plates, signwriting } from '../art/livery';
+import { bodyPaint, bodyRelief, crackedScreen, DOOR_WINDOW, dustyScreen, lampGlass, plates, signwriting } from '../art/livery';
 import { wood } from '../art/surfaces';
 import { VAN } from '../house/plan';
+import { BATTERED } from '../tuning';
 import { line, oblong, shadeUnder } from './coachwork';
-import { along, beside, buildBody, edgeOf, type Flat, FRONT_DOOR, frontAt, laid, over, PAINT, reachAt, ROUND, rounded, SCREEN, SCREEN_FROM, SCREEN_TO, SIDE_WINDOW, type Skin, swept, wellOver, WHEEL } from './bodywork';
+import { along, beside, buildBody, edgeOf, type Flat, FRONT_DOOR, frontAt, laid, over, PAINT, reachAt, halfOfScreen, onScreen, ROUND, rounded, SCREEN, SIDE_WINDOW, type Skin, swept, wellOver, WHEEL } from './bodywork';
 import { buildCab, type Cab } from './cab';
+import { Bent } from './dents';
 import { box, gloss, joined, matt } from './kit';
 
 export type Van = {
@@ -25,6 +27,8 @@ export type Van = {
   swing(open: number): void;
   /** Whether you're looking at it, or out of it. */
   seated(inside: boolean): void;
+  /** How battered its front is, from 0 to 1. */
+  batter(share: number): void;
 };
 
 /** Everything on the outside of it, so that what's the same is drawn together. */
@@ -139,7 +143,7 @@ const dark = Object.assign(matt('#16140f').clone(), { side: DoubleSide });
 function dressFront(still: Group, use: Finish): void {
   const add = onto(still);
   const { foot, edge } = ROUND;
-  add(laid(over, SCREEN, { rise: -0.006, rings: 7, paint: (s, a) => [(a + 0.94) / 1.88, 1 - (s - SCREEN_FROM) / (SCREEN_TO - SCREEN_FROM)] }), use.screen);
+  add(laid(over, SCREEN, { rise: -0.006, rings: 7, paint: onScreen }), use.screen);
   add(along(over, SCREEN, 0.042, 0.01, { closed: true }), use.rubber);
   // Wipers, parked. They turn on the two spots the clean arcs are drawn round.
   for (const a of [-0.445, 0.22]) {
@@ -446,7 +450,15 @@ export function buildVan(): Van {
   root.rotation.order = 'YXZ';
   const shade = shadeUnder(wide + VAN.skin * 2, long + cab);
   shade.position.z = -(long + cab) / 2;
-  root.add(shell, lid, ...doors, shade);
+  // What shows once it's run into enough of them: a lamp that's gone, and a cracked screen.
+  const broken = new Group();
+  const [top0, low0] = [frontAt(0.925), frontAt(0.7)];
+  broken.add(new Mesh(laid(over, oblong(top0, low0, 0.558, 0.812, 0.028), { rise: 0.0265 }), use.gap));
+  const cracked = weathered(new MeshStandardMaterial({ map: crackedScreen(), roughness: 0.3, transparent: true, depthWrite: false }), 0.6);
+  const cracks = ([-1, 1] as const).map((side) => new Mesh(laid(over, halfOfScreen(side), { rise: -0.002, rings: 4, paint: onScreen }), cracked));
+  root.add(shell, lid, ...doors, shade, broken, ...cracks);
+  const outside = new Bent(new Group().add(shell, broken), use.paint);
+  root.add(shell, broken);
   const bay = new Group();
   bay.position.set(0, floor + 0.001, nose / 2);
   bay.rotation.y = -Math.PI / 2;
@@ -454,6 +466,17 @@ export function buildVan(): Van {
   const inside = buildCab(body, use.paint);
   inside.root.visible = false;
   root.add(inside.root);
+  let [battered, sat] = [0, false];
+  /** Only what can be seen is bent, so that hitting one doesn't mean bending all of it. */
+  const show = () => {
+    for (const part of [shell, bay, shade, ...doors]) part.visible = !sat;
+    inside.root.visible = sat;
+    broken.visible = !sat && battered >= BATTERED.lamp;
+    cracks.forEach((crack, i) => (crack.visible = !sat && battered >= BATTERED.cracks[i]!));
+    if (sat) inside.batter(battered);
+    else outside.show(battered);
+  };
+  show();
   return {
     root,
     roof: lid,
@@ -461,8 +484,13 @@ export function buildVan(): Van {
     cab: inside,
     swing: (open) => doors.forEach((leaf, i) => (leaf.rotation.y = (i ? 1 : -1) * open * Math.PI * 1.5)),
     seated: (sitting) => {
-      for (const part of [shell, bay, shade, ...doors]) part.visible = !sitting;
-      inside.root.visible = sitting;
+      sat = sitting;
+      show();
+    },
+    batter: (share) => {
+      if (share === battered) return;
+      battered = share;
+      show();
     },
   };
 }

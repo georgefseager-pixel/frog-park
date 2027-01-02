@@ -1,7 +1,7 @@
 /** You at the wheel: what hears the van, what it runs into, what beats on it, and the gate at home. */
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Group, Quaternion, Vector3 } from 'three';
+import { Group, Mesh, Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { linesOf, onVan, parkedAt, vanBlock, YARD } from '../src/house/plan';
 import { Journey } from '../src/journey';
@@ -10,7 +10,7 @@ import type { Thumbs } from '../src/player/thumbs';
 import { makeRng } from '../src/rng';
 import type { House } from '../src/scene/house';
 import { buildVan } from '../src/scene/van';
-import { DRIVING, NOISE_METRES, RAMMING } from '../src/tuning';
+import { BATTERED, DRIVING, NOISE_METRES, RAMMING, ZOMBIES } from '../src/tuning';
 import { besideVan, Driver, partOf, seatIn } from '../src/van/driver';
 import { Ride } from '../src/van/ride';
 import type { World } from '../src/world/world';
@@ -152,11 +152,13 @@ describe('the van and them', () => {
     fast.world.free();
   });
 
-  it('gets you out of a crowd, forwards or backwards, but not for nothing', () => {
+  // Even in a van that's as battered as it gets.
+  it.each([0, 1])('gets you out of a crowd, forwards or backwards, but not for nothing (battered %i)', (battered) => {
     for (const go of [1, -1]) {
       const world = open();
       const { horde, count } = among(world);
       const driver = new Driver(world, horde);
+      driver.battered = battered;
       const from = world.van;
       // Right up against it, all the way round.
       const round = [[-0.8, -4.9], [0, -5], [0.8, -4.9], [-0.4, -5.6], [0.5, -5.6], [-0.7, 0.6], [0, 0.6], [0.7, 0.6], [-0.3, 1.2], [0.4, 1.2], [1.6, -3.4], [1.6, -2.7], [-1.6, -3.4], [-1.6, -2.7]] as const;
@@ -182,6 +184,84 @@ describe('the van and them', () => {
       expect(horde.zombies.filter(({ alive }) => alive).length, `${go}`).toBeGreaterThan(3);
       world.free();
     }
+  });
+
+  it('gets battered by running them over, more the faster it’s going, and it takes a good few to tell', () => {
+    const cost = (go: number, run: number) => {
+      const met = into(go, run);
+      goOver(met, go);
+      met.world.free();
+      return met.driver.battered;
+    };
+    const [slow, fast] = [cost(0.25, 1.2), cost(1, 9)];
+    expect(slow).toBeGreaterThan(0);
+    expect(fast).toBeGreaterThan(slow * 2);
+    // Flat out, somewhere between eight and sixteen of them before it starts to steam.
+    expect(BATTERED.tells / fast).toBeGreaterThan(8);
+    expect(BATTERED.tells / fast).toBeLessThan(16);
+  });
+
+  it('is slower, louder and harder to start once it’s battered, but always leaves them behind', () => {
+    const flatOut = (battered: number) => {
+      const world = open();
+      const driver = new Driver(world, null);
+      driver.battered = battered;
+      driver.start();
+      let starts = 0;
+      for (; !driver.running; starts += STEP) driver.step(STEP, { go: 0, turn: 0 });
+      let fastest = 0;
+      for (let t = 0; t < 5; t += STEP) {
+        driver.step(STEP, { go: 1, turn: 0 });
+        fastest = Math.max(fastest, driver.speed);
+      }
+      const { loud, battered: now } = driver;
+      world.free();
+      return { starts, fastest, loud, now };
+    };
+    const [fresh, dented, wrecked] = [flatOut(0), flatOut(0.4), flatOut(5)];
+    expect(dented).toEqual({ ...fresh, now: 0.4 });
+    expect(wrecked.now).toBe(1);
+    expect(wrecked.fastest).toBeLessThan(fresh.fastest * 0.7);
+    // Three times as fast as the quickest of them can go.
+    expect(wrecked.fastest).toBeGreaterThan(3 * ZOMBIES.chase * (1 + ZOMBIES.varies));
+    expect(wrecked.starts).toBeGreaterThan(fresh.starts * 2);
+    const pace = (battered: number) => {
+      const { world } = street(RAPIER);
+      const driver = new Driver(world, null);
+      driver.battered = battered;
+      driver.run();
+      const { loud } = driver;
+      world.free();
+      return loud;
+    };
+    expect(pace(1)).toBeGreaterThan(pace(0) * 1.3);
+  });
+
+  it('shows it: dented, and then as good as new once it’s mended', () => {
+    const van = buildVan();
+    const places = () => {
+      const all: number[] = [];
+      van.root.traverse((object) => {
+        if (object instanceof Mesh) all.push(...(object.geometry.getAttribute('position').array as Float32Array));
+      });
+      return all;
+    };
+    const fresh = places();
+    const furthest = (now: number[]) => now.reduce((most, v, i) => Math.max(most, Math.abs(v - fresh[i]!)), 0);
+    van.batter(0.3);
+    const some = places();
+    van.batter(1);
+    const all = places();
+    expect(furthest(some)).toBeGreaterThan(0.03);
+    expect(furthest(all)).toBeGreaterThan(furthest(some));
+    expect(furthest(all)).toBeLessThan(0.35);
+    expect(all.every(Number.isFinite)).toBe(true);
+    van.batter(0);
+    expect(furthest(places())).toBeLessThan(1e-6);
+    // What you see from the seat is bent the same.
+    van.batter(1);
+    van.seated(true);
+    expect(furthest(places())).toBeGreaterThan(0.03);
   });
 
   it('shoves furniture out of its way, whatever you’ve dropped and wherever, and leaves it beside the road', () => {

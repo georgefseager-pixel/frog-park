@@ -29,12 +29,13 @@ import type { Journey } from './journey';
 import { Powered } from './powered';
 import type { Person } from './save';
 import { Chips } from './scene/chips';
+import { Steam } from './scene/steam';
 import { Daylight } from './scene/daylight';
 import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
 import { Tinker, type Work } from './tinker';
-import { BODY, CAB, DRAWER, DOORS, DRIVING, FIGHT, FUEL, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WINDOWS, WORK, VAULT } from './tuning';
+import { BATTERED, BODY, CAB, DRAWER, DOORS, FIGHT, FUEL, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WINDOWS, WORK, VAULT } from './tuning';
 import { Buttons, PlayPads, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
 import { SCREENS } from './art/machines';
@@ -163,6 +164,7 @@ export class Game {
   readonly #gauges = new Gauges();
   readonly #impacts = new Impacts();
   readonly #chips = new Chips();
+  readonly #steam = new Steam();
   readonly #thumbs = new Thumbs((x, y) => this.#tap(x, y));
   readonly #units = new Map<string, Unit>();
   #frame!: Frame;
@@ -252,6 +254,7 @@ export class Game {
   ) {
     this.front = front;
     this.ride = new Ride(world, house, sound);
+    this.ride.driver.battered = journey.battered;
     let { person } = journey;
     if (person && this.ride.home && !this.ride.inPlace) {
       // It always goes back to its own place, and nobody's left standing in it.
@@ -307,7 +310,7 @@ export class Game {
       saveNow: () => outside.saveNow(),
     });
     this.#pads = new PlayPads(this.#gone.signal);
-    scene.add(this.powered.live.root, house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root, this.danger.leg.root, this.#chips.root);
+    scene.add(this.powered.live.root, house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root, this.danger.leg.root, this.#chips.root, this.#steam.root);
     const { food, water, dark } = this.life;
     this.#told = { food: this.#lack(food), water: this.#lack(water), dark };
     this.#buttons = new Buttons(
@@ -396,6 +399,7 @@ export class Game {
     this.powered.free();
     this.scene.remove(this.powered.live.root, this.house.root, this.light.group, this.view.root, this.hands.root);
     this.#chips.dispose();
+    this.#steam.dispose();
   }
 
   get person(): Person {
@@ -657,6 +661,9 @@ export class Game {
     }
     // Parked.
     if (coming && !ride.going) this.outside.saveNow();
+    this.#batter(ride.driver.battered);
+    const steams = ride.driver.worn && (ride.driver.running ? 0.35 + ride.driver.worn * 0.65 : ride.driver.worn * 0.35);
+    this.#steam.step(dt, steams, ride.vent, this.canvas.height, this.life.dark ? 0.35 : 1);
     ride.draw(dt, this.camera.aspect, this.journey.fuel / FUEL.tank);
     ride.hum(dt);
     if (ride.swinging || ride.gateMoving) this.view.shadowsStale = true;
@@ -766,6 +773,41 @@ export class Game {
     this.light.vanAt(this.ride.pose);
     this.view.shadowsStale = true;
     this.#aimCamera();
+  }
+
+  /** What running them over has done to it since. */
+  #batter(now: number): void {
+    const was = this.journey.battered;
+    this.journey.battered = now;
+    const gone = (mark: number) => was < mark && now >= mark;
+    if (BATTERED.cracks.some(gone)) {
+      this.sound.glass(this.#at, true);
+      this.#kick = 1;
+    }
+    if (gone(BATTERED.tells)) this.#buttons.tell('There’s steam coming out of the van', 5);
+    else if (gone(1)) this.#buttons.tell('The van won’t go much faster than this', 5);
+  }
+
+  /** What the van's called, with what's wrong with it. */
+  get #vanWords(): string {
+    const { battered } = this.journey;
+    return battered >= 0.9 ? 'Van (Wrecked)' : battered >= BATTERED.tells ? 'Van (Battered)' : battered >= 0.1 ? 'Van (Dented)' : 'Van';
+  }
+
+  /** Puts right what you can of it. However long you keep at it, that much stays done. */
+  #mend(): void {
+    if (!this.#hasTool('spanner')) return;
+    const { driver } = this.ride;
+    this.#start({
+      words: 'Mending the van',
+      seconds: driver.battered / BATTERED.mends,
+      ids: [],
+      beat: this.#tooling(NOISE_METRES.dismantle),
+      every: WORK.turn,
+      during: (dt) => (driver.battered -= BATTERED.mends * dt) > 0,
+      finish: () => (driver.battered = 0),
+      after: () => this.outside.saveNow(),
+    });
   }
 
   /** One of them is beating on the van, with you in it. */
@@ -1145,6 +1187,10 @@ export class Game {
     if (this.#atVan && press === 'main' && (this.#atVan === 'back' || !hands.item || weapon)) {
       if (this.#atVan === 'back') this.openVan();
       else this.#getIn();
+      return;
+    }
+    if (this.#atVan === 'cab' && press === 'other' && (!hands.item || weapon)) {
+      this.#mend();
       return;
     }
     if (press === 'bag') {
@@ -1653,7 +1699,7 @@ export class Game {
       this.outside.changed();
     } else if (says === 'Start') {
       driver.start();
-      this.sound.ignition(DRIVING.startSeconds);
+      this.sound.ignition(this.ride.driver.catches);
     }
   }
 
@@ -1665,7 +1711,7 @@ export class Game {
       this.#buttons.tell(`${name} in the way of the van`);
       return;
     }
-    if (this.ride.driver.starting) this.sound.ignition(DRIVING.startSeconds);
+    if (this.ride.driver.starting) this.sound.ignition(this.ride.driver.catches);
   }
 
   /** Not yet. */
@@ -2385,7 +2431,8 @@ export class Game {
     }
     const bag = weapon ? 'Pack' : 'Backpack';
     if (this.#atVan && !this.#target) {
-      this.#buttons.show({ label: 'Van', main: this.#atVan === 'back' ? 'Open' : 'Get in', bag, ...fight });
+      const mends = this.#atVan === 'cab' && this.journey.battered >= 0.1 && !this.danger.chased;
+      this.#buttons.show({ label: this.#vanWords, main: this.#atVan === 'back' ? 'Open' : 'Get in', other: mends ? 'Mend' : null, bag, ...fight });
       return;
     }
     const target = this.#target && this.store.has(this.#target) ? this.store.get(this.#target) : null;

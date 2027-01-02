@@ -1,6 +1,6 @@
 /** You and the van, whether you're at the wheel or beside it. Joins the rules of driving to what you see, hear and feel. */
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
-import { linesOf, parkedAt, vanBlock, type VanPose } from '../house/plan';
+import { linesOf, parkedAt, VAN, vanBlock, type VanPose } from '../house/plan';
 import type { Thumbs } from '../player/thumbs';
 import type { House } from '../scene/house';
 import type { Sound } from '../sound';
@@ -341,10 +341,11 @@ export class Ride {
   /** Puts the van where it is, doors, wheel and all. `fuel` is how full the tank is. */
   draw(dt: number, aspect = 1, fuel = 0): void {
     const { root, cab } = this.house.van;
+    this.house.van.batter(this.driver.battered);
     const { y, pitch, roll } = this.#sits;
     const { x, z, yaw } = this.pose;
     // It shakes as it ticks over.
-    const hum = this.driver.running ? 0.0011 : 0;
+    const hum = this.driver.running ? 0.0011 * (1 + this.driver.worn * 2.2) : 0;
     const shake = () => (Math.random() - 0.5) * 2 * hum;
     root.position.set(x, y + shake(), z);
     root.rotation.set(pitch + shake() * 0.5, yaw, -roll + shake() * 0.7);
@@ -370,10 +371,17 @@ export class Ride {
     return true;
   }
 
+  /** Somewhere along the edge of the bonnet, for steam to come out of. */
+  readonly vent = (): Vector3 => {
+    const { root } = this.house.van;
+    const aside = Math.random() * 1.3 - 0.65;
+    return root.localToWorld(Math.random() < 0.6 ? new Vector3(aside, 1.24, -(VAN.long + 1.34)) : new Vector3(aside * 0.7, 0.98, -(VAN.long + 1.56)));
+  };
+
   /** The engine, wherever you're hearing it from. */
   hum(dt: number): void {
     const { driver, sound } = this;
-    sound.engine(driver.running ? { speed: this.speed, hard: Math.abs(this.#asked.go), at: this.seated ? null : driver.engineAt } : null, dt);
+    sound.engine(driver.running ? { speed: this.speed, hard: Math.abs(this.#asked.go), worn: driver.worn, at: this.seated ? null : driver.engineAt } : null, dt);
   }
 
   /** Where your eyes are, and what they're on. `slump` is how far you've gone over the wheel. */

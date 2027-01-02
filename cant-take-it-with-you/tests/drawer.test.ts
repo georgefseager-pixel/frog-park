@@ -210,7 +210,7 @@ group('the view of a drawer', () => {
       ];
       for (const [cx, cz, hw, hl] of [
         kind === 'drawer' ? [0, 0, DRAWER.width / 2, DRAWER.depth / 2] : [0, 0, TRAY.width / 2, TRAY.depth / 2],
-        [frame.bagX, frame.bagZ, 0.27, 0.225],
+        [frame.bagX, frame.bagZ, 0.27, 0.27],
       ] as const) {
         const [x0, y0] = toScreen(cx - hw, cz - hl) as [number, number];
         const [x1, y1] = toScreen(cx + hw, cz + hl) as [number, number];
@@ -219,6 +219,8 @@ group('the view of a drawer', () => {
         expect(y0).toBeGreaterThanOrEqual(insets.top);
         expect(y1).toBeLessThanOrEqual(h - insets.bottom);
       }
+      // None of it's under the top of whatever the drawer's in.
+      if (kind === 'drawer') expect(frame.bagZ - 0.27).toBeGreaterThan(-DRAWER.depth / 2);
       // A square must stay big enough for a thumb.
       expect(frame.pixelsPerMetre * DRAWER.square, `${w}x${h}`).toBeGreaterThan(34);
     }

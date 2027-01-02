@@ -262,7 +262,7 @@ describe('a trip', () => {
     // Out on the pavement is still left behind.
     world.toss(armchair.id, new Vector3(0.7, 0.1, -6), new Quaternion(), 0, new Vector3());
     const jumper = find(journey, 'shirt', 'container');
-    journey.store.move({ [jumper.id]: { place: 'grid', space: 'backpack', col: 0, row: 0, turned: false } });
+    journey.store.move({ [jumper.id]: room(journey, jumper.id, 'backpack')! });
 
     const before = kept(journey);
     const wereHome = journey.store.inWorld('home').map(({ id }) => id);
@@ -344,7 +344,8 @@ describe('a trip', () => {
       const inVan = room(journey, id, 'van');
       expect(inVan, `${type} in an empty van`).not.toBeNull();
       journey.store.move({ [id]: inVan! });
-      const move = () => journey.store.move({ [id]: { place: 'grid', space: 'backpack', col: 0, row: 0, turned: false } });
+      const spot = room(journey, id, 'backpack') ?? { place: 'grid', space: 'backpack', col: 0, row: 1, turned: false };
+      const move = () => journey.store.move({ [id]: spot });
       if (packable(type)) expect(move).not.toThrow();
       else expect(move, type).toThrow();
       journey.store.discard(id);

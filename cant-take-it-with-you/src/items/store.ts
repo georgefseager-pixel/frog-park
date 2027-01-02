@@ -316,7 +316,8 @@ export class ItemStore {
     );
   }
 
-  #check(ids: string[]) {
+  /** `before`: they were put where they are by an older version, which let bigger things into drawers. */
+  #check(ids: string[], before = false) {
     for (const id of ids) {
       const { type, location } = this.get(id);
       if (location.place === 'hands') {
@@ -327,7 +328,8 @@ export class ItemStore {
       }
       if (location.place === 'world') continue;
       const vehicle = location.place === 'grid' && !WORN.includes(location.space);
-      if (typeOf(type).fixed || !(vehicle || packable(type))) throw new Error(`${id} is too big to go in there`);
+      const old = before && location.place === 'container' && typeOf(type).kind !== 'furniture';
+      if (typeOf(type).fixed || !(vehicle || old || packable(type))) throw new Error(`${id} is too big to go in there`);
       if (location.place === 'container') {
         const [furniture, index] = location.container.split('/');
         const { drawers = 0, slots = [] } = this.#items.has(furniture!) ? typeOf(this.get(furniture!).type) : {};
@@ -352,7 +354,7 @@ export class ItemStore {
     const store = new ItemStore();
     for (const item of items) store.#put(item);
     store.#next = next;
-    store.#check(items.map(({ id }) => id));
+    store.#check(items.map(({ id }) => id), true);
     return store;
   }
 }

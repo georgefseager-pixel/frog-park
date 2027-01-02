@@ -3,9 +3,12 @@
  * that start with this game's own, because other games share the same storage.
  */
 import type { Plan, VanPose } from './house/plan';
-import { ItemStore, type SavedStore, type Site } from './items/store';
+import { footprintOf } from './items/catalogue';
+import { type Packed, refit } from './items/packing';
+import { type Item, ItemStore, type Location, type SavedStore, type Site } from './items/store';
 import type { Stop } from './items/workings';
 import type { Body } from './life/body';
+import { GRIDS } from './tuning';
 import { SAVE_VERSION } from './version';
 import type { SavedZombie } from './zombies/mind';
 
@@ -54,6 +57,8 @@ export type Home = {
   /** Litres in the van, and in each car parked in the street, by its place in the plan. Homes from before vans needed any don't say. */
   readonly fuel?: number;
   readonly cars?: Readonly<Record<number, number>>;
+  /** How battered the van is, from 0 to 1. Left out while it isn't. */
+  readonly battered?: number;
   /** What's happened to things that were left running since you last slept. */
   readonly running?: Running;
   /** The walls of the street you're in, whole. Without it, it's the one street there used to be. */
@@ -89,8 +94,9 @@ export function readHome(shelf: Shelf): Home | null {
   const text = shelf.getItem(MAIN);
   if (text === null) return null;
   try {
-    const main = JSON.parse(text) as Main;
-    if (main.version !== SAVE_VERSION) throw new Error(`version ${main.version}`);
+    const saved = JSON.parse(text) as Main;
+    if (saved.version !== SAVE_VERSION) throw new Error(`version ${saved.version}`);
+    const main = repacked(saved);
     // Checks that nothing is in two places, or in a place it can't be.
     ItemStore.load(main.store);
     const shapes = new Map<string, Int16Array>();
@@ -105,6 +111,35 @@ export function readHome(shelf: Shelf): Home | null {
   } catch (error) {
     throw new UnreadableSave(String(error));
   }
+}
+
+/** The backpack used to be a plain oblong. Whatever was in a corner it hasn't got now goes elsewhere in it, or in the van, or if it must at your feet. */
+function repacked(main: Main): Main {
+  const packedIn = (space: 'backpack' | 'van', items: readonly Item[]): Packed[] =>
+    items.flatMap(({ id, type, location }) => (location.place === 'grid' && location.space === space ? [{ ...location, id, footprint: footprintOf(type, space === 'backpack') }] : []));
+  const moves = new Map<string, Location>();
+  const over: Item[] = [];
+  for (const [id, spot] of refit(GRIDS.backpack, packedIn('backpack', main.store.items))) {
+    if (spot) moves.set(id, { place: 'grid', space: 'backpack', ...spot });
+    else over.push(main.store.items.find((item) => item.id === id)!);
+  }
+  if (!moves.size && !over.length) return main;
+  const van = packedIn('van', main.store.items);
+  const falling: string[] = [];
+  for (const { id, type } of over) {
+    const item = { id, footprint: footprintOf(type, false), col: GRIDS.van.cols, row: 0, turned: false };
+    const spot = refit(GRIDS.van, [...van, item]).get(id);
+    if (spot) {
+      van.push({ ...item, ...spot });
+      moves.set(id, { place: 'grid', space: 'van', ...spot });
+      continue;
+    }
+    const { x, z, y = 0 } = main.person;
+    moves.set(id, { place: 'world', at: [x, y + 0.4 + falling.length * 0.2, z], turn: [0, 0, 0, 1], rest: 0, wall: false, ...(main.site === 'street' ? { site: 'street' } : {}) });
+    falling.push(id);
+  }
+  const items = main.store.items.map((item) => (moves.has(item.id) ? { ...item, location: moves.get(item.id)! } : item));
+  return { ...main, store: { ...main.store, items }, falling: [...main.falling, ...falling] };
 }
 
 /** How you are is written more often than the rest, on its own. Only good if it's from the same place and the same trip. */

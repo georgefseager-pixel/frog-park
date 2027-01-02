@@ -111,17 +111,18 @@ export function buildBody(): Body {
   else into[near] = above;
   const all = [...top, ...down];
 
-  const overRow = (s: number): [Vector3[], Flat[]] => {
+  const overRow = (fine: boolean) => (s: number): [Vector3[], Flat[]] => {
     const { flat, round } = edgeAt(s);
     const offs = [-1, 1].flatMap((side) => {
-      const one = [0, 0.3, 0.55, 0.75, 0.9, 1].map((t) => t * flat);
+      // Close enough together over the bonnet to take a dent.
+      const one = (fine ? [0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.7, 0.8, 0.9, 1] : [0, 0.3, 0.55, 0.75, 0.9, 1]).map((t) => t * flat);
       for (let i = 1; i <= 6; i++) one.push(flat + (round * Math.PI * i) / 12);
       return side < 0 ? one.slice(1).reverse().map((v) => -v) : one;
     });
     return [offs.map((a) => over(s, a)), offs.map((a) => PAINT.over(s, a))];
   };
-  const strip = (from: number, to: number) => {
-    const rows = all.filter((s) => s >= from - 1e-4 && s <= to + 1e-4).map(overRow);
+  const strip = (from: number, to: number, fine = false) => {
+    const rows = all.filter((s) => s >= from - 1e-4 && s <= to + 1e-4).map(overRow(fine));
     return grid(rows.map(([p]) => p), rows.map(([, uv]) => uv), false);
   };
 
@@ -138,10 +139,10 @@ export function buildBody(): Body {
     });
     return grid(columns.map((column) => column.map(([f, y]) => skin(f, y))), columns.map((column) => column.map(([f, y]) => PAINT.beside(f, y))), side < 0);
   });
-  const [lid, cab, left, right] = shaded([strip(0, roof), strip(roof, ROUND.end), ...sides]);
+  const [lid, cab, left, right] = shaded([strip(0, roof), strip(roof, ROUND.end, true), ...sides]);
   const both = merged([left!, right!]);
   const join = all.find((s) => s > ROUND.foot + 0.005)!;
-  const [canopy, bonnet] = shaded([strip(roof, join), strip(join, ROUND.end)]);
+  const [canopy, bonnet] = shaded([strip(roof, join), strip(join, ROUND.end, true)]);
   return { lid: lid!, cab: cab!, sides: both, over: canopy!, bonnet: bonnet! };
 }
 
@@ -171,6 +172,9 @@ export function frontAt(y: number): number {
 const lean = (y: number) => NOSE + 0.36 + ((2.17 - y) / 0.835) * 0.64;
 export const [SCREEN_FROM, SCREEN_TO] = [ROUND.header + 0.085, ROUND.foot - 0.04];
 export const SCREEN: readonly Flat[] = rounded([[SCREEN_FROM, -0.87], [SCREEN_TO, -0.935], [SCREEN_TO, 0.935], [SCREEN_FROM, 0.87]], 0.09);
+/** Either half of it, left to right, for a crack to be in, and where that is on the picture. */
+export const halfOfScreen = (side: -1 | 1): readonly Flat[] => (side < 0 ? [[SCREEN_FROM + 0.02, -0.85], [SCREEN_TO - 0.02, -0.91], [SCREEN_TO - 0.02, 0], [SCREEN_FROM + 0.02, 0]] : [[SCREEN_FROM + 0.02, 0], [SCREEN_TO - 0.02, 0], [SCREEN_TO - 0.02, 0.91], [SCREEN_FROM + 0.02, 0.85]]);
+export const onScreen = (s: number, a: number): Flat => [(a + 0.94) / 1.88, 1 - (s - SCREEN_FROM) / (SCREEN_TO - SCREEN_FROM)];
 export const SIDE_WINDOW: readonly Flat[] = rounded([[NOSE + 0.13, 1.405], [lean(1.405) - 0.13, 1.405], [lean(1.93) - 0.13, 1.93], [NOSE + 0.13, 1.93]], [0.05, 0.05, 0.07, 0.07]);
 /** The front doors, round the top of the window and the back of the wheel. */
 export const FRONT_DOOR: readonly Flat[] = (() => {

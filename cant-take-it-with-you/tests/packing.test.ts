@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest';
 import { footprintOf, nameOf, packable, TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
-import { inside, isFree, overlapping, planDrop, planTurn, type Packed } from '../src/items/packing';
+import { inside, isFree, overlapping, planDrop, planTurn, refit, sides, squaresIn, type Packed } from '../src/items/packing';
 import { drawerOf, ItemStore, type Location, type NewItem } from '../src/items/store';
 import { makeRng } from '../src/rng';
 import { GRIDS } from '../src/tuning';
@@ -38,25 +38,25 @@ group('packing', () => {
 
   it('tries it on its side before refusing', () => {
     // Only the bottom row is free, so an upright bar has nowhere to go.
-    const packed = [at('w', { cols: 6, rows: 4 }, 0, 0)];
-    expect(planDrop(grid, packed, { id: 'a', footprint: bar, turned: false }, 3, 4.5, null)).toEqual({
+    const packed = [at('v', { cols: 4, rows: 1 }, 1, 0), at('w', { cols: 6, rows: 4 }, 0, 1)];
+    expect(planDrop(grid, packed, { id: 'a', footprint: bar, turned: false }, 3, 5.5, null)).toEqual({
       kind: 'fit',
-      spot: { col: 1, row: 4, turned: true },
+      spot: { col: 1, row: 5, turned: true },
     });
   });
 
   it('swaps with a single thing in the way, which goes back where the held one came from', () => {
-    const packed = [at('b', bear, 0, 0)];
-    expect(planDrop(grid, packed, { id: 'a', footprint: bear, turned: false }, 1, 1, null)).toEqual({
+    const packed = [at('b', bear, 0, 1)];
+    expect(planDrop(grid, packed, { id: 'a', footprint: bear, turned: false }, 1, 2, null)).toEqual({
       kind: 'swap',
-      spot: { col: 0, row: 0, turned: false },
+      spot: { col: 0, row: 1, turned: false },
       other: 'b',
       otherSpot: null,
     });
     const both = [...packed, at('a', bear, 4, 3)];
-    expect(planDrop(grid, both, { id: 'a', footprint: bear, turned: false }, 1, 1, { col: 4, row: 3, turned: false })).toEqual({
+    expect(planDrop(grid, both, { id: 'a', footprint: bear, turned: false }, 1, 2, { col: 4, row: 3, turned: false })).toEqual({
       kind: 'swap',
-      spot: { col: 0, row: 0, turned: false },
+      spot: { col: 0, row: 1, turned: false },
       other: 'b',
       otherSpot: { col: 4, row: 3, turned: false },
     });
@@ -68,8 +68,8 @@ group('packing', () => {
   });
 
   it('turns an item where it lies, shuffling along if it must, or not at all', () => {
-    expect(planTurn(grid, [at('a', bar, 5, 0)], 'a')).toMatchObject({ turned: true, col: 2 });
-    const hemmedIn = [at('a', bar, 0, 0), at('w', { cols: 5, rows: 5 }, 1, 0)];
+    expect(planTurn(grid, [at('a', bar, 5, 1)], 'a')).toMatchObject({ turned: true, col: 2 });
+    const hemmedIn = [at('a', bar, 0, 1), at('w', { cols: 4, rows: 6 }, 1, 0), at('v', bar, 5, 1)];
     expect(planTurn(grid, hemmedIn, 'a')).toBeNull();
   });
 
@@ -83,7 +83,7 @@ group('packing', () => {
       store.move({ [id]: { place: 'grid', space: 'backpack', ...plan.spot } });
       for (const turned of [true, false]) {
         // The very biggest only go in one way round.
-        if (!inside(grid, footprint, { col: 0, row: 0, turned: true })) break;
+        if (planDrop(grid, [], { id, footprint, turned: true }, 3, 3, null).spot.turned !== true) break;
         const spot = planTurn(grid, store.packedIn('backpack'), id);
         expect(spot?.turned).toBe(turned);
         store.move({ [id]: { place: 'grid', space: 'backpack', ...spot! } });
@@ -91,6 +91,62 @@ group('packing', () => {
       store.move({ [id]: { place: 'container', container: drawer } });
       expect(store.packedIn('backpack')).toHaveLength(0);
       expect(store.inContainer(drawer).map((item) => item.id)).toEqual([id]);
+    }
+  });
+});
+
+group('a backpack that isn’t square', () => {
+  const places = Array.from({ length: 64 }, (_, i) => ({ col: (i % 8) - 1, row: Math.floor(i / 8) - 1, turned: false }));
+
+  it('has a smaller row at the top and no corners at the bottom', () => {
+    const has = ({ col, row }: { col: number; row: number }) => inside(grid, one, { col, row, turned: false });
+    expect(places.filter(has)).toHaveLength(squaresIn(grid));
+    for (const [col, row] of [[0, 0], [5, 0], [0, 5], [5, 5]] as const) expect(has({ col, row }), `${col} ${row}`).toBe(false);
+    for (const [col, row] of [[1, 0], [4, 0], [0, 1], [5, 1], [0, 4], [5, 4], [1, 5], [4, 5]] as const) expect(has({ col, row }), `${col} ${row}`).toBe(true);
+  });
+
+  it('never lets part of something into a corner it hasn’t got', () => {
+    for (const footprint of [one, bar, bear, { cols: 5, rows: 4 }]) {
+      for (const turned of [false, true]) {
+        for (const spot of places) {
+          const { cols, rows } = sides(footprint, turned);
+          const squares = Array.from({ length: cols * rows }, (_, i) => ({ col: spot.col + (i % cols), row: spot.row + Math.floor(i / cols), turned: false }));
+          expect(inside(grid, footprint, { ...spot, turned })).toBe(squares.every((square) => inside(grid, one, square)));
+        }
+      }
+    }
+  });
+
+  it('takes something let go of over a cut corner to the nearest place there is', () => {
+    expect(planDrop(grid, [], { id: 'a', footprint: one, turned: false }, 0.8, 0.4, null)).toMatchObject({ kind: 'fit', spot: { row: 0, col: 1 } });
+    expect(planDrop(grid, [], { id: 'a', footprint: bear, turned: false }, 0.2, 5.9, null).kind).toBe('fit');
+  });
+
+  it('finds somewhere for everything when it’s a different shape from before', () => {
+    const was = { cols: 6, rows: 5 };
+    const moved = (packed: readonly Packed[]) => {
+      const spots = refit(grid, packed);
+      const now = packed.flatMap((item) => (spots.get(item.id) === null ? [] : [{ ...item, ...spots.get(item.id) }]));
+      for (const item of now) expect(isFree(grid, now.filter(({ id }) => id !== item.id), item.footprint, item), item.id).toBe(true);
+      return { spots, now };
+    };
+    // Only what has to move does.
+    const few = moved([at('corner', one, 0, 0), at('middle', bear, 2, 2)]);
+    expect([...few.spots.keys()]).toEqual(['corner']);
+    expect(few.now).toHaveLength(2);
+    // As full as it ever could be, of things of every size.
+    for (let seed = 1; seed <= 80; seed++) {
+      const rng = makeRng(seed);
+      const packed: Packed[] = [];
+      for (let i = 0; i < 400; i++) {
+        const footprint = { cols: 1 + Math.floor(rng() * 3), rows: 1 + Math.floor(rng() * 3) };
+        const spot = { col: Math.floor(rng() * 6), row: Math.floor(rng() * 5), turned: rng() < 0.5 };
+        if (isFree(was, packed, footprint, spot)) packed.push({ id: `${i}`, footprint, ...spot });
+      }
+      const { spots, now } = moved(packed);
+      const over = packed.filter(({ id }) => spots.get(id) === null);
+      expect(now.length + over.length).toBe(packed.length);
+      expect(over.length).toBeLessThanOrEqual(2);
     }
   });
 });
@@ -138,7 +194,7 @@ group('items', () => {
 
   it('leaves everything alone if any part of a move is impossible', () => {
     const { store, drawer } = storeWithDrawer();
-    const a = store.add('bear', 0, { place: 'grid', space: 'backpack', col: 0, row: 0, turned: false });
+    const a = store.add('bear', 0, { place: 'grid', space: 'backpack', col: 0, row: 1, turned: false });
     const b = store.add('tin', 0, { place: 'container', container: drawer });
     expect(() =>
       store.move({
@@ -156,8 +212,8 @@ group('items', () => {
     const chair = store.add('chair', 0, { place: 'hands', rest: 0 });
     expect(() => store.move({ [sofa.id]: { place: 'hands', rest: 0 } })).toThrow();
     // It would fit. It still isn't allowed.
-    expect(isFree(grid, [], typeOf('chair').footprint, { col: 0, row: 0, turned: false })).toBe(true);
-    expect(() => store.move({ [chair.id]: { place: 'grid', space: 'backpack', col: 0, row: 0, turned: false } })).toThrow();
+    expect(isFree(grid, [], typeOf('chair').footprint, { col: 0, row: 1, turned: false })).toBe(true);
+    expect(() => store.move({ [chair.id]: { place: 'grid', space: 'backpack', col: 0, row: 1, turned: false } })).toThrow();
     expect(() => store.move({ [chair.id]: { place: 'container', container: drawer } })).toThrow();
     expect(() => store.add('sock', 0, { place: 'container', container: drawerOf(sofa.id, 0) })).toThrow();
     expect(() => store.add('sock', 0, { place: 'container', container: drawer.replace('/0', '/3') })).toThrow();
@@ -240,7 +296,7 @@ group('items', () => {
       if (cloth) continue;
       expect(size[0], type).toBeLessThanOrEqual(footprint.cols * 0.09 + 1e-9);
       expect(size[2], type).toBeLessThanOrEqual(footprint.rows * 0.09 + 1e-9);
-      expect(isFree(grid, [], footprint, { col: 0, row: 0, turned: false })).toBe(true);
+      expect(planDrop(grid, [], { id: 'a', footprint, turned: false }, 3, 3, null).kind, type).toBe('fit');
     }
   });
 });
