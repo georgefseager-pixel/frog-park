@@ -5,12 +5,32 @@
 
 import { CAR_PAINTS, CAR_STYLES } from '../house/plan';
 import type { Use } from '../life/body';
-import { DRAWER, LIFE, VAN_SQUARE } from '../tuning';
+import { BAGS, DRAWER, LIFE, VAN_SQUARE, WEAR, type GridSize, type Pocket } from '../tuning';
 
 export type Kind = 'supply' | 'tool' | 'fun' | 'common' | 'furniture';
 /** What it takes to undo things. */
 export type ToolKey = 'screwdriver' | 'spanner';
-export type Footprint = { readonly cols: number; readonly rows: number };
+/** `weapon` is for something that would go through a loop on a belt. */
+export type Footprint = { readonly cols: number; readonly rows: number; readonly weapon?: true };
+
+/** Where on you something goes. You can only wear one thing in each place. */
+export type WornOn = 'head' | 'top' | 'legs' | 'feet' | 'waist' | 'bag';
+/** What wearing something does. Most of it does nothing but look nice. */
+export type Wear = {
+  readonly on: WornOn;
+  /** What you're told before you put it on. */
+  readonly says?: string;
+  /** How much of what's done to you gets through it. */
+  readonly harm?: number;
+  /** How far off your footsteps are heard, and how much running takes out of you. */
+  readonly steps?: number;
+  readonly running?: number;
+  /** How likely one of them is to tear it. */
+  readonly tears?: number;
+  /** What it holds, if it's a bag, and any pockets there are for things you'd otherwise have to put in one. */
+  readonly holds?: GridSize;
+  readonly pockets?: readonly Pocket[];
+};
 
 /** What gets used up. Litres of fuel, hours of charge, hours of spring, meals of gas, cups of water and beans, and how many more times there are in anything else. */
 export type Stuff = 'fuel' | 'charge' | 'wind' | 'gas' | 'water' | 'beans' | 'goes';
@@ -87,6 +107,8 @@ export type Strip = {
    * strip (0 to 1), so the two can never come apart.
    */
   readonly sewn?: { readonly side: 'left' | 'right'; readonly from: number; readonly to: number };
+  /** Runs down the right of the first strip, joined to it for this much of the way, like one leg and the other. */
+  readonly beside?: number;
 };
 
 export type Cloth = {
@@ -159,6 +181,7 @@ export type ItemType = {
   /** What can be fitted to it. Each is a container of its own, numbered after its drawers. */
   readonly slots?: readonly Slot[];
   readonly works?: Works;
+  readonly wear?: Wear;
 };
 
 /** Fittings that more than one thing has. */
@@ -294,7 +317,17 @@ const DRAWER_THINGS = {
       drape: 0.95,
       crumple: 0.017,
     },
-    variations: [{ look: 'fairisle', detail: 'Fair Isle' }, { look: 'navy', detail: 'Blue' }, { look: 'mustard', detail: 'Mustard' }],
+    variations: [
+      { look: 'fairisle', detail: 'Fair Isle' },
+      { look: 'navy', detail: 'Blue' },
+      { look: 'mustard', detail: 'Mustard' },
+      { look: 'green', detail: 'Green' },
+      { look: 'puffins', detail: 'Puffins' },
+      { look: 'argyle', detail: 'Diamonds' },
+      { look: 'cable', detail: 'Cable knit' },
+      { look: 'stripes', detail: 'Stripes' },
+    ],
+    wear: { on: 'top', tears: WEAR.tears.thin },
   },
   newspaper: {
     name: 'Newspaper',
@@ -462,7 +495,11 @@ const HOUSEHOLD = {
       { look: 'white', detail: 'White' },
       { look: 'blue', detail: 'Blue stripe' },
       { look: 'check', detail: 'Red check' },
+      { look: 'parrots', detail: 'Parrots' },
+      { look: 'denim', detail: 'Denim' },
+      { look: 'cowboy', detail: 'Cowboy' },
     ],
+    wear: { on: 'top', tears: WEAR.tears.thin },
   },
   towel: {
     name: 'Towel',
@@ -542,6 +579,7 @@ const HOUSEHOLD = {
       { look: 'brown', detail: 'Brown' },
       { look: 'black', detail: 'Black' },
     ],
+    wear: { on: 'feet' },
   },
   umbrella: {
     name: 'Umbrella',
@@ -1500,6 +1538,7 @@ const FINDS = {
     model: 'divingHelmet',
     rests: STANDING,
     variations: [{ look: 'copper', detail: 'Copper' }],
+    wear: { on: 'head', says: 'Much tougher. Much louder', harm: WEAR.helmet, steps: WEAR.clanking },
   },
   flippers: {
     name: 'Flippers',
@@ -1512,6 +1551,7 @@ const FINDS = {
       { look: 'black', detail: 'Black' },
       { look: 'blue', detail: 'Blue' },
     ],
+    wear: { on: 'feet', says: 'Louder', steps: WEAR.flapping },
   },
   binoculars: {
     name: 'Binoculars',
@@ -1531,6 +1571,7 @@ const FINDS = {
     model: 'topHat',
     rests: [{ turn: [0, 0, 0] }, { turn: [180, 0, 0] }],
     variations: [{ look: 'silk', detail: 'Silk' }],
+    wear: { on: 'head' },
   },
   cards: {
     name: 'Playing cards',
@@ -2123,7 +2164,228 @@ const EVERYDAY = {
   },
 } as const satisfies Record<string, ItemType>;
 
-export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS, ...MACHINES, ...EVERYDAY };
+/** Something with sleeves: this long from its collar to its hem, and wider or narrower than a jumper. `arm` is how much of each sleeve there is. */
+function garment(long: number, wide = 1, arm = 6): readonly Strip[] {
+  const [body, ...sleeves] = DRAWER_THINGS.jumper.cloth.strips as readonly Strip[];
+  const [top, was] = [-0.185, 0.365];
+  const line = body!.line.map(([x, z], i) => [x, i < 4 ? z : top + long] as const);
+  return [
+    { ...body!, line, half: body!.half.map((half, i) => (i < 2 ? half : half * wide)) },
+    ...sleeves.map((sleeve) => ({
+      ...sleeve,
+      line: sleeve.line.slice(0, arm).map(([x, z]) => [x + Math.sign(x) * 0.134 * (wide - 1), z] as const),
+      half: sleeve.half.slice(0, arm).map((half) => half * (arm < 6 ? 1.06 : wide)),
+      sewn: { ...sleeve.sewn!, from: (sleeve.sewn!.from * was) / long, to: (sleeve.sewn!.to * was) / long },
+    })),
+  ];
+}
+
+/** What a pair of pockets or something round your waist adds to what you can carry. */
+const COAT_POCKETS = [{ key: 'coatLeft', cols: 1, rows: 2 }, { key: 'coatRight', cols: 1, rows: 2 }] as const;
+
+const LEG = {
+  line: [[-0.05, -0.25], [-0.058, -0.2], [-0.067, -0.12], [-0.069, -0.05], [-0.08, 0.1], [-0.09, 0.25]],
+  half: [0.05, 0.058, 0.067, 0.069, 0.058, 0.05],
+  patch: [0, 0.5],
+} as const satisfies Strip;
+
+/** Things to wear. Most of them only look nice. */
+const CLOTHES = {
+  tShirt: {
+    name: 'T-shirt',
+    kind: 'common',
+    footprint: { cols: 2, rows: 1 },
+    size: [0.4, 0.004, 0.35],
+    weight: 0.15,
+    model: 'tShirt',
+    cloth: { strips: garment(0.35, 1, 3), thickness: 0.004, drape: 1.1, crumple: 0.014 },
+    variations: [
+      { look: 'wasps', detail: 'Kettle of Wasps' },
+      { look: 'pier', detail: 'Saltholme Pier' },
+      { look: 'moth', detail: 'Moth' },
+      { look: 'patrol', detail: 'Fathom Patrol' },
+      { look: 'breton', detail: 'Blue stripes' },
+      { look: 'sunrise', detail: 'Sunrise' },
+      { look: 'snail', detail: 'Snail racing' },
+      { look: 'white', detail: 'White' },
+    ],
+    wear: { on: 'top', tears: WEAR.tears.thin },
+  },
+  leatherJacket: {
+    name: 'Leather jacket',
+    kind: 'tool',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.49, 0.013, 0.36],
+    weight: 2,
+    model: 'leatherJacket',
+    cloth: { strips: garment(0.36, 1.08), thickness: 0.013, drape: 0.7, crumple: 0.014 },
+    variations: [{ look: 'black', detail: 'Black' }, { look: 'brown', detail: 'Brown' }, { look: 'red', detail: 'Red' }],
+    wear: { on: 'top', says: 'Tougher', harm: WEAR.leather, tears: WEAR.tears.leather },
+  },
+  coat: {
+    name: 'Coat',
+    kind: 'tool',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.5, 0.013, 0.47],
+    weight: 1.6,
+    model: 'coat',
+    cloth: { strips: garment(0.47, 1.1), thickness: 0.013, drape: 0.8, crumple: 0.014 },
+    variations: [{ look: 'wax', detail: 'Waxed' }, { look: 'duffel', detail: 'Duffel' }, { look: 'mac', detail: 'Yellow' }],
+    wear: { on: 'top', says: 'Holds 4 small things', tears: WEAR.tears.thick, pockets: COAT_POCKETS },
+  },
+  trousers: {
+    name: 'Trousers',
+    kind: 'common',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.27, 0.008, 0.5],
+    weight: 0.6,
+    model: 'trousers',
+    cloth: {
+      strips: [LEG, { ...LEG, line: LEG.line.map(([x, z]) => [-x, z] as const), patch: [0.5, 1], beside: 0.4 }],
+      thickness: 0.008,
+      drape: 0.95,
+      crumple: 0.013,
+    },
+    variations: [
+      { look: 'charcoal', detail: 'Grey' },
+      { look: 'jeans', name: 'Jeans' },
+      { look: 'cords', detail: 'Rust corduroy' },
+      { look: 'pyjamas', detail: 'Tartan pyjamas' },
+      { look: 'pinstripe', detail: 'Pinstripe' },
+      { look: 'dungarees', detail: 'Green, patched' },
+    ],
+    wear: { on: 'legs' },
+  },
+  slippers: {
+    name: 'Slippers',
+    kind: 'tool',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.178, 0.075, 0.262],
+    weight: 0.3,
+    model: 'slippers',
+    variations: [{ look: 'tartan', detail: 'Tartan' }, { look: 'pink', detail: 'Pink' }, { look: 'bear', detail: 'Bear feet' }],
+    wear: { on: 'feet', says: 'Quieter', steps: WEAR.slippers },
+  },
+  runningShoes: {
+    name: 'Running shoes',
+    kind: 'tool',
+    footprint: { cols: 3, rows: 4 },
+    size: [0.19, 0.1, 0.285],
+    weight: 0.6,
+    model: 'runningShoes',
+    variations: [{ look: 'red', detail: 'Red' }, { look: 'blue', detail: 'Blue' }, { look: 'yellow', detail: 'Yellow' }],
+    wear: { on: 'feet', says: 'Runs further', running: WEAR.runners },
+  },
+  woollyHat: {
+    name: 'Woolly hat',
+    kind: 'common',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.178, 0.2, 0.178],
+    weight: 0.12,
+    model: 'woollyHat',
+    variations: [{ look: 'red', detail: 'Red and white' }, { look: 'mustard', detail: 'Mustard' }, { look: 'green', detail: 'Green stripes' }],
+    wear: { on: 'head' },
+  },
+  flatCap: {
+    name: 'Flat cap',
+    kind: 'common',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.21, 0.085, 0.27],
+    weight: 0.15,
+    model: 'flatCap',
+    variations: [{ look: 'tweed', detail: 'Tweed' }, { look: 'navy', detail: 'Blue' }],
+    wear: { on: 'head' },
+  },
+  toolBelt: {
+    name: 'Tool belt',
+    kind: 'tool',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.27, 0.075, 0.17],
+    weight: 0.8,
+    model: 'toolBelt',
+    variations: [{ look: 'tan', detail: 'Tan' }, { look: 'black', detail: 'Black' }],
+    wear: { on: 'waist', says: 'Holds a weapon', pockets: [{ key: 'waist', cols: 5, rows: 1, only: 'weapon' }] },
+  },
+  bumBag: {
+    name: 'Bum bag',
+    kind: 'tool',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.27, 0.09, 0.17],
+    weight: 0.25,
+    model: 'bumBag',
+    variations: [{ look: 'purple', detail: 'Purple and teal' }, { look: 'orange', detail: 'Orange' }, { look: 'flowers', detail: 'Flowers' }],
+    wear: { on: 'waist', says: 'Holds 6 small things', pockets: [{ key: 'waist', cols: 3, rows: 2 }] },
+  },
+} as const satisfies Record<string, ItemType>;
+
+/** Bags. You wear one at a time, and the rest are somewhere to keep things. */
+const LUGGAGE = {
+  rucksack: {
+    name: 'Small rucksack',
+    kind: 'furniture',
+    footprint: { cols: 2, rows: 1 },
+    size: [0.36, 0.44, 0.24],
+    weight: 0.7,
+    handle: true,
+    model: 'rucksack',
+    drawers: 1,
+    hangs: [0, 0, 0],
+    variations: [{ look: 'olive', detail: 'Green' }, { look: 'blue', detail: 'Blue' }, { look: 'red', detail: 'Red' }],
+    wear: { on: 'bag', holds: BAGS.rucksack },
+  },
+  schoolBag: {
+    name: 'School bag',
+    kind: 'furniture',
+    footprint: { cols: 2, rows: 1 },
+    size: [0.37, 0.44, 0.24],
+    weight: 0.8,
+    handle: true,
+    model: 'schoolBag',
+    drawers: 1,
+    hangs: [0, 0, 0],
+    variations: [{ look: 'rocket', detail: 'Rockets' }, { look: 'navy', detail: 'Blue' }, { look: 'frogs', detail: 'Frogs' }],
+    wear: { on: 'bag', holds: BAGS.schoolBag },
+  },
+  holdall: {
+    name: 'Holdall',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 1 },
+    size: [0.66, 0.3, 0.3],
+    weight: 1,
+    handle: true,
+    model: 'holdall',
+    drawers: 1,
+    variations: [{ look: 'teal', detail: 'Teal' }, { look: 'maroon', detail: 'Maroon' }, { look: 'black', detail: 'Black' }],
+    wear: { on: 'bag', holds: BAGS.holdall },
+  },
+  hikingRucksack: {
+    name: 'Hiking rucksack',
+    kind: 'furniture',
+    footprint: { cols: 2, rows: 1 },
+    size: [0.44, 0.66, 0.32],
+    weight: 1.8,
+    handle: true,
+    model: 'hikingRucksack',
+    drawers: 1,
+    hangs: [0, 0, 0],
+    variations: [{ look: 'orange', detail: 'Orange' }, { look: 'forest', detail: 'Green' }, { look: 'purple', detail: 'Purple' }],
+    wear: { on: 'bag', holds: BAGS.hikingRucksack },
+  },
+  bigRucksack: {
+    name: 'Travelling rucksack',
+    kind: 'furniture',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.5, 0.78, 0.38],
+    weight: 2.4,
+    handle: true,
+    model: 'bigRucksack',
+    drawers: 1,
+    variations: [{ look: 'red', detail: 'Red' }, { look: 'blue', detail: 'Blue' }],
+    wear: { on: 'bag', holds: BAGS.bigRucksack },
+  },
+} as const satisfies Record<string, ItemType>;
+
+export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS, ...MACHINES, ...EVERYDAY, ...CLOTHES, ...LUGGAGE };
 export type TypeKey = keyof typeof CATALOGUE;
 export const TYPE_KEYS = Object.keys(CATALOGUE) as TypeKey[];
 export const DRAWER_KEYS = Object.keys(DRAWER_THINGS) as (keyof typeof DRAWER_THINGS)[];
@@ -2149,13 +2411,15 @@ export const restsOf = (key: TypeKey): readonly Rest[] => typeOf(key).rests ?? A
 /** Things can squash up by this share of a square. */
 const SQUEEZE = 0.12;
 const inVehicle = new Map<TypeKey, Footprint>();
+const ARMS = new Map<TypeKey, Footprint>();
 
 /**
  * The squares something takes up. Backpack squares are 9 cm and a vehicle's are 25, so small things
  * take as many of those as their real size needs. Furniture's squares are always a vehicle's.
  */
 export function footprintOf(key: TypeKey, worn: boolean): Footprint {
-  const { footprint, kind, size } = typeOf(key);
+  const { footprint, kind, size, weapon } = typeOf(key);
+  if (worn && weapon) return ARMS.get(key) ?? (ARMS.set(key, { ...footprint, weapon: true }), ARMS.get(key)!);
   if (worn || kind === 'furniture') return footprint;
   let small = inVehicle.get(key);
   if (!small) {

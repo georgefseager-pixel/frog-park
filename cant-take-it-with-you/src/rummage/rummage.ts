@@ -17,23 +17,24 @@ import {
   Vector3,
 } from 'three';
 import { seedOf } from '../art/shapes';
-import { typeOf } from '../items/catalogue';
-import { planDrop, planTurn, sides, type Packed, type Plan, type Spot } from '../items/packing';
+import { footprintOf, type Footprint, typeOf } from '../items/catalogue';
+import { inside, planDrop, planTurn, sides, type Packed, type Plan, type Spot } from '../items/packing';
 import type { ItemStore, Location } from '../items/store';
 import { contentsOf } from '../items/vessels';
 import { makeRng } from '../rng';
 import type { Heap } from '../save';
-import { BACKPACK, buildBackpack } from '../scene/backpack';
+import { BAG_DEPTH } from '../scene/bags';
 import type { Bay, Unit } from '../scene/units';
-import { DRAWER, GRIDS, TOUCH } from '../tuning';
+import { DRAWER, TOUCH } from '../tuning';
 import type { Body } from './body';
-import { BAG_EDGE, DRAWER_EDGE, DRAWER_FRONT, type Frame } from './frame';
+import { DRAWER_EDGE, DRAWER_FRONT, type Frame } from './frame';
+import { Kit } from './kit';
 import { Look } from './look';
 import { Pile, scatter } from './pile';
+import { awayFrom, HEM, laidAt, middleOf, nearestTo, toSquares } from './pockets';
 
-const GRID = GRIDS.backpack;
 const S = DRAWER.square;
-const BAG_FLOOR = DRAWER.height - BACKPACK.depth;
+const BAG_FLOOR = DRAWER.height - BAG_DEPTH;
 const SPACE = 'backpack';
 
 type Grip = {
@@ -93,9 +94,12 @@ export type Hooks = {
   /** Something came out of the backpack and is now in your hands. */
   readonly takenOut: () => void;
   readonly heapChanged: () => void;
-  /** Something solid was let go of over a drawer that's full. */
-  readonly noRoom: () => void;
+  /** Something solid was let go of over a drawer that's full, or over a belt that only takes a weapon. */
+  readonly refused: (why: 'full' | 'weapons') => void;
 };
+
+/** The most squares anything takes up. */
+const MOST = 40;
 
 type Region = 'bag' | 'heap' | 'out';
 
@@ -121,7 +125,7 @@ export class Rummage {
   /** Where the contents of the open one are drawn. */
   #heap = new Group();
   readonly #bag = new Group();
-  readonly #bagModel = buildBackpack();
+  readonly #kit = new Kit();
   readonly #looks = new Map<string, Look>();
   readonly #piles = new Map<string, Pile>();
   readonly #squares: Mesh[] = [];
@@ -145,9 +149,9 @@ export class Rummage {
     readonly hooks: Hooks,
   ) {
     this.stage.add(this.#bag);
-    this.#bag.add(this.#bagModel);
+    this.#bag.add(this.#kit.root);
     this.stage.visible = false;
-    for (let i = 0; i < GRID.cols * GRID.rows; i++) {
+    for (let i = 0; i < MOST; i++) {
       const square = new Mesh(new PlaneGeometry(S * 0.94, S * 0.94), this.#squareMaterial);
       square.rotation.x = -Math.PI / 2;
       square.visible = false;
@@ -200,14 +204,14 @@ export class Rummage {
   /** Everything that might need a shader, so they can be got ready beforehand. */
   drawings(ids: readonly string[]): Group {
     const group = new Group();
-    group.add(buildBackpack());
+    group.add(this.#kit.root.clone());
     for (const id of ids) group.add(this.#look(id).object.clone());
     return group;
   }
 
   /** Draws something with everything that can be picked up left out, so that it isn't in two places once it has been moved. */
   bare(draw: () => void): void {
-    const shown = [...this.#looks.values()].filter(({ object }) => object.visible);
+    const shown = [...this.#looks.values(), ...(this.#outfit ? [{ object: this.#outfit }] : [])].filter(({ object }) => object.visible);
     for (const { object } of shown) object.visible = false;
     try {
       draw();
@@ -283,8 +287,25 @@ export class Rummage {
     this.#showBag();
   }
 
+  /** What you're wearing, laid out with nothing else there. */
+  openOutfit(room: Object3D, at: Vector3, yaw: number, outfit: Object3D): void {
+    this.shut();
+    room.add(this.stage);
+    this.stage.position.copy(at);
+    this.stage.rotation.set(0, yaw, 0);
+    this.stage.visible = true;
+    this.#bag.visible = false;
+    this.#outfit = outfit;
+    this.stage.add(outfit);
+    this.#unsettled = true;
+  }
+  #outfit: Object3D | null = null;
+
   #showBag(): void {
     this.stage.visible = true;
+    this.#bag.visible = true;
+    this.#outfit?.removeFromParent();
+    this.#outfit = null;
     const packed = this.store.packedIn(SPACE);
     // Things can leave the backpack without this open, at the back of the van.
     const here = new Set(packed.map(({ id }) => id));
@@ -303,6 +324,8 @@ export class Rummage {
     if (this.#held) this.#forget(this.#held);
     this.#held = null;
     this.#open = null;
+    this.#outfit?.removeFromParent();
+    this.#outfit = null;
     this.stage.visible = false;
     this.stage.removeFromParent();
   }
@@ -315,19 +338,27 @@ export class Rummage {
     }
     const away = (1 - bagIn) * 0.75;
     this.#bag.position.set(this.#frame?.beside ? away : 0, -away * 0.35, this.#frame?.beside ? 0 : away);
+    this.#outfit?.position.set(0, 0, away * 1.4);
   }
 
   arrange(frame: Frame): void {
     const old = this.#frame;
     this.#frame = frame;
-    this.#bagModel.position.set(frame.bagX, BAG_FLOOR, frame.bagZ);
-    if (!old || (old.bagX === frame.bagX && old.bagZ === frame.bagZ)) return;
+    this.#kit.wear(this.store.worn(), frame.laid);
+    this.#kit.root.position.set(frame.bagX, BAG_FLOOR, frame.bagZ);
+    const shape = JSON.stringify([frame.bagX, frame.bagZ, frame.laid]);
+    const same = shape === this.#shape;
+    this.#shape = shape;
+    if (!old || same) return;
     this.finish();
-    for (const { id } of this.store.packedIn(SPACE)) {
-      this.#looks.get(id)?.body.shift(frame.bagX - old.bagX, frame.bagZ - old.bagZ);
+    for (const { id, footprint, ...spot } of this.store.packedIn(SPACE)) {
+      const [was, now] = [middleOf(old.laid, footprint, spot), middleOf(frame.laid, footprint, spot)];
+      this.#looks.get(id)?.body.shift(frame.bagX + now.x - old.bagX - was.x, frame.bagZ + now.z - old.bagZ - was.z);
     }
     this.#unsettled = true;
   }
+
+  #shape = '';
 
   // Thumbs ------------------------------------------------------------------------------
 
@@ -499,7 +530,7 @@ export class Rummage {
     const item = this.store.get(id);
     if (item.location.place !== 'grid') return;
     const { body } = look;
-    const { x, z } = this.#middleOf(typeOf(item.type).footprint, item.location);
+    const { x, z, round } = this.#middleOf(footprintOf(item.type, true), item.location);
     const plan = this.#grip?.plan;
     const makingWay = plan?.kind === 'swap' && plan.other === id;
     let shake = 0;
@@ -515,7 +546,7 @@ export class Rummage {
     target.x = x + shake;
     target.y = BAG_FLOOR + 0.002 + (makingWay ? 0.03 : 0);
     target.z = z;
-    target.angle = nearestAngle(body.pose.angle, item.location.turned);
+    target.angle = nearestAngle(body.pose.angle, item.location.turned !== round);
     target.slopeX = target.slopeZ = 0;
     if (body.cloth) {
       aimCloth(body, 1, 0, 0, 0);
@@ -542,12 +573,12 @@ export class Rummage {
     target.y = MathUtils.lerp(Math.max(clear, 0.05, rim) + 0.045, DRAWER.height + 0.012, grip.over);
 
     if (overBag) {
-      const { footprint } = typeOf(this.store.get(grip.id).type);
+      const footprint = footprintOf(this.store.get(grip.id).type, true);
       const held = { id: grip.id, footprint, turned: grip.turned };
-      const [cx, cy] = this.#toSquares(target.x, target.z);
-      grip.plan = planDrop(GRID, this.#packed(), held, cx, cy, spotOf(grip.from));
+      const [cx, cy, round] = this.#toSquares(target.x, target.z);
+      grip.plan = planDrop(this.store.gridOf(SPACE), this.#packed(), held, cx, cy, spotOf(grip.from));
       const turned = grip.plan.kind === 'refuse' ? grip.turned : grip.plan.spot.turned;
-      target.angle = nearestAngle(target.angle, turned);
+      target.angle = nearestAngle(target.angle, turned !== round);
     } else {
       grip.plan = null;
     }
@@ -617,7 +648,7 @@ export class Rummage {
       if (grip.from.place !== 'container' && !this.#pile!.hasRoomFor(look.body)) {
         this.#putBack(grip);
         this.#shaking.set(id, 0.3);
-        this.hooks.noRoom();
+        this.hooks.refused('full');
         return;
       }
       this.store.move({ [id]: { place: 'container', container: this.#open!.container } });
@@ -629,7 +660,8 @@ export class Rummage {
     const { plan } = grip;
     // What it would swap with has to fit in the drawer instead.
     const stuck = plan?.kind === 'swap' && !plan.otherSpot && grip.from.place === 'container' && !this.#pile!.hasRoomFor(this.#look(plan.other).body);
-    if (stuck) this.hooks.noRoom();
+    if (stuck) this.hooks.refused('full');
+    else if (plan?.kind === 'refuse' && laidAt(this.#frame!.laid, plan.spot.col).part.only && !typeOf(this.store.get(id).type).weapon) this.hooks.refused('weapons');
     if (!plan || plan.kind === 'refuse' || stuck) {
       this.#putBack(grip);
       this.#shaking.set(id, 0.3);
@@ -753,17 +785,20 @@ export class Rummage {
 
   /** The space the open drawer and the backpack take up, for things to fall past and not through. */
   get blocks(): { readonly low: Vector3; readonly high: Vector3 }[] {
-    const { bagX, bagZ } = this.#frame!;
-    const [wide, long] = [BACKPACK.width / 2 + BAG_EDGE, BACKPACK.length / 2 + BAG_EDGE];
+    const { bagX, bagZ, laid } = this.#frame!;
     return [
       {
         low: new Vector3(-DRAWER.width / 2 - DRAWER_EDGE, -0.012, -DRAWER.depth / 2),
         high: new Vector3(DRAWER.width / 2 + DRAWER_EDGE, DRAWER.height, DRAWER.depth / 2 + DRAWER_FRONT),
       },
-      {
-        low: new Vector3(bagX - wide, BAG_FLOOR - 0.01, bagZ - long),
-        high: new Vector3(bagX + wide, BAG_FLOOR + BACKPACK.depth, bagZ + long),
-      },
+      ...laid.map(({ part: { cols, rows }, pocket, x, z, round }) => {
+        const edge = pocket ? HEM : 0.041;
+        const [wide, long] = [((round ? rows : cols) * S) / 2 + edge, ((round ? cols : rows) * S) / 2 + edge];
+        return {
+          low: new Vector3(bagX + x - wide, BAG_FLOOR - 0.01, bagZ + z - long),
+          high: new Vector3(bagX + x + wide, BAG_FLOOR + BAG_DEPTH, bagZ + z + long),
+        };
+      }),
     ];
   }
 
@@ -793,6 +828,26 @@ export class Rummage {
     }
     if (this.#held === id) this.#held = null;
     this.#forget(id);
+    this.#unsettled = true;
+  }
+
+  /** Something has just turned up in the open drawer or the backpack, where something else was. */
+  gain(id: string): void {
+    const { location } = this.store.get(id);
+    const look = this.#look(id);
+    if (location.place === 'grid') {
+      this.#bag.add(look.object);
+      this.#settlePacked(look, id, 0);
+      look.body.arrive();
+    } else if (location.place === 'container' && location.container === this.#open?.container) {
+      look.body.pose.x = look.body.target.x = 0;
+      look.body.pose.z = look.body.target.z = 0;
+      this.#layIn(look, 0.05, 0.05);
+    } else if (location.place === 'hands') {
+      this.#held = id;
+      this.stage.add(look.object);
+      this.#restHeld(1);
+    }
     this.#unsettled = true;
   }
 
@@ -834,7 +889,7 @@ export class Rummage {
   }
 
   #turn(id: string): void {
-    const spot = planTurn(GRID, this.#packed(), id);
+    const spot = planTurn(this.store.gridOf(SPACE), this.#packed(), id);
     if (spot) this.store.move({ [id]: { place: 'grid', space: SPACE, ...spot } });
     else this.#shaking.set(id, 0.3);
     this.#unsettled = true;
@@ -859,7 +914,7 @@ export class Rummage {
     let look = this.#looks.get(id);
     if (!look) {
       const item = this.store.get(id);
-      look = new Look(id, item.type, item.variation, contentsOf(item));
+      look = new Look(id, item.type, item.variation, contentsOf(item), item.torn);
       this.#looks.set(id, look);
     }
     return look;
@@ -877,10 +932,10 @@ export class Rummage {
 
   /** What a point is over. Just off the edge of the drawer or backpack still counts as in it. */
   #region(x: number, z: number): Region {
-    const { bagX, bagZ } = this.#frame!;
+    const { bagX, bagZ, laid } = this.#frame!;
     const outside = (wide: number, long: number, atX: number, atZ: number) =>
       Math.hypot(Math.max(Math.abs(x - atX) - wide / 2, 0), Math.max(Math.abs(z - atZ) - long / 2, 0));
-    const bag = outside(BACKPACK.width, BACKPACK.length, bagX, bagZ);
+    const bag = Math.min(...laid.map((each) => awayFrom(each, x - bagX, z - bagZ)));
     // Off the back of the drawer is still the drawer: there's only the chest there.
     const heap = this.#open ? outside(DRAWER.width, z < 0 ? Infinity : DRAWER.depth, 0, 0) : Infinity;
     if (Math.min(bag, heap) > DRAWER.forgive) return 'out';
@@ -891,33 +946,34 @@ export class Rummage {
     return this.hooks.inZone(grip.px, grip.py) ? 'out' : this.#region(grip.x, grip.z);
   }
 
-  #toSquares(x: number, z: number): [number, number] {
-    const { bagX, bagZ } = this.#frame!;
-    return [(x - bagX) / S + GRID.cols / 2, (z - bagZ) / S + GRID.rows / 2];
+  /** Which square a point's over, in whichever part of your things is nearest, and whether that's been turned a quarter. */
+  #toSquares(x: number, z: number): [col: number, row: number, round: boolean] {
+    const { bagX, bagZ, laid } = this.#frame!;
+    const near = nearestTo(laid, x - bagX, z - bagZ);
+    return [...toSquares(near, x - bagX, z - bagZ), near.round];
   }
 
-  #middleOf(footprint: { cols: number; rows: number }, spot: Spot): { x: number; z: number } {
-    const { cols, rows } = sides(footprint, spot.turned);
-    const { bagX, bagZ } = this.#frame!;
-    return {
-      x: bagX + (spot.col + cols / 2 - GRID.cols / 2) * S,
-      z: bagZ + (spot.row + rows / 2 - GRID.rows / 2) * S,
-    };
+  #middleOf(footprint: Footprint, spot: Spot): { x: number; z: number; round: boolean } {
+    const { bagX, bagZ, laid } = this.#frame!;
+    const { x, z, round } = middleOf(laid, footprint, spot);
+    return { x: bagX + x, z: bagZ + z, round };
   }
 
   /** Lights the squares a held thing would land on. */
   #showPlan(plan: Plan | null): void {
     let used = 0;
     if (plan && this.#grip && this.#frame) {
-      const { footprint } = typeOf(this.store.get(this.#grip.id).type);
-      const { cols, rows } = sides(footprint, plan.spot.turned);
+      const { cols, rows } = sides(footprintOf(this.store.get(this.#grip.id).type, true), plan.spot.turned);
+      const only = { ...this.store.gridOf(SPACE), shape: [] };
       this.#squareMaterial.color.set({ fit: '#e9e2c2', swap: '#d9b36a', refuse: '#a8402f' }[plan.kind]);
       this.#squareMaterial.opacity = plan.kind === 'refuse' ? 0.5 : 0.34;
       for (let c = 0; c < cols; c++) {
         for (let r = 0; r < rows; r++) {
-          const square = this.#squares[used++];
+          const spot = { col: plan.spot.col + c, row: plan.spot.row + r, turned: false };
+          // Something that's too long for a pocket goes off the end of it.
+          const square = inside(only, { cols: 1, rows: 1, weapon: true }, spot) && this.#squares[used++];
           if (!square) continue;
-          const { x, z } = this.#middleOf({ cols: 1, rows: 1 }, { col: plan.spot.col + c, row: plan.spot.row + r, turned: false });
+          const { x, z } = this.#middleOf({ cols: 1, rows: 1 }, spot);
           // Above anything packed there, so a refusal can be seen.
           square.position.set(x, plan.kind === 'fit' ? BAG_FLOOR + 0.004 : DRAWER.height - 0.002, z);
           square.visible = true;

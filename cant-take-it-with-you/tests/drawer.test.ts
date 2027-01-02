@@ -1,12 +1,17 @@
+import './canvas';
 import { beforeAll, describe as group, expect, it } from 'vitest';
 import { CATALOGUE, DRAWER_KEYS, TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
+import { partsOf } from '../src/items/packing';
+import { gridFor } from '../src/items/store';
 import { makeRng } from '../src/rng';
 import { Body } from '../src/rummage/body';
 import { makeCloth } from '../src/rummage/cloth';
 import { fillChest } from '../src/rummage/fill';
 import { frameFor, TRAY } from '../src/rummage/frame';
 import { Pile, scatter } from '../src/rummage/pile';
+import { awayFrom, layOut, middleOf, nearestTo, toSquares } from '../src/rummage/pockets';
 import { profileOf } from '../src/rummage/profile';
+import { BAG_EDGES } from '../src/scene/bags';
 import { DRAWER } from '../src/tuning';
 
 /** A plain block the size of the item stands in for its model, which needs a browser to build. */
@@ -197,32 +202,65 @@ group('cloth', () => {
   });
 });
 
+/** Everything there is to carry things in, and some of it at once. */
+const OUTFITS = (['rucksack', 'schoolBag', 'holdall', 'hikingRucksack', 'bigRucksack'] as const).flatMap((bag) =>
+  ([[], ['bumBag'], ['toolBelt'], ['coat'], ['coat', 'bumBag'], ['coat', 'toolBelt']] as const).map((also) => ({ bag, grid: gridFor([bag, ...also]), called: [bag, ...also].join(' and ') })),
+);
+
 group('the view of a drawer', () => {
-  it.each(['drawer', 'bag'] as const)('fits everything on any phone, either way up (%s)', (kind) => {
+  it.each(['drawer', 'bag'] as const)('fits everything on any phone, either way up, whatever you have on (%s)', (kind) => {
     const none = { left: 0, right: 0 };
     for (const [w, h] of [[375, 553], [390, 700], [430, 932], [667, 330], [844, 340], [932, 430]] as const) {
-      const wide = w > h;
-      const insets = { ...none, top: wide ? 52 : 58, bottom: wide ? 8 : 72 };
-      const frame = frameFor(kind, w, h, insets);
-      const toScreen = (x: number, z: number) => [
-        (x - frame.x) * frame.pixelsPerMetre + w / 2,
-        (z - frame.z) * frame.pixelsPerMetre + h / 2,
-      ];
-      for (const [cx, cz, hw, hl] of [
-        kind === 'drawer' ? [0, 0, DRAWER.width / 2, DRAWER.depth / 2] : [0, 0, TRAY.width / 2, TRAY.depth / 2],
-        [frame.bagX, frame.bagZ, 0.27, 0.27],
-      ] as const) {
-        const [x0, y0] = toScreen(cx - hw, cz - hl) as [number, number];
-        const [x1, y1] = toScreen(cx + hw, cz + hl) as [number, number];
-        expect(x0).toBeGreaterThanOrEqual(0);
-        expect(x1).toBeLessThanOrEqual(w);
-        expect(y0).toBeGreaterThanOrEqual(insets.top);
-        expect(y1).toBeLessThanOrEqual(h - insets.bottom);
+      for (const { bag, grid, called } of OUTFITS) {
+        const wide = w > h;
+        const insets = { ...none, top: wide ? 52 : 58, bottom: wide ? 8 : 72 };
+        const frame = frameFor(kind, w, h, insets, { grid, edges: BAG_EDGES[bag] });
+        const toScreen = (x: number, z: number) => [
+          (x - frame.x) * frame.pixelsPerMetre + w / 2,
+          (z - frame.z) * frame.pixelsPerMetre + h / 2,
+        ];
+        const boxes = frame.laid.map(({ part: { cols, rows }, x, z, round }) => {
+          const [across, along] = round ? [rows, cols] : [cols, rows];
+          return [frame.bagX + x, frame.bagZ + z, (across * DRAWER.square) / 2, (along * DRAWER.square) / 2] as const;
+        });
+        const first = kind === 'drawer' ? DRAWER : TRAY;
+        for (const [cx, cz, hw, hl] of [[0, 0, first.width / 2, first.depth / 2], ...boxes] as const) {
+          const [x0, y0] = toScreen(cx - hw, cz - hl) as [number, number];
+          const [x1, y1] = toScreen(cx + hw, cz + hl) as [number, number];
+          expect(x0, called).toBeGreaterThan(-0.01);
+          expect(x1, called).toBeLessThan(w + 0.01);
+          expect(y0, called).toBeGreaterThan(insets.top - 0.01);
+          expect(y1, called).toBeLessThan(h - insets.bottom + 0.01);
+        }
+        // Nothing's on top of anything else, or too close to tell which you're over.
+        boxes.forEach(([ax, az, aw, al], i) => {
+          for (const [bx, bz, bw, bl] of boxes.slice(i + 1)) expect(Math.max(Math.abs(ax - bx) - aw - bw, Math.abs(az - bz) - al - bl), called).toBeGreaterThan(0.04);
+        });
+        // None of it's under the top of whatever the drawer's in.
+        if (kind === 'drawer') expect(frame.bagZ - (grid.rows * DRAWER.square) / 2, called).toBeGreaterThan(-DRAWER.depth / 2);
+        // A square must stay big enough for a thumb. With everything on, on the smallest phone there is, it's a near thing.
+        const least = called === 'rucksack' ? 34 : Math.min(w, h) < 380 && h < 600 ? 28 : 35;
+        expect(frame.pixelsPerMetre * DRAWER.square, `${w}x${h}, ${called}`).toBeGreaterThan(least);
       }
-      // None of it's under the top of whatever the drawer's in.
-      if (kind === 'drawer') expect(frame.bagZ - 0.27).toBeGreaterThan(-DRAWER.depth / 2);
-      // A square must stay big enough for a thumb.
-      expect(frame.pixelsPerMetre * DRAWER.square, `${w}x${h}`).toBeGreaterThan(34);
+    }
+  });
+
+  it('finds the square you see, in every pocket, however it has been turned', () => {
+    for (const { grid, called } of OUTFITS) {
+      for (const way of ['below', 'right', 'sides'] as const) {
+        const laid = layOut(grid, way);
+        for (const { from, cols, rows } of partsOf(grid)) {
+          for (let col = from; col < from + cols; col++) {
+            for (let row = 0; row < rows; row++) {
+              const { x, z } = middleOf(laid, { cols: 1, rows: 1 }, { col, row, turned: false });
+              const over = nearestTo(laid, x, z);
+              expect(awayFrom(over, x, z), called).toBe(0);
+              const [across, along] = toSquares(over, x, z);
+              expect([across, along].map((n) => Math.floor(n)), `${called} ${way}`).toEqual([col, row]);
+            }
+          }
+        }
+      }
     }
   });
 });

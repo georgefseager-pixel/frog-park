@@ -267,12 +267,14 @@ describe('a trip', () => {
     const before = kept(journey);
     const wereHome = journey.store.inWorld('home').map(({ id }) => id);
     const can = find(journey, 'jerrycan', 'grid').id;
+    const on = journey.store.worn().map(({ id }) => id);
+    expect(on).toHaveLength(4);
     const gone = journey.leave(world);
     const after = kept(journey);
     expect([...gone, ...after.keys()].sort()).toEqual([...before.keys()].sort());
     expect(new Set([...gone, ...after.keys()]).size).toBe(before.size);
     for (const [id, was] of after) expect(was, id).toBe(before.get(id));
-    expect([...after.keys()].sort()).toEqual([...wereHome, can, chest.id, sofa.id, bed.id, jumper.id, ...inside.map(({ id }) => id)].filter((id, i, all) => all.indexOf(id) === i).sort());
+    expect([...after.keys()].sort()).toEqual([...wereHome, ...on, can, chest.id, sofa.id, bed.id, jumper.id, ...inside.map(({ id }) => id)].filter((id, i, all) => all.indexOf(id) === i).sort());
     expect(gone).toContain(armchair.id);
     expect(journey.site).toBe('home');
     expect(journey.person).toBeNull();

@@ -5,7 +5,7 @@
 import type { Plan, VanPose } from './house/plan';
 import { footprintOf } from './items/catalogue';
 import { type Packed, refit } from './items/packing';
-import { type Item, ItemStore, type Location, type SavedStore, type Site } from './items/store';
+import { gridFor, type Item, ItemStore, type Location, type SavedStore, type Site } from './items/store';
 import type { Stop } from './items/workings';
 import type { Body } from './life/body';
 import type { SavedSelf } from './life/self';
@@ -126,7 +126,8 @@ function repacked(main: Main): Main {
     items.flatMap(({ id, type, location }) => (location.place === 'grid' && location.space === space ? [{ ...location, id, footprint: footprintOf(type, space === 'backpack') }] : []));
   const moves = new Map<string, Location>();
   const over: Item[] = [];
-  for (const [id, spot] of refit(GRIDS.backpack, packedIn('backpack', main.store.items))) {
+  const grid = gridFor(main.store.items.flatMap(({ type, location }) => (location.place === 'worn' ? [type] : [])));
+  for (const [id, spot] of refit(grid, packedIn('backpack', main.store.items))) {
     if (spot) moves.set(id, { place: 'grid', space: 'backpack', ...spot });
     else over.push(main.store.items.find((item) => item.id === id)!);
   }

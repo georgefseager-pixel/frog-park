@@ -1,6 +1,7 @@
 /** What each of them had on that day, and their faces, painted on one sheet. Nothing here is bloody: just grey, grubby and past caring. */
 import type { Texture } from 'three';
-import { once, paint, single, speckle, type Ctx } from '../art/paint';
+import { partOfGarment, type Garment } from '../art/garments';
+import { once, paint, repaint, single, speckle, type Ctx } from '../art/paint';
 import { between, makeRng, type Rng } from '../rng';
 
 export type Person = {
@@ -101,6 +102,26 @@ const collar = (ctx: Ctx, colour: string, spread: number, drop: number) => {
     shape(ctx, 'rgba(10,8,6,0.35)', [[FRONT + side * 2, down(1.475) + 3], [FRONT + side * (spread + 5), down(1.47) + 3], [FRONT + side * (spread * 0.72 + 3), down(1.47) + drop + 5]]);
     shape(ctx, colour, [[FRONT, down(1.475)], [FRONT + side * spread, down(1.475)], [FRONT + side * spread * 0.72, down(1.47) + drop]]);
   }
+};
+
+/** A garment you've got on. */
+export type Worn = { readonly key: Garment; readonly look: string; readonly torn: boolean };
+type Shoes = { readonly upper: string; readonly sole: string; readonly laces?: string; readonly stripe?: string };
+export type Yours = { readonly top: Worn | null; readonly legs: Worn | null; readonly feet: string };
+let yours: Yours = { top: null, legs: null, feet: 'shoes/brown' };
+const SKIN = '#c99f83';
+/** What you can see of your own feet. */
+const SHOES: Readonly<Record<string, Shoes>> = {
+  'shoes/brown': { upper: '#4f3322', sole: '#1d1917', laces: '#2b1c13' },
+  'shoes/black': { upper: '#242326', sole: '#141316', laces: '#0f0e10' },
+  'slippers/tartan': { upper: '#6e2c2a', sole: '#3a2c22', stripe: '#2f4436' },
+  'slippers/pink': { upper: '#c98a93', sole: '#8d6a66' },
+  'slippers/bear': { upper: '#7d5a3a', sole: '#4a3524' },
+  'runningShoes/red': { upper: '#b23a2e', sole: '#e4dcc8', laces: '#ece5d4', stripe: '#ece5d4' },
+  'runningShoes/blue': { upper: '#2f5f9a', sole: '#e4dcc8', laces: '#ece5d4', stripe: '#ece5d4' },
+  'runningShoes/yellow': { upper: '#d9b13a', sole: '#e4dcc8', laces: '#35302a', stripe: '#35302a' },
+  'flippers/black': { upper: '#222326', sole: '#17181a' },
+  'flippers/blue': { upper: '#2a5c86', sole: '#1d3f5d' },
 };
 
 export const PEOPLE: readonly Person[] = [
@@ -239,20 +260,33 @@ export const PEOPLE: readonly Person[] = [
       collar(ctx, '#d6cfbb', 60, 34);
     },
   },
-  // You. Only your arms are ever seen, and a leg now and then.
+  // You. Only your arms are ever seen, and a leg now and then, in whatever you've got on.
   {
-    hair: '#3a2c22', skin: '#c99f83', length: 0.3, line: 0.7, parting: 0, hem: 0.84, tall: 1, wide: 1, legs: '#45423f', shoes: '#39302a', sole: '#1d1917', brow: '#33281f', stubble: 0, lips: '#a06a5c',
+    hair: '#3a2c22', skin: SKIN, length: 0.3, line: 0.7, parting: 0, hem: 0.84, tall: 1, wide: 1, legs: '#45423f', shoes: '#39302a', sole: '#1d1917', brow: '#33281f', stubble: 0, lips: '#a06a5c',
     sleeves: (ctx) => {
-      fill(ctx, '#4f5b50', 0, 0, 500, 240);
-      for (let i = 0; i < 500; i += 5) fill(ctx, 'rgba(20,16,10,0.08)', i, 0, 2, 240);
-      for (let i = 0; i < 240; i += 5) fill(ctx, 'rgba(255,246,226,0.03)', 0, i, 500, 2);
-      fill(ctx, '#434e44', 0, 204, 500, 36);
-      line(ctx, 'rgba(12,10,8,0.5)', 2.5, [[0, 205], [500, 205]]);
-      dot(ctx, '#8a8472', 250, 221, 7);
+      fill(ctx, SKIN, 0, 0, 500, 240);
+      const { top } = yours;
+      if (!top) return;
+      // A short sleeve stops well above your elbow.
+      const long = top.key === 'tShirt' ? 92 : 240;
+      wrap(ctx, top, 500, long);
+      if (long < 240) fill(ctx, 'rgba(30,16,10,0.35)', 0, long, 500, 7);
     },
     torso: (ctx) => fill(ctx, '#4f5b50'),
   },
 ];
+/** Draws one side of a sleeve or a leg, and then the same the other way round for the back of it. */
+function wrap(ctx: Ctx, { key, look, torn }: Worn, wide: number, tall: number): void {
+  const { canvas, from: [x, y, w, h] } = partOfGarment(key, look, torn, SKIN);
+  ctx.drawImage(canvas, x, y, w, h, 0, 0, wide / 2, tall);
+  ctx.save();
+  ctx.translate(wide, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(canvas, x, y, w, h, 0, 0, wide / 2, tall);
+  ctx.restore();
+  canvas.width = canvas.height = 0;
+}
+
 /** Which of them is you. Everyone before this is one of the neighbours. */
 export const YOU = PEOPLE.length - 1;
 
@@ -391,6 +425,11 @@ export const clothesFor = (which: number): Texture =>
           grime(w, h, 0.7);
         });
         inside('leg', (w, h) => {
+          if (which === YOU && yours.legs) {
+            wrap(ctx, yours.legs, w, h);
+            creases(ctx, rng, 0, 0, w, h, 20, 0.16);
+            return;
+          }
           drawLegs(ctx, rng, person);
           grime(w, h, 1);
           const mud = ctx.createLinearGradient(0, 130, 0, h);
@@ -411,9 +450,11 @@ export const clothesFor = (which: number): Texture =>
           }
         });
         inside('shoe', (w, h) => {
-          fill(ctx, person.shoes, 0, 0, w, h);
-          fill(ctx, person.sole, 0, h - 26, w, 26);
-          if (!person.gown) for (let i = 0; i < 4; i++) line(ctx, 'rgba(222,214,194,0.6)', 4, [[w / 2 - 15, 20 + i * 19], [w / 2 + 15, 26 + i * 19]]);
+          const { upper, sole, laces, stripe }: Shoes = (which === YOU && SHOES[yours.feet]) || { upper: person.shoes, sole: person.sole, ...(person.gown ? {} : { laces: 'rgba(222,214,194,0.6)' }) };
+          fill(ctx, upper, 0, 0, w, h);
+          if (stripe) for (const x of [w * 0.2, w * 0.3, w * 0.7, w * 0.8]) line(ctx, stripe, 7, [[x, 40], [x + (x < w / 2 ? 18 : -18), h - 30]]);
+          fill(ctx, sole, 0, h - 26, w, 26);
+          if (laces) for (let i = 0; i < 4; i++) line(ctx, laces, 4, [[w / 2 - 15, 20 + i * 19], [w / 2 + 15, 26 + i * 19]]);
           grime(w, h, 1);
         });
         inside('eye', (w, h) => {
@@ -429,3 +470,10 @@ export const clothesFor = (which: number): Texture =>
       }),
     );
   });
+
+/** You've changed. What can be seen of you is drawn again. */
+export function dressYou(next: Yours): void {
+  if (JSON.stringify(next) === JSON.stringify(yours)) return;
+  yours = next;
+  repaint(clothesFor(YOU));
+}

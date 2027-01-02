@@ -18,7 +18,8 @@ import {
   Sphere,
   Vector3,
 } from 'three';
-import { clothMaterial, solidOf, type Posed, type Solid } from '../art/shapes';
+import { clothMaterial } from '../art/fabrics';
+import { solidOf, type Posed, type Solid } from '../art/shapes';
 import { restsOf, typeOf } from '../items/catalogue';
 import { plotAt, roomAt } from '../house/plan';
 import { clothMesh, relightCloth } from '../rummage/look';
@@ -284,9 +285,9 @@ export class WorldView {
   #clothFor(id: string): Mesh {
     let mesh = this.#cloths.get(id);
     if (!mesh) {
-      const { type, variation } = this.world.store.get(id);
+      const { type, variation, torn } = this.world.store.get(id);
       const { model, variations } = typeOf(type);
-      mesh = clothMesh(this.world.clothFor(id), clothMaterial(model, variations[variation]!.look));
+      mesh = clothMesh(this.world.clothFor(id), clothMaterial(model, variations[variation]!.look, torn));
       mesh.frustumCulled = true;
       mesh.matrixAutoUpdate = false;
       this.#cloths.set(id, mesh);
@@ -338,14 +339,14 @@ export class WorldView {
   #lightCloth(id: string | null, on: boolean): void {
     const mesh = id && this.#cloths.get(id);
     if (!mesh || !id) return;
-    const { type, variation } = this.world.store.get(id);
+    const { type, variation, torn } = this.world.store.get(id);
     const { model, variations } = typeOf(type);
-    const plain = clothMaterial(model, variations[variation]!.look);
+    const plain = clothMaterial(model, variations[variation]!.look, torn);
     if (!on) {
       mesh.material = plain;
       return;
     }
-    const key = `${model}-${variation}`;
+    const key = `${model}-${variation}${torn ? '~torn' : ''}`;
     let lit = this.#litCloth.get(key);
     if (!lit) {
       lit = plain.clone();

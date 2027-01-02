@@ -1,49 +1,11 @@
 /** Cloth and paper, painted flat. The strip's far end is at the top of the canvas. */
-import type { Texture } from 'three';
+import { DoubleSide, MeshStandardMaterial, type Texture } from 'three';
 import { between, makeRng, type Rng } from '../rng';
-import { paint, single, speckle, type Ctx } from './paint';
+import { GARMENTS } from './garments';
+import { once, paint, single, speckle, type Ctx } from './paint';
+import { knit, weave } from './stitches';
 
 const WIDE = 384;
-
-/** Rows of little V stitches. `colour` is asked for each stitch by column and row. */
-function knit(ctx: Ctx, rng: Rng, cols: number, rows: number, colour: (col: number, row: number) => string) {
-  const { width, height } = ctx.canvas;
-  const w = width / cols;
-  const h = height / rows;
-  for (let row = 0; row <= rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const x = col * w;
-      const y = row * h;
-      ctx.fillStyle = colour(col, row);
-      ctx.fillRect(x, y - h, w + 1, h + 1);
-      ctx.strokeStyle = `rgba(20,16,12,${between(rng, 0.2, 0.34)})`;
-      ctx.lineWidth = Math.max(1, w * 0.13);
-      ctx.beginPath();
-      ctx.moveTo(x, y - h * 1.1);
-      ctx.lineTo(x + w / 2, y);
-      ctx.lineTo(x + w, y - h * 1.1);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,248,232,0.13)';
-      ctx.beginPath();
-      ctx.moveTo(x + w * 0.25, y - h * 1.0);
-      ctx.lineTo(x + w * 0.5, y - h * 0.34);
-      ctx.lineTo(x + w * 0.75, y - h * 1.0);
-      ctx.stroke();
-    }
-  }
-}
-
-function weave(ctx: Ctx, rng: Rng, alpha: number) {
-  const { width, height } = ctx.canvas;
-  for (let x = 0; x < width; x += 3) {
-    ctx.fillStyle = `rgba(30,24,18,${alpha * rng()})`;
-    ctx.fillRect(x, 0, 1.4, height);
-  }
-  for (let y = 0; y < height; y += 3) {
-    ctx.fillStyle = `rgba(255,250,238,${alpha * rng()})`;
-    ctx.fillRect(0, y, width, 1.4);
-  }
-}
 
 const SOCKS: Record<string, { base: string; toe: string; band: string | null }> = {
   grey: { base: '#77777a', toe: '#58585c', band: null },
@@ -266,106 +228,6 @@ function letter(look: string): Texture {
   );
 }
 
-const JUMPERS: Record<string, { base: string; pattern: string; second: string; cuff: string }> = {
-  fairisle: { base: '#b8a88a', pattern: '#7c3f36', second: '#3f5a5c', cuff: '#a39372' },
-  navy: { base: '#323c52', pattern: '#323c52', second: '#323c52', cuff: '#2a3347' },
-  mustard: { base: '#a37f3c', pattern: '#a37f3c', second: '#a37f3c', cuff: '#8f6d30' },
-};
-
-/** Body on the left, one sleeve on the right. Both sleeves use the same one. */
-function jumper(look: string): Texture {
-  const { base, pattern, second, cuff } = JUMPERS[look] ?? JUMPERS.navy!;
-  const rng = makeRng(113);
-  const plain = look !== 'fairisle';
-  const ribs = (ctx: Ctx, width: number, y: number, height: number) => {
-    ctx.fillStyle = 'rgba(14,10,8,0.28)';
-    for (let x = 0; x < width; x += 14) ctx.fillRect(x, y, 6, height);
-  };
-  const cable = (ctx: Ctx, x: number, from: number, to: number) => {
-    for (let y = from; y < to; y += 6) {
-      const swing = Math.sin(y * 0.055) * 15;
-      ctx.fillStyle = 'rgba(12,10,8,0.2)';
-      ctx.fillRect(x + swing - 9, y, 6, 6);
-      ctx.fillRect(x - swing - 9, y, 6, 6);
-      ctx.fillStyle = 'rgba(255,246,226,0.1)';
-      ctx.fillRect(x + swing, y, 7, 6);
-      ctx.fillRect(x - swing, y, 7, 6);
-    }
-  };
-  /** A row of diamonds between two rows of zigzag, starting at `top`. */
-  const band = (col: number, row: number, top: number) => {
-    const x = Math.abs((col % 12) - 6);
-    const at = row - top;
-    if ((at >= 0 && at < 5) || (at >= 20 && at < 25)) return (x + at) % 4 === 0 ? second : base;
-    const diamond = Math.abs(at - 12) + x;
-    return at > 6 && at < 18 && diamond < 6 && diamond > 2 ? pattern : base;
-  };
-
-  const body = paint(560, 640, (ctx) => {
-    knit(ctx, rng, 48, 64, (col, row) => (row < 5 || row > 58 ? cuff : band(col, row, 11)));
-    if (plain) for (const x of [94, 280, 466]) cable(ctx, x, 60, 580);
-    ribs(ctx, 560, 0, 46);
-    ribs(ctx, 560, 586, 54);
-  });
-  const sleeve = paint(240, 640, (ctx) => {
-    knit(ctx, rng, 24, 64, (col, row) => (row > 55 ? cuff : band(col, row, 20)));
-    if (plain) cable(ctx, 120, 0, 550);
-    ribs(ctx, 240, 556, 84);
-  });
-  return single(
-    paint(800, 640, (ctx) => {
-      ctx.fillStyle = base;
-      ctx.fillRect(0, 0, 800, 640);
-      ctx.drawImage(body, 0, 0);
-      ctx.drawImage(sleeve, 568, 0, 232, 640);
-      speckle(ctx, rng, 12000, 0.12);
-    }),
-  );
-}
-
-const SHIRTS: Record<string, { base: string; line: string }> = {
-  white: { base: '#d5d1c5', line: 'rgba(0,0,0,0)' },
-  blue: { base: '#c3c9cb', line: 'rgba(66,92,128,0.62)' },
-  check: { base: '#9a4f42', line: 'rgba(38,34,40,0.42)' },
-};
-
-/** Laid out like a jumper: body on the left, one sleeve on the right. */
-function shirt(look: string): Texture {
-  const { base, line } = SHIRTS[look] ?? SHIRTS.white!;
-  const rng = makeRng(117);
-  return single(
-    paint(800, 640, (ctx) => {
-      ctx.fillStyle = base;
-      ctx.fillRect(0, 0, 800, 640);
-      ctx.fillStyle = line;
-      const step = look === 'check' ? 40 : 17;
-      for (let x = 6; x < 800; x += step) ctx.fillRect(x, 0, look === 'check' ? 18 : 4, 640);
-      if (look === 'check') for (let y = 6; y < 640; y += step) ctx.fillRect(0, y, 800, 18);
-      weave(ctx, rng, 0.07);
-      // Collar, button band and cuffs.
-      ctx.fillStyle = 'rgba(30,24,18,0.13)';
-      ctx.fillRect(0, 0, 560, 40);
-      ctx.fillRect(262, 40, 3, 600);
-      ctx.fillRect(296, 40, 3, 600);
-      ctx.fillRect(576, 566, 224, 4);
-      for (let y = 74; y < 620; y += 88) {
-        ctx.fillStyle = 'rgba(34,28,22,0.5)';
-        ctx.beginPath();
-        ctx.arc(280, y + 2, 9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#e6e0d0';
-        ctx.beginPath();
-        ctx.arc(280, y, 8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.strokeStyle = 'rgba(40,32,26,0.4)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(352, 150, 104, 116);
-      speckle(ctx, rng, 5000, 0.06);
-    }),
-  );
-}
-
 const TOWELS: Record<string, string> = { green: '#75826a', pink: '#a87f74', white: '#cbc6b8' };
 
 function towel(look: string): Texture {
@@ -517,13 +379,32 @@ function blanket(look: string): Texture {
 }
 
 /** By model name, then look. */
-export const FABRICS: Record<string, { paint: (look: string) => Texture; rough: number }> = {
+/** `torn` only matters to what you can wear. */
+export const FABRICS: Record<string, { paint: (look: string, torn?: boolean) => Texture; rough: number }> = {
+  ...GARMENTS,
   sock: { paint: sock, rough: 1 },
   teaTowel: { paint: teaTowel, rough: 1 },
   letter: { paint: letter, rough: 0.8 },
-  jumper: { paint: jumper, rough: 1 },
-  shirt: { paint: shirt, rough: 0.95 },
   towel: { paint: towel, rough: 1 },
   newspaper: { paint: () => newspaper(), rough: 0.92 },
   blanket: { paint: blanket, rough: 1 },
 };
+
+/** One for each look anything's been drawn in. */
+export const clothMaterials = new Map<string, MeshStandardMaterial>();
+export function clothMaterial(model: string, look: string, torn = false): MeshStandardMaterial {
+  const key = `${model}-${look}${torn ? '~torn' : ''}`;
+  let material = clothMaterials.get(key);
+  if (!material) {
+    const fabric = FABRICS[model];
+    if (!fabric) throw new Error(`No fabric for ${model}`);
+    material = new MeshStandardMaterial({
+      map: once(`cloth-${key}`, () => fabric.paint(look, torn)),
+      roughness: fabric.rough,
+      side: DoubleSide,
+      vertexColors: true,
+    });
+    clothMaterials.set(key, material);
+  }
+  return material;
+}

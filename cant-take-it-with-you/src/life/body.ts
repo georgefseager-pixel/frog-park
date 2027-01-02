@@ -138,10 +138,10 @@ export class Life {
     return this.#awake > this.hours ? COOKING.coffee.breath : 1;
   }
 
-  /** You've been bitten, clawed or cut, or had a fall. `luck` is from 0 to 1. */
-  hurt(how: Harm, luck: number): void {
+  /** You've been bitten, clawed or cut, or had a fall. `luck` is from 0 to 1, and `share` how much of it gets through what you've got on. */
+  hurt(how: Harm, luck: number, share = 1): void {
     if (this.dead) return;
-    const left = this.health - LIFE[how];
+    const left = this.health - LIFE[how] * share;
     // Nothing takes you from standing to dead: first you're on your last legs, and can see that you are. Only they ever kill you.
     const spared = this.health > LIFE.lastLegs || this.hours < this.#spared || how === 'glass' || how === 'fall';
     if (this.health > LIFE.lastLegs && left <= LIFE.lastLegs) this.#spared = this.hours + LIFE.mercy / LIFE.secondsPerHour;

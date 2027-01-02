@@ -30,6 +30,9 @@ const clean = (litres: number) => (litres < 1e-3 ? 0 : litres);
 /** What a night's rain came to: what it got into, and which pots it watered. */
 export type Rained = { readonly caught: readonly { readonly id: string; readonly cups: number }[]; readonly watered: readonly string[] };
 
+/** What you start out in. */
+const DRESSED = [['rucksack', 'olive'], ['jumper', 'green'], ['trousers', 'charcoal'], ['shoes', 'brown']] as const;
+
 export class Journey {
   readonly store: ItemStore;
   readonly seed: number;
@@ -109,6 +112,14 @@ export class Journey {
     this.#found = home?.found ?? {};
     // There's always been a can rolling about in the back.
     if (home?.fuel === undefined) this.#stowCan();
+    this.#dress();
+  }
+
+  /** What you had on when all this started. Homes from before you could change don't say, but it was this. */
+  #dress(): void {
+    for (const [type, look] of DRESSED) {
+      if (!this.store.wearing(typeOf(type).wear!.on)) this.store.add(type, typeOf(type).variations.findIndex((each) => each.look === look), { place: 'worn' });
+    }
   }
 
   #stowCan(): void {

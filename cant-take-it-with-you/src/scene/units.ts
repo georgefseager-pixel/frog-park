@@ -12,6 +12,7 @@ import { plank, wood } from '../art/surfaces';
 import type { Pile } from '../rummage/pile';
 import { between, makeRng } from '../rng';
 import { DRAWER } from '../tuning';
+import { bagParts, type BagKey } from './bags';
 import { carShape } from './carbody';
 import { paintFor, skinOf, tinted } from './cars';
 import { along, type Flat, laid, line } from './coachwork';
@@ -51,6 +52,8 @@ export type Unit = {
   readonly words: string;
   /** The corners of each solid part of it, if it isn't just a box. */
   readonly hulls?: readonly (readonly XYZ[])[];
+  /** Whatever else happens as it opens, from 0 to 1. */
+  readonly opens?: (share: number) => void;
 };
 
 const SIDE = 0.022;
@@ -210,7 +213,8 @@ function lid(group: Group, y: number, z: number, build: (parts: Parts) => void, 
 }
 
 /** Moves doors and lids: 0 is shut, 1 wide open. `limits` is the furthest each can go here, in radians. */
-export function swing({ leaves }: Unit, share: number, limits: readonly number[]): void {
+export function swing({ leaves, opens }: Unit, share: number, limits: readonly number[]): void {
+  opens?.(share);
   leaves.forEach(({ pivot, axis, open }, i) => {
     pivot.rotation[axis] = Math.sign(open) * Math.min(Math.abs(open), limits[i] ?? Infinity) * share;
   });
@@ -730,6 +734,35 @@ export function carBoot(look: string): Unit {
   return { group, bays, leaves, width: 1.2, height: top, depth: deep, words: '', hulls };
 }
 
+/** A bag nobody's wearing. It's soft, so it spreads out a good deal as it's pulled open. */
+const bag = (key: BagKey) => (look: string): Unit => {
+  const { shut, size: [width, height, depth], cloth, inside, edge } = bagParts(key, look);
+  const group = new Group();
+  const pivot = new Group();
+  pivot.add(shut);
+  group.add(pivot);
+  const floor = 0.012;
+  const open = bay({ floor, shut: D / 2 + 0.03, travel: 0, lining: inside, sides: cloth, hidden: true, rim: { side: 0.034, front: 0.034, up: H }, more: (parts) => parts.add(edge, cloth, [0, floor + H - 0.02, 0]) });
+  group.add(open.group);
+  return {
+    group,
+    bays: [open],
+    leaves: [{ pivot, axis: 'x', open: -0.001, reach: 0 }],
+    width,
+    height,
+    depth,
+    words: '',
+    opens: (share) => {
+      const gone = Math.min(share * 1.6, 1);
+      pivot.visible = gone < 1;
+      pivot.scale.set(1 + gone * 0.5, 1 - gone * 0.9, 1 + gone * 0.7);
+      const grown = Math.max(share * 1.4 - 0.4, 0);
+      open.group.visible = grown > 0;
+      open.group.scale.set(0.55 + 0.45 * grown, 0.4 + 0.6 * grown, 0.5 + 0.5 * grown);
+    },
+  };
+};
+
 /** Everything that opens, by the name of its model. */
 export const UNITS: Readonly<Record<string, (look: string) => Unit>> = {
   chest: (look) => chest(3, look),
@@ -745,4 +778,9 @@ export const UNITS: Readonly<Record<string, (look: string) => Unit>> = {
   cardboardBox,
   blanketBox,
   carBoot,
+  rucksack: bag('rucksack'),
+  schoolBag: bag('schoolBag'),
+  holdall: bag('holdall'),
+  hikingRucksack: bag('hikingRucksack'),
+  bigRucksack: bag('bigRucksack'),
 };

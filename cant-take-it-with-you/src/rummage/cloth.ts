@@ -126,7 +126,8 @@ export function makeCloth(spec: ClothSpec, room: { width: number; length: number
       const row = sewn!.side === 'left' ? seamFrom + j : seamTo - j;
       return row * (main.across + 1) + (sewn!.side === 'left' ? 0 : main.across);
     };
-    if (!sewn) Object.assign(main, { across, along });
+    if (!sewn && !strip.beside) Object.assign(main, { across, along });
+    const joined = strip.beside ? Math.round(strip.beside * along) : -1;
 
     const { points } = walk(strip, along);
     const first = loose.length / 2;
@@ -143,7 +144,8 @@ export function makeCloth(spec: ClothSpec, room: { width: number; length: number
         const layer = foldZ.layer * acrossFolds + foldX.layer;
         const off = slip[Math.floor(layer)]!;
         let packed: [number, number, number] = [
-          foldX.at * (width / acrossFolds) * (p.half / (width / 2)) * 0.97 + off,
+          // One leg's folded over onto the other.
+          (strip.beside ? -1 : 1) * foldX.at * (width / acrossFolds) * (p.half / (width / 2)) * 0.97 + off,
           below + layer * rise,
           foldZ.at * (length / alongFolds) * 0.97 + off,
         ];
@@ -162,6 +164,14 @@ export function makeCloth(spec: ClothSpec, room: { width: number; length: number
             outline = j === 0 || j === across;
             if (!outline) edge[joint] = 0;
           }
+        }
+        if (j === 0 && i <= joined) {
+          const joint = i * (main.across + 1) + main.across;
+          [x, z] = [loose[joint * 2]!, loose[joint * 2 + 1]!];
+          packed = [folded[joint * 3]!, folded[joint * 3 + 1]!, folded[joint * 3 + 2]!];
+          seams.push(joint, first + i * (across + 1));
+          outline = i === 0 || i === joined;
+          if (!outline) edge[joint] = 0;
         }
         loose.push(x, z);
         folded.push(...packed);

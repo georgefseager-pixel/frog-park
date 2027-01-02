@@ -241,7 +241,8 @@ group('items', () => {
     for (const type of TYPE_KEYS) {
       const { kind, footprint, size, cloth } = typeOf(type);
       const van = footprintOf(type, false);
-      expect(footprintOf(type, true), type).toEqual(footprint);
+      // What's for hitting people with says so, for a belt that takes nothing else.
+      expect(footprintOf(type, true), type).toEqual(typeOf(type).weapon ? { ...footprint, weapon: true } : footprint);
       if (kind === 'furniture') {
         expect(van, type).toEqual(footprint);
         continue;

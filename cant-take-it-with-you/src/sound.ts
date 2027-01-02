@@ -442,11 +442,46 @@ export class Sound {
 
   // You ---------------------------------------------------------------------------------
 
-  /** `weight` is what you're carrying, in kilograms. */
-  step(running: boolean, weight: number): void {
+  /** Putting something on, or taking it off. */
+  cloth(): void {
     const to = this.#place(null, 1);
     if (!to) return;
-    const hard = (running ? 1.1 : 0.55) + Math.min(weight, 60) * 0.008;
+    for (let i = 0; i < 3; i++) this.#burst(to, { at: i * 0.11 + Math.random() * 0.03, long: 0.16, loud: 0.2, from: 1300 + Math.random() * 700, to: 620, q: 0.6, attack: 0.05 });
+  }
+
+  /** Your jumper going: lots of threads, one after another and then all at once. */
+  rip(): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    for (let i = 0; i < 26; i++) {
+      const t = i / 26;
+      this.#burst(to, { at: 0.03 + 0.34 * t ** 0.8 + Math.random() * 0.006, long: 0.026, loud: 0.34 + t * 0.5, from: 2100 + t * 1900 + Math.random() * 900, to: 1500, q: 1.3, attack: 0.001 });
+    }
+    this.#burst(to, { at: 0.06, long: 0.34, loud: 0.3, from: 1500, to: 3600, q: 0.7, attack: 0.16 });
+  }
+
+  /** In and out, from inside a helmet. `share` is how hard, from 0 to 1. */
+  fromHelmet(out: boolean, share: number): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    const loud = 0.16 + share * 0.3;
+    if (!out) this.#burst(to, { long: 1.15 - share * 0.5, loud, from: 420, to: 1250, q: 1.5, attack: 0.5 - share * 0.25 });
+    else {
+      this.#burst(to, { long: 1.3 - share * 0.6, loud: loud * 1.15, from: 760, to: 260, q: 1.1, attack: 0.16 });
+      this.#tone(to, { at: 0.05, long: 0.5, loud: loud * 0.12, from: 210, to: 168, attack: 0.1 });
+    }
+  }
+
+  /** `weight` is what you're carrying, in kilograms. `shod` is how loud what you're wearing is, and `wearing` anything that makes a noise of its own. */
+  step(running: boolean, weight: number, shod = 1, wearing: 'helmet' | 'flippers' | null = null): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    const hard = ((running ? 1.1 : 0.55) + Math.min(weight, 60) * 0.008) * Math.min(shod, 1.3);
+    if (wearing === 'helmet') {
+      const ring = 540 + Math.random() * 60;
+      this.#tone(to, { at: 0.03, from: ring, to: ring * 0.97, long: 0.34, loud: hard * 0.16 }, 'triangle');
+      this.#burst(to, { at: 0.02, from: 2400, to: 1500, long: 0.03, loud: hard * 0.3, q: 2.2 });
+    } else if (wearing === 'flippers') this.#burst(to, { at: 0.04, from: 1150, to: 480, long: 0.07, loud: hard * 0.9, q: 0.8, attack: 0.002 });
     const wander = 0.9 + Math.random() * 0.2;
     this.#tone(to, { from: 92 * wander, to: 48, long: 0.085, loud: hard * 0.55 });
     this.#burst(to, this.#indoors ? { from: 420 * wander, to: 240, long: 0.06, loud: hard * 0.34, q: 0.8 } : { from: 1500 * wander, to: 900, long: 0.07, loud: hard * 0.22, q: 0.6 });

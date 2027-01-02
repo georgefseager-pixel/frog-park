@@ -2,13 +2,13 @@
  * Everything the game needs to know about the shape of a solid thing: how to draw it
  * near and far, what it looks like from above, and what others bump into.
  */
-import { BufferAttribute, BufferGeometry, DoubleSide, Euler, type Group, Matrix4, type Mesh, MeshStandardMaterial, Quaternion, Texture, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Euler, type Group, Matrix4, type Mesh, type MeshStandardMaterial, Quaternion, Texture, Vector3 } from 'three';
 import { restsOf, typeOf, type Turn, type TypeKey } from '../items/catalogue';
 import { profileOf, type Profile } from '../rummage/profile';
 import { atQuality } from './build';
-import { FABRICS } from './fabrics';
+import { clothMaterials } from './fabrics';
 import { MODELS } from './models';
-import { once, putAway } from './paint';
+import { putAway } from './paint';
 import { slim } from './slim';
 
 export type Drawn = { readonly geometry: BufferGeometry; readonly material: MeshStandardMaterial };
@@ -52,24 +52,6 @@ export function seedOf(id: string): number {
   let hash = 2166136261;
   for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
   return (hash >>> 0) + 1;
-}
-
-const clothMaterials = new Map<string, MeshStandardMaterial>();
-export function clothMaterial(model: string, look: string): MeshStandardMaterial {
-  const key = `${model}-${look}`;
-  let material = clothMaterials.get(key);
-  if (!material) {
-    const fabric = FABRICS[model];
-    if (!fabric) throw new Error(`No fabric for ${model}`);
-    material = new MeshStandardMaterial({
-      map: once(`cloth-${key}`, () => fabric.paint(look)),
-      roughness: fabric.rough,
-      side: DoubleSide,
-      vertexColors: true,
-    });
-    clothMaterials.set(key, material);
-  }
-  return material;
 }
 
 /** Enough directions to catch the corners of a box and the round of a tin. */
@@ -201,7 +183,7 @@ export function forgetLooks(kept: Iterable<{ readonly type: TypeKey; readonly va
     free();
     solids.delete(key);
   }
-  for (const [key, material] of clothMaterials) sort(material, wanted.has(key));
+  for (const [key, material] of clothMaterials) sort(material, wanted.has(key.split('~')[0]!));
   for (const texture of going) if (!staying.has(texture)) putAway(texture);
 }
 

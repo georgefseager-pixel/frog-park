@@ -13,7 +13,9 @@ import { FOOD_MODELS } from './food';
 import { FURNITURE_MODELS } from './furniture';
 import { HOUSEHOLD_MODELS } from './household';
 import { ORNAMENT_MODELS } from './ornaments';
+import { bumBag, toolBelt } from '../scene/bags';
 import { once, paint, single, soft, speckle } from './paint';
+import { WEARABLE_MODELS } from './wearables';
 
 const FLAT: XYZ = [-Math.PI / 2, 0, 0];
 
@@ -884,4 +886,7 @@ export const MODELS: Record<string, (look: string, ajar?: readonly number[]) => 
   ...FIND_MODELS,
   ...MACHINE_MODELS,
   ...EVERYDAY_MODELS,
+  ...WEARABLE_MODELS,
+  bumBag,
+  toolBelt,
 };

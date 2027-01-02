@@ -252,7 +252,7 @@ body {
 #stop::after {
   content: '';
   position: absolute;
-  inset: -10px -7px;
+  inset: -10px -1px -10px -7px;
 }
 
 #stop i {
@@ -262,13 +262,62 @@ body {
   background: #e6dfce;
 }
 
+/* What you've got on, with a picture of it. */
+#worn {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: calc(env(safe-area-inset-left) + 195px);
+  width: 38px;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(18 15 12 / 0.55);
+}
+
+#worn::after {
+  content: '';
+  position: absolute;
+  inset: -10px -7px -10px -1px;
+}
+
+#worn canvas {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: 3px;
+}
+
+/* Looking out of a diving helmet. Not while you're looking down into something. */
+#visor {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 47%,
+    transparent calc(66vmin - 30px),
+    rgb(10 12 10 / 0.5) calc(66vmin - 2px),
+    #4b2d16 66vmin,
+    #b57c45 calc(66vmin + 7px),
+    #6d4322 calc(66vmin + 18px),
+    #1a100a calc(66vmin + 30px),
+    #0c0806 calc(66vmin + 90px)
+  );
+  pointer-events: none;
+}
+
+.helmet #visor {
+  display: block;
+}
+
 /* It comes and goes with the other buttons, and is never there by itself. */
-:is(.bare, .paused) #stop {
+:is(.bare, .paused) :is(#stop, #worn, #belt) {
   visibility: hidden;
 }
 
 /* Until there's a game to play, and whenever you're between places or asleep, there's nothing to press and nothing to read. */
-.waiting :is(#you, #sense, #hurt, #stick, #zone, #words, #note, #update, #deck, #fight, #bag, #use, #close, #stop) {
+.waiting :is(#you, #sense, #hurt, #visor, #stick, #zone, #words, #note, #update, #deck, #fight, #bag, #belt, #use, #close, #stop, #worn) {
   visibility: hidden !important;
 }
 
@@ -620,7 +669,7 @@ body {
 }
 
 /* The end. Only what's in front of you, and then the title. */
-.over :is(#you, #sense, #note, #update, #hurt, #deck, #fight, #bag, #use, #close, #stop) {
+.over :is(#you, #sense, #note, #update, #hurt, #visor, #deck, #fight, #bag, #belt, #use, #close, #stop, #worn) {
   display: none;
 }
 
@@ -710,6 +759,7 @@ button:active {
   font-size: 15px;
   font-weight: 600;
   text-align: right;
+  text-wrap: balance;
 }
 
 /* How far along a job is. */
@@ -805,6 +855,21 @@ button:active {
 #bag {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(env(safe-area-inset-right) + 14px);
+  height: 46px;
+}
+
+/* On a narrow phone it makes room for what's beside it. */
+@media (max-width: 385px) {
+  #bag {
+    padding: 0 15px;
+  }
+}
+
+/* Right under it, for what you can get hold of without looking. */
+#belt {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 66px);
   right: calc(env(safe-area-inset-right) + 14px);
   height: 46px;
 }

@@ -17,22 +17,26 @@ import { Danger, type You } from './danger';
 import { litres, type Offer, type Tank } from './handling';
 import { carAt, HEIGHT, isUpstairs, linesOf, onVan, OUTHOUSES, outhouseAt, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
 import { ask } from './ask';
-import { nameOf, packable, typeOf, useOf, type ToolKey, type TypeKey } from './items/catalogue';
+import { badgeOf, isGarment } from './art/garments';
+import { nameOf, packable, typeOf, useOf, type ToolKey, type TypeKey, type WornOn } from './items/catalogue';
 import { drawerOf, siteOf, type Item, type ItemStore } from './items/store';
 import { cupsIn, hasWater, isVessel, wouldSpill } from './items/vessels';
 import type { Harm, Life } from './life/body';
 import { Household } from './life/comfort';
 import { count } from './life/evening';
 import { spendNight, type Night, type Overnight } from './life/night';
+import { beltOf, called, comesOff, putOn, saysOf, takeOff } from './items/wearing';
 import { keyOf } from './life/self';
 import { Gauges } from './life/gauges';
 import { Thumbs } from './player/thumbs';
 import { floorAt, pacesWith, walkTo } from './player/walk';
 import { frameFor, RUMMAGE_FOV, type Frame } from './rummage/frame';
+import { Outfit } from './rummage/outfit';
 import { Rummage, type Thrown } from './rummage/rummage';
 import type { Journey } from './journey';
 import { Powered } from './powered';
 import type { Person } from './save';
+import { BAG_EDGES, isBag } from './scene/bags';
 import { Basins } from './scene/basins';
 import { Chips } from './scene/chips';
 import { Rain } from './scene/rain';
@@ -43,7 +47,7 @@ import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
 import { Tinker, type Work } from './tinker';
-import { BATTERED, BODY, CAB, DRAWER, DOORS, FIGHT, FUEL, GROWING, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WATERING, WINDOWS, WORK, VAULT } from './tuning';
+import { BATTERED, BODY, CAB, DRAWER, DOORS, FIGHT, FUEL, GROWING, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WATERING, WEAR, WINDOWS, WORK, VAULT } from './tuning';
 import { Buttons, PlayPads, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
 import { SCREENS } from './art/machines';
@@ -58,6 +62,7 @@ import type { Aim } from './world/spot';
 import { ALL, pieceOf, seenFrom, type Seen } from './scene/seen';
 import { standIn, WorldView, type Drawn } from './world/view';
 import { lyingRest, type World } from './world/world';
+import { dressYou } from './zombies/clothes';
 import type { SavedZombie, Zombie } from './zombies/mind';
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
@@ -89,6 +94,8 @@ const DRAWER_LIGHT = {
 };
 /** Into a cupboard it comes in through the front, under the worktop. */
 const CUPBOARD_LIGHT = { ...DRAWER_LIGHT, strength: 9, spread: 0.6, from: [new Vector3(0.28, 1.3, 0.92), new Vector3(-0.28, 1.3, 0.92)] };
+/** Why something won't go where you've put it, when you can't see why. */
+const REFUSED = { full: 'No room left in here', weapons: 'Only holds a weapon' } as const;
 /** How high the backpack is held to look in it. */
 const BAG_HEIGHT = 0.5;
 
@@ -96,7 +103,7 @@ const BAG_HEIGHT = 0.5;
 const VAN_LIGHT = { strength: 38, spread: 0.62, near: 0.4, from: new Vector3(0.9, 3.6, 0.7), to: new Vector3(0.15, 0, 0) };
 
 /** `last` is the look round home when it's all over, which nothing interrupts. */
-type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'van' | 'play' | 'drive' | 'leave' | 'last';
+type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'worn' | 'van' | 'play' | 'drive' | 'leave' | 'last';
 type Pose = { readonly at: Vector3; readonly turn: Quaternion; fov: number };
 
 /** Furniture that has been swapped for a copy with moving parts. */
@@ -348,7 +355,7 @@ export class Game {
       room: (from, way, reach) => world.solids.ray(from, way, reach, ({ id, kind }) => kind === 'guard' || (id !== null && id === this.#live?.id))?.away ?? reach,
       takenOut: () => this.#go('walk'),
       heapChanged: () => outside.changed(),
-      noRoom: () => this.#buttons.tell('No room left in here'),
+      refused: (why) => this.#buttons.tell(REFUSED[why]),
     });
     this.stow = new Stow(world.store, camera, house.van, {
       touched: (id) => (this.#touched = id),
@@ -356,6 +363,7 @@ export class Game {
       inZone: (px, py) => this.#buttons.inZone(px, py),
       takenOut: () => this.#go('walk'),
       moved: () => (this.view.shadowsStale = true),
+      refused: (why) => this.#buttons.tell(REFUSED[why]),
     });
     world.store.onChange = () => outside.changed();
     world.store.onSpill = (id) => this.#spilt(id);
@@ -363,6 +371,7 @@ export class Game {
     this.resize();
     this.#listen();
     this.#aimCamera();
+    this.#dress();
   }
 
   get store(): ItemStore {
@@ -452,9 +461,13 @@ export class Game {
     this.#wide = wide;
     this.#frame = this.#measure();
     this.#vanFrame = this.stow.frame(width, height, this.#insets('van'));
-    this.rummage.arrange(this.#frame);
+    if (this.#mode !== 'worn') this.rummage.arrange(this.#frame);
     this.world.unguard();
-    if (this.#mode === 'bag') this.rummage.stage.position.copy(this.#bagSpot());
+    if (this.#mode === 'bag' || this.#mode === 'worn') this.rummage.stage.position.copy(this.#bagSpot());
+  }
+
+  get lookingAtYou(): boolean {
+    return this.#mode === 'worn';
   }
 
   /** Whether you're looking straight down into something, past the tops of the walls. */
@@ -514,6 +527,7 @@ export class Game {
     this.#shadeDoors();
     if (this.rummage.stage.visible) {
       if (this.rummage.step(dt) || this.#blend < 1) this.light.stir();
+      if (this.#mode === 'worn' && this.#outfit.step(dt, this.#touched)) this.light.stir();
     }
     if (this.stow.step(dt, ease(this.#vanIn))) this.light.stir();
     this.hands.root.visible = false;
@@ -527,6 +541,7 @@ export class Game {
       this.stow.carry(this.#atVan === 'back' && this.hands.item && !armed ? this.camera.position : null);
     }
     this.#run(dt);
+    this.#breathe(dt);
     this.#lightRoom(dt);
     this.#showRooms();
     this.view.update(this.camera, this.canvas.clientHeight, this.#drawn);
@@ -724,7 +739,8 @@ export class Game {
   #labelFor(id: string): string {
     const words = wordsFor(this.store.get(id));
     const about = this.powered.handling.about(id);
-    return about ? `${words.replace(/ \(.*\)$/, '')} (${about})` : this.store.get(id).locked ? `${words} (Locked)` : words;
+    const does = saysOf(this.store, this.store.get(id));
+    return about ? `${words.replace(/ \(.*\)$/, '')} (${about})` : this.store.get(id).locked ? `${words} (Locked)` : does ? `${words}. ${does}` : words;
   }
 
   #tankWords(tank: Tank): string {
@@ -1008,14 +1024,23 @@ export class Game {
 
   /** And has hurt you. */
   #struck(from: Zombie, how: 'bite' | 'claw'): void {
-    this.#hurt(how, from);
+    const top = this.store.wearing('top');
+    const rips = !!top && !top.torn && Math.random() < (typeOf(top.type).wear!.tears ?? 0);
+    this.#hurt(how, from, rips ? top : null);
   }
 
-  #hurt(how: Harm, from: { readonly x: number; readonly z: number }): void {
+  /** `rips` is what it tears open on its way to you. That's no help this time, or afterwards. */
+  #hurt(how: Harm, from: { readonly x: number; readonly z: number }, rips: Item | null = null): void {
     const { life } = this;
     const { wounds } = life;
     if (this.#dying !== null || life.dead) return;
-    life.hurt(how, Math.random());
+    const through = how === 'fall' ? 1 : this.store.wears('harm') * (this.store.wearing('top')?.torn ? WEAR.torn : 1);
+    life.hurt(how, Math.random(), through);
+    if (rips) {
+      this.store.mark(rips.id, { torn: true });
+      this.sound.rip();
+      this.#dress();
+    }
     this.#stopWork();
     this.#gauges.hit();
     this.sound.hurt();
@@ -1026,8 +1051,10 @@ export class Game {
     if (this.#mode !== 'walk' && !this.ride.seated) this.#lookUp(from);
     if (life.dead) this.#die();
     else {
+      const bleeding = life.wounds > wounds;
       if (how === 'fall') this.#buttons.tell('You landed badly');
-      else if (life.wounds > wounds) this.#buttons.tell(how === 'glass' ? 'You’ve cut yourself. You need a bandage' : 'You’re bleeding. You need a bandage');
+      else if (rips) this.#buttons.tell(`It’s ripped your ${called(rips)}${bleeding ? ', and you’re bleeding' : ''}`, 5);
+      else if (bleeding) this.#buttons.tell(how === 'glass' ? 'You’ve cut yourself. You need a bandage' : 'You’re bleeding. You need a bandage');
       this.outside.saveNow();
     }
   }
@@ -1334,8 +1361,11 @@ export class Game {
     }
     if (press === 'use') {
       const held = this.store.inHands();
-      const id = this.#touched && this.store.has(this.#touched) ? this.#touched : held?.id;
-      if (this.#searching && id) this.#use(id);
+      const id = this.#touched && this.store.has(this.#touched) ? this.#touched : this.#mode === 'worn' ? null : held?.id;
+      if (!this.#searching || !id) return;
+      if (this.#mode === 'worn') this.#takeOff(id);
+      else if (this.#wearable(this.store.get(id))) this.#putOn(id);
+      else this.#use(id);
       return;
     }
     if (this.#mode !== 'walk' || this.#climb) return;
@@ -1349,6 +1379,14 @@ export class Game {
     if (this.danger.grip) return;
     if (this.#work) {
       if (press === 'main') this.#stopWork();
+      return;
+    }
+    if (press === 'worn') {
+      this.openWorn();
+      return;
+    }
+    if (press === 'belt') {
+      this.#draw();
       return;
     }
     const offered = press === 'main' || press === 'tip' ? this.#offered?.[press] : null;
@@ -1381,6 +1419,7 @@ export class Game {
       else if (press === 'tip') hands.tip();
       else if (press === 'other' && this.#offered?.main && this.#offered.main.deed.does !== 'heat') this.#letGo();
       else if (press === 'other' && this.#useOf(hands.item)) this.#use(hands.item.id);
+      else if (press === 'other' && this.#wearable(hands.item)) this.#putOn(hands.item.id);
       else if (press === 'other' && this.#offered?.main) this.#letGo();
       else if (press === 'other') {
         const use = this.#heldUse(hands.item);
@@ -1405,6 +1444,14 @@ export class Game {
     // With a crowbar in your hand you can still open things, but not pick them up.
     if (weapon && press === 'main' && !this.#searchable(id) && !this.#wiredIn(id) && !this.#bed(id)) {
       this.#letGo();
+      return;
+    }
+    if (press === 'other' && this.#wearable(this.store.get(id))) {
+      this.#putOn(id);
+      return;
+    }
+    if (press === 'tip' && this.#wearable(this.store.get(id)) && this.#searchable(id)) {
+      this.take(id);
       return;
     }
     const offers = this.#offersFor(id);
@@ -1842,6 +1889,147 @@ export class Game {
     this.#bagIn = 0;
   }
 
+  /** What you've got on, all laid out. */
+  openWorn(): void {
+    if (this.#mode !== 'walk' || !this.ready) return;
+    this.#go('worn');
+    this.#frame = this.#measure();
+    this.rummage.openOutfit(this.front, this.#bagSpot(), this.#yaw, this.#outfit.root);
+    this.#bagIn = 0;
+    this.sound.cloth();
+  }
+
+  /** Which of them a thumb is on. */
+  #wornAt(px: number, py: number): string | null {
+    const { stage } = this.rummage;
+    const { origin, direction } = this.#rayAt(px, py);
+    const at = origin.clone().addScaledVector(direction, (stage.position.y - origin.y) / direction.y);
+    stage.worldToLocal(at);
+    return this.#outfit.at(at.x, at.z);
+  }
+
+  /** What putting something on is called, and only if you can. */
+  #wearable(item: Item | null | undefined): string | null {
+    return item && typeOf(item.type).wear && item.location.place !== 'worn' ? 'Put on' : null;
+  }
+
+  /** Changes into something, wherever it is. What you had on goes where it was. */
+  #putOn(id: string): void {
+    const { store, world, rummage } = this;
+    const { type, location } = store.get(id);
+    const old = store.wearing(typeOf(type).wear!.on);
+    const out = location.place === 'world';
+    if (out && world.isMoving(id)) return;
+    const change = putOn(store, id, out && old ? world.inPlaceOf(id, old) : undefined);
+    if ('no' in change) {
+      this.#buttons.tell(change.no, 4);
+      return;
+    }
+    if (out) {
+      if (this.#live?.id === id) this.#stopLive();
+      world.change(id, change.moves, change.off, new Vector3(this.#at.x, this.#at.y, this.#at.z), this.#yaw);
+      this.#target = null;
+      this.#chosen = null;
+      this.view.light(null);
+    } else {
+      if (this.#searching) rummage.lose(id);
+      store.move(change.moves);
+      if (this.#searching && change.off) rummage.gain(change.off);
+      this.#touched = null;
+    }
+    this.sound.cloth();
+    this.#dress();
+    this.outside.saveNow();
+  }
+
+  /** Takes a hat or a belt off, into your hands. */
+  #takeOff(id: string): void {
+    const change = takeOff(this.store, id);
+    if ('no' in change) {
+      this.#buttons.tell(change.no, 4);
+      return;
+    }
+    this.store.move(change.moves);
+    this.#touched = null;
+    this.sound.cloth();
+    this.#dress();
+    this.outside.saveNow();
+  }
+
+  /** Whatever shows what you're wearing is brought up to date: you, the button, and whatever you're looking at. */
+  #dress(): void {
+    const { store } = this;
+    const look = (on: WornOn) => {
+      const item = store.wearing(on);
+      if (!item) return null;
+      const { model, variations } = typeOf(item.type);
+      return { key: model, look: variations[item.variation]!.look, torn: !!item.torn };
+    };
+    const garment = (on: WornOn) => {
+      const worn = look(on);
+      return worn && isGarment(worn.key) ? { ...worn, key: worn.key } : null;
+    };
+    const [top, legs, feet] = [garment('top'), garment('legs'), look('feet')];
+    const now = JSON.stringify([top, legs, feet]);
+    if (now !== this.#dressed) {
+      this.#dressed = now;
+      dressYou({ top, legs, feet: feet ? `${feet.key}/${feet.look}` : 'shoes/brown' });
+      if (top) this.#buttons.wear((canvas) => badgeOf(top.key, top.look, top.torn, canvas));
+    }
+    if (!this.#searching) return;
+    const { bagX, bagZ, distance } = this.#frame;
+    this.#frame = this.#measure();
+    if (this.#mode !== 'worn') this.rummage.arrange(this.#frame);
+    this.world.unguard();
+    // The camera moves over to where it should be now, and doesn't jump.
+    if (this.#frame.bagX !== bagX || this.#frame.bagZ !== bagZ || this.#frame.distance !== distance) this.#glide = { from: this.#pose(), left: 1 };
+    if (this.#mode !== 'drawer') this.rummage.stage.position.copy(this.#bagSpot());
+    this.#pictured.identity();
+  }
+  #dressed = '';
+  readonly #outfit = new Outfit();
+  #glide: { readonly from: Pose; left: number } | null = null;
+
+  #pose(): Pose {
+    const { position, quaternion, fov } = this.camera;
+    return { at: position.clone(), turn: quaternion.clone(), fov };
+  }
+
+  get #inHelmet(): boolean {
+    return this.store.wearing('head')?.type === 'divingHelmet';
+  }
+
+  /** All you can hear in there is yourself. */
+  #breathe(dt: number): void {
+    if (!this.#inHelmet || this.#dying !== null) return;
+    this.#nextBreath -= dt;
+    if (this.#nextBreath > 0) return;
+    const hard = 1 - this.danger.breath.level;
+    this.#exhales = !this.#exhales;
+    this.sound.fromHelmet(this.#exhales, hard);
+    this.#nextBreath = (this.#exhales ? 2.1 : 1.35) * (1 - hard * 0.55);
+  }
+  #nextBreath = 0.6;
+  #exhales = true;
+
+  /** Gets hold of what's on your belt, whatever's in your hands, or puts it back there. */
+  #draw(): void {
+    const { store, hands } = this;
+    const belt = beltOf(store);
+    if (!belt) return;
+    const { item } = hands;
+    if (belt.has) {
+      if (item) hands.spill(this.#at, this.#yaw);
+      store.move({ [belt.has]: { place: 'hands', rest: 0 } });
+    } else {
+      const spot = item && typeOf(item.type).weapon ? belt.spotFor(item) : null;
+      if (!spot) return;
+      store.move({ [item!.id]: spot });
+    }
+    this.#syncHands();
+    this.sound.cloth();
+  }
+
   openVan(): void {
     if (this.#mode !== 'walk') return;
     this.#syncHands();
@@ -2103,7 +2291,7 @@ export class Game {
       const inside = this.#mode === 'drawer';
       const seconds = inside ? DRAWER.openSeconds : DRAWER.closeSeconds;
       this.#pull = towards(this.#pull, inside ? 1 : 0, seconds * 0.85);
-      this.#bagIn = towards(this.#bagIn, inside || this.#mode === 'bag' ? 1 : 0, seconds * (inside ? 1 : 0.7));
+      this.#bagIn = towards(this.#bagIn, this.#searching ? 1 : 0, seconds * (inside ? 1 : 0.7));
       const bag = MathUtils.clamp((this.#bagIn - (inside ? 0.3 : 0)) / (inside ? 0.7 : 1), 0, 1);
       rummage.slide(Math.max(ease(this.#pull), 0.02), ease(bag));
       if (this.#bagIn === 0 && this.#pull === 0 && !inside) {
@@ -2174,7 +2362,7 @@ export class Game {
   // Input -------------------------------------------------------------------------------
 
   get #searching(): boolean {
-    return this.#mode === 'drawer' || this.#mode === 'bag';
+    return this.#mode === 'drawer' || this.#mode === 'bag' || this.#mode === 'worn';
   }
 
   /** Whether the camera has arrived and things can be touched. */
@@ -2199,6 +2387,7 @@ export class Game {
       else if (this.#mode === 'front') this.#pressed = this.#drawerAt(clientX, clientY);
       else if (!this.ready) return;
       else if (this.#mode === 'van') this.stow.down(pointerId, clientX, clientY);
+      else if (this.#mode === 'worn') this.#touched = this.#wornAt(clientX, clientY);
       else if (this.#searching) this.rummage.down(pointerId, clientX, clientY);
     });
     on('pointermove', (event) => {
@@ -2275,7 +2464,7 @@ export class Game {
 
   #searchable(id: string): boolean {
     const { type, location } = this.store.get(id);
-    if (!typeOf(type).drawers || location.place !== 'world') return false;
+    if (!typeOf(type).drawers || location.place !== 'world' || location.wall) return false;
     // Lying on its back or its side, its drawers can't be opened.
     return new Vector3(0, 1, 0).applyQuaternion(new Quaternion(...location.turn)).y > 0.97;
   }
@@ -2373,13 +2562,14 @@ export class Game {
     const gone = Math.hypot(this.#at.x - x, this.#at.z - z);
     const speed = (this.#pace = dt > 0 ? gone / dt : 0);
     // There's nothing to run from at home.
-    if (running && speed > BODY.walkSpeed && this.world.site === 'street') breath.spend(FIGHT.run * (1 + feels / LOAD.tires) * dt);
+    if (running && speed > BODY.walkSpeed && this.world.site === 'street') breath.spend(FIGHT.run * (1 + feels / LOAD.tires) * this.store.wears('running') * dt);
     const steps = Math.floor(this.#stride / Math.PI);
     this.#stride += gone * (running ? 3.6 : 4.4);
     if (Math.floor(this.#stride / Math.PI) !== steps) {
       const weight = item && load ? this.store.weightOf(item.id) : null;
-      this.sound.step(running, this.world.site === 'home' ? feels : (weight ?? 0));
-      this.danger.noise(this.#at, stepNoise(speed, running, weight), 0.07);
+      const shod = this.store.wears('steps');
+      this.sound.step(running, this.world.site === 'home' ? feels : (weight ?? 0), shod, this.store.wearing('head')?.type === 'divingHelmet' ? 'helmet' : this.store.wearing('feet')?.type === 'flippers' ? 'flippers' : null);
+      this.danger.noise(this.#at, stepNoise(speed, running, weight, shod), 0.07);
     }
     const bounce = Math.min(speed / BODY.walkSpeed, 1.7) * BODY.bobHeight;
     this.#bob += (bounce - this.#bob) * (1 - Math.exp(-8 * dt));
@@ -2519,8 +2709,19 @@ export class Game {
 
   // Words and buttons -------------------------------------------------------------------
 
+  /** What's on your belt, and the way to what you're wearing. Neither gets in the way of anything else. */
+  #sayBelt(): void {
+    const about = this.#mode === 'walk' && this.ready && this.#dying === null && !this.#climb && !this.danger.grip && !this.#work;
+    document.body.classList.toggle('helmet', this.#inHelmet && this.#byThumbs);
+    const belt = about ? beltOf(this.store) : null;
+    const { item } = this.hands;
+    const name = belt?.has ? nameOf(this.store.get(belt.has).type, this.store.get(belt.has).variation).name : null;
+    this.#buttons.about(about, name ?? (item && belt?.spotFor(item) && typeOf(item.type).weapon ? 'Put away' : null));
+  }
+
   #say(): void {
     const { hands } = this;
+    this.#sayBelt();
     if (this.#dying !== null || this.ride.off) {
       this.#buttons.progress(null);
       this.#buttons.zone(null, false);
@@ -2535,8 +2736,10 @@ export class Game {
     if (this.#searching) {
       const named = (this.#touched && this.store.has(this.#touched) && this.store.get(this.#touched)) || (this.#mode === 'bag' ? this.store.inHands() : null);
       // Said before you've done it, rather than after.
-      const words = named ? `${wordsFor(named)}${wouldSpill(named) ? '. It’ll spill in here' : ''}` : null;
-      this.#buttons.show({ close: zone ? null : 'Close', words, use: zone ? null : this.#useOf(named) });
+      const words = named ? [wordsFor(named), saysOf(this.store, named), wouldSpill(named) ? 'It’ll spill in here' : ''].filter(Boolean).join('. ') : null;
+      const worn = this.#mode === 'worn';
+      const use = worn ? (named && comesOff(named) ? 'Take off' : null) : (this.#useOf(named) ?? this.#wearable(named));
+      this.#buttons.show({ close: zone ? null : 'Close', words: words ?? (worn ? 'What you’re wearing' : null), use: zone ? null : use });
       return;
     }
     if (this.#mode === 'van') {
@@ -2606,14 +2809,14 @@ export class Game {
         return;
       }
       this.#buttons.show({
-        label: this.#tank === null ? wordsFor(hands.item) : `${wordsFor(hands.item)}, ${this.#tankWords(this.#tank)}`,
+        label: this.#tank === null ? this.#labelFor(hands.item.id) : `${wordsFor(hands.item)}, ${this.#tankWords(this.#tank)}`,
         main: hands.action,
         big: true,
         urgent,
         door: this.#doorWord,
         turn: true,
         tip: this.#poursOut(hands.item) ? 'Pour out' : hands.tipLabel,
-        other: this.#useOf(hands.item) ?? this.#heldUse(hands.item)?.says ?? null,
+        other: this.#useOf(hands.item) ?? this.#wearable(hands.item) ?? this.#heldUse(hands.item)?.says ?? null,
         bag: small ? 'Pack' : null,
       });
       return;
@@ -2654,8 +2857,8 @@ export class Game {
     this.#buttons.show({
       label: target && this.#labelFor(target.id),
       main: offers.main?.says ?? take,
-      other: offers.main ? take : !weapon && (bed || (opens && !fixed)) ? lift : (this.#useOf(target) ?? offers.other?.says ?? null),
-      tip: offers.tip?.says ?? (target && this.#undoing(target.id)),
+      other: this.#wearable(target) ?? (offers.main ? take : !weapon && (bed || (opens && !fixed)) ? lift : (this.#useOf(target) ?? offers.other?.says ?? null)),
+      tip: this.#wearable(target) && opens ? (weapon ? null : lift) : (offers.tip?.says ?? (target && this.#undoing(target.id))),
       bag,
       ...fight,
     });
@@ -2679,8 +2882,14 @@ export class Game {
 
   #measure(): Frame {
     const { clientWidth: width, clientHeight: height } = this.canvas;
+    if (this.#mode === 'worn') {
+      this.#outfit.lay(this.store.worn(), width > height);
+      this.rummage.stage.add(this.#outfit.root);
+      return this.#outfit.frame(width, height, this.#insets('bag'));
+    }
     const kind = this.#mode === 'bag' ? 'bag' : 'drawer';
-    return frameFor(kind, width, height, this.#insets(kind));
+    const bag = this.store.wearing('bag')?.type;
+    return frameFor(kind, width, height, this.#insets(kind), { grid: this.store.gridOf('backpack'), edges: BAG_EDGES[bag && isBag(bag) ? bag : 'rucksack'] });
   }
 
   /** Where the camera should be for what you're doing. */
@@ -2806,6 +3015,16 @@ export class Game {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     camera.aspect = width / Math.max(height, 1);
     const goal = this.#goal();
+    const glide = this.#glide;
+    if (glide) {
+      glide.left -= this.#dt / 0.3;
+      if (glide.left <= 0 || !this.#searching) this.#glide = null;
+      else {
+        const left = ease(glide.left);
+        goal.at.lerp(glide.from.at, left);
+        goal.turn.slerp(glide.from.turn, left);
+      }
+    }
     const t = ease(this.#blend);
     camera.position.lerpVectors(this.#from.at, goal.at, t);
     camera.quaternion.slerpQuaternions(this.#from.turn, goal.turn, t);
@@ -3062,6 +3281,7 @@ export class Game {
         this.#yaw = yaw;
         this.#pitch = pitch;
       },
+      outfit: this.#outfit,
       /** Where a point in the room is on screen, in pixels. */
       see: (x: number, y: number, z: number) => {
         const p = new Vector3(x, y, z).project(this.camera);

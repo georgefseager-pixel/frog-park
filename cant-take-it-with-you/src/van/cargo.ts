@@ -24,13 +24,13 @@ export type Cargo = {
 /** Things lean in from the edges of their squares by this much, in metres. */
 const MARGIN = 0.012;
 
-export function cargoFor(item: Pick<Item, 'id' | 'type' | 'variation' | 'level' | 'growing'>, square: number): Cargo {
+export function cargoFor(item: Pick<Item, 'id' | 'type' | 'variation' | 'level' | 'growing' | 'torn'>, square: number): Cargo {
   const { id, type, variation } = item;
   const object = new Group();
   const { onBack, under } = typeOf(type);
   const footprint = footprintOf(type, false);
   if (packable(type)) {
-    const look = new Look(id, type, variation, contentsOf(item));
+    const look = new Look(id, type, variation, contentsOf(item), item.torn);
     if (look.body.cloth) look.body.points!.set(look.body.cloth.folded);
     look.sync(null);
     object.add(look.object);

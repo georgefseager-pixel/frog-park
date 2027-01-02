@@ -6,10 +6,11 @@
 import { Group, MathUtils, Mesh, MeshBasicMaterial, type PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, SRGBColorSpace, type Texture, Vector2, Vector3 } from 'three';
 import { once, paint, pictureOf } from '../art/paint';
 import { footprintOf, packable, typeOf, type Footprint } from '../items/catalogue';
-import { planDrop, planTurn, sides, type Packed, type Plan, type Spot } from '../items/packing';
+import { partAt, planDrop, planTurn, sides, type Packed, type Plan, type Spot } from '../items/packing';
 import type { ItemStore, Location } from '../items/store';
 import { VAN } from '../house/plan';
-import { buildBackpack } from '../scene/backpack';
+import { Kit } from '../rummage/kit';
+import { awayFrom, layOut, middleOf, nearestTo, reachOf, toSquares, type Laid } from '../rummage/pockets';
 import type { Van } from '../scene/van';
 import { DRAWER, GRIDS, STOW, TOUCH } from '../tuning';
 import { cargoFor, type Cargo } from './cargo';
@@ -17,6 +18,8 @@ import { cargoFor, type Cargo } from './cargo';
 export const STOW_FOV = 38;
 const S = VAN.square;
 const K = STOW.packSquare;
+/** How much bigger your bag is drawn than it is beside a drawer. */
+const GROWN = K / DRAWER.square;
 type Side = 'van' | 'backpack';
 
 type Thing = Cargo & {
@@ -53,6 +56,8 @@ export type StowHooks = {
   readonly takenOut: () => void;
   /** Something was moved, so the van looks different from outside. */
   readonly moved: () => void;
+  /** It won't go there, and it isn't for want of room. */
+  readonly refused: (why: 'weapons') => void;
 };
 
 export type StowFrame = { readonly beside: boolean; readonly at: Vector3; readonly distance: number };
@@ -60,7 +65,9 @@ export type StowFrame = { readonly beside: boolean; readonly at: Vector3; readon
 export class Stow {
   readonly #things = new Map<string, Thing>();
   readonly #stage = new Group();
-  readonly #pack = new Group();
+  /** Your bag, and anything else you've got on that holds things. */
+  readonly #pack = new Kit();
+  #laid: readonly Laid[] = [];
   readonly #squares: Mesh;
   readonly #marks: [Mesh, Mesh];
   readonly #ray = new Raycaster();
@@ -79,11 +86,9 @@ export class Stow {
     readonly hooks: StowHooks,
   ) {
     van.bay.add(this.#stage);
-    const model = buildBackpack();
     // Its lining is level with the load floor, so that one plane does for both.
-    this.#pack.add(model);
-    this.#pack.scale.setScalar(K / DRAWER.square);
-    this.#pack.visible = false;
+    this.#pack.root.scale.setScalar(GROWN);
+    this.#pack.root.visible = false;
     this.#squares = new Mesh(new PlaneGeometry(VAN.long, VAN.wide), new MeshBasicMaterial({ map: once('chalk', chalk), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
     this.#squares.rotation.x = -Math.PI / 2;
     this.#squares.position.y = 0.006;
@@ -94,7 +99,7 @@ export class Stow {
       return mesh;
     };
     this.#marks = [mark(), mark()];
-    this.#stage.add(this.#pack, this.#squares, ...this.#marks);
+    this.#stage.add(this.#pack.root, this.#squares, ...this.#marks);
     this.refresh();
   }
 
@@ -190,10 +195,14 @@ export class Stow {
   frame(width: number, height: number, insets: { top: number; bottom: number; left: number; right: number }): StowFrame {
     const beside = width > height;
     this.#beside = beside;
-    const { cols, rows } = GRIDS.backpack;
-    const edge = VAN.skin + 0.13;
-    const along = [-VAN.long / 2 - 0.05, VAN.long / 2 + STOW.gap + (beside ? cols : rows) * K + 0.11] as const;
-    const across = VAN.wide / 2 + edge;
+    // Pockets go wherever there's room to spare: below the bag, or either side of it.
+    this.#laid = layOut(this.store.gridOf('backpack'), beside ? 'below' : 'sides');
+    this.#pack.wear(this.store.worn(), this.#laid);
+    const reach = reachOf(this.#laid);
+    const [before, after] = beside ? [-reach.left, reach.right] : [-reach.far, reach.near];
+    const along = [-VAN.long / 2 - 0.05, VAN.long / 2 + STOW.gap + (before + after) * GROWN + 0.11] as const;
+    const aside = Math.max(...(beside ? [-reach.far, reach.near] : [-reach.left, reach.right])) * GROWN + 0.07;
+    const across = Math.max(VAN.wide / 2 + VAN.skin + 0.13, aside);
     const [roomWide, roomTall] = [Math.max(width - insets.left - insets.right, 1), Math.max(height - insets.top - insets.bottom, 1)];
     const long = along[1] - along[0];
     const perMetre = beside ? Math.min(roomWide / long, roomTall / (across * 2)) : Math.min(roomTall / long, roomWide / (across * 2));
@@ -203,8 +212,8 @@ export class Stow {
     // On screen, x runs down in portrait and right in landscape.
     const at = beside ? new Vector3(middle - offX, 0, -offY) : new Vector3(middle - offY, 0, offX);
     const distance = height / 2 / perMetre / Math.tan((STOW_FOV * Math.PI) / 360);
-    this.#pack.position.set(VAN.long / 2 + STOW.gap + ((beside ? cols : rows) * K) / 2, 0, 0);
-    this.#pack.rotation.y = this.#packTurn;
+    this.#pack.root.position.set(VAN.long / 2 + STOW.gap + before * GROWN, 0, 0);
+    this.#pack.root.rotation.y = this.#packTurn;
     return { beside, at, distance };
   }
 
@@ -237,25 +246,36 @@ export class Stow {
     const slack = 0.12;
     if (Math.abs(x) < VAN.long / 2 + slack && Math.abs(z) < VAN.wide / 2 + 0.3) return 'van';
     if (this.#held) return null;
-    const { cols, rows } = GRIDS.backpack;
-    const [a, b] = this.#toSquares('backpack', x, z);
-    return a > -0.8 && b > -0.8 && a < cols + 0.8 && b < rows + 0.8 ? 'backpack' : null;
+    const at = this.#inPack(x, z);
+    return awayFrom(nearestTo(this.#laid, at.x, at.z), at.x, at.z) < DRAWER.square * 0.8 ? 'backpack' : null;
+  }
+
+  /** From the load floor to your bag's own measurements, counted from its middle. */
+  #inPack(x: number, z: number): Vector3 {
+    return new Vector3(x, 0, z).sub(this.#pack.root.position).applyAxisAngle(new Vector3(0, 1, 0), -this.#packTurn).divideScalar(GROWN);
   }
 
   #toSquares(side: Side, x: number, z: number): [number, number] {
-    const { cols, rows } = GRIDS[side];
+    const { cols, rows } = GRIDS.van;
     if (side === 'van') return [x / S + cols / 2, z / S + rows / 2];
-    const p = new Vector3(x, 0, z).sub(this.#pack.position).applyAxisAngle(new Vector3(0, 1, 0), -this.#packTurn);
-    return [p.x / K + cols / 2, p.z / K + rows / 2];
+    const at = this.#inPack(x, z);
+    return toSquares(nearestTo(this.#laid, at.x, at.z), at.x, at.z);
   }
 
   /** The middle of a spot, on the load floor or in the backpack. */
   #middleOf(side: Side, footprint: Packed['footprint'], spot: Spot): Vector3 {
-    const { cols, rows } = GRIDS[side];
+    if (side === 'backpack') {
+      const { x, z } = middleOf(this.#laid, footprint, spot);
+      return new Vector3(x, 0, z).multiplyScalar(GROWN).applyAxisAngle(new Vector3(0, 1, 0), this.#packTurn).add(this.#pack.root.position);
+    }
+    const { cols, rows } = GRIDS.van;
     const { cols: w, rows: h } = sides(footprint, spot.turned);
-    const [x, z] = [spot.col + w / 2 - cols / 2, spot.row + h / 2 - rows / 2];
-    if (side === 'van') return new Vector3(x * S, 0, z * S);
-    return new Vector3(x * K, 0, z * K).applyAxisAngle(new Vector3(0, 1, 0), this.#packTurn).add(this.#pack.position);
+    return new Vector3((spot.col + w / 2 - cols / 2) * S, 0, (spot.row + h / 2 - rows / 2) * S);
+  }
+
+  /** Whether whatever a spot is in has been turned a quarter to fit beside your bag. */
+  #round(side: Side, spot: Spot): boolean {
+    return side === 'backpack' && middleOf(this.#laid, { cols: 1, rows: 1 }, spot).round;
   }
 
   // Thumbs ------------------------------------------------------------------------------
@@ -362,7 +382,7 @@ export class Stow {
     const [cx, cy] = this.#toSquares(over, at.x, at.z);
     if (over === 'backpack' && !packable(this.store.get(thing.id).type)) return at;
     const from = grip.from.place === 'grid' && grip.from.space === over ? grip.from : null;
-    grip.plan = planDrop(GRIDS[over], this.store.packedIn(over), { id: thing.id, footprint, turned: grip.turned }, cx, cy, from);
+    grip.plan = planDrop(this.store.gridOf(over), this.store.packedIn(over), { id: thing.id, footprint, turned: grip.turned }, cx, cy, from);
     return at;
   }
 
@@ -382,6 +402,7 @@ export class Stow {
     }
     if (!plan || plan.kind === 'refuse') {
       thing.shake = 0.3;
+      if (plan && over === 'backpack' && partAt(this.store.gridOf(over), plan.spot.col)?.only && !typeOf(this.store.get(id).type).weapon) this.hooks.refused('weapons');
       return;
     }
     const spot: Location = { place: 'grid', space: over, ...plan.spot };
@@ -411,7 +432,7 @@ export class Stow {
       return;
     }
     if (from.place !== 'grid' || (from.space !== 'van' && from.space !== 'backpack')) return;
-    const spot = planTurn(GRIDS[from.space], this.store.packedIn(from.space), thing.id);
+    const spot = planTurn(this.store.gridOf(from.space), this.store.packedIn(from.space), thing.id);
     if (!spot) {
       thing.shake = 0.3;
       return;
@@ -441,7 +462,7 @@ export class Stow {
     const showPack = this.#open && !this.#held;
     this.#packIn = MathUtils.clamp(this.#packIn + (showPack ? dt : -dt) / 0.35, 0, 1);
     if (near === 0 && !this.#open) this.refresh();
-    this.#pack.visible = near > 0 && showPack;
+    this.#pack.root.visible = near > 0 && showPack;
     this.#squares.visible = near > 0;
     (this.#squares.material as MeshBasicMaterial).opacity = near * 0.62;
     let moving = changed;
@@ -452,7 +473,8 @@ export class Stow {
         this.hooks.dragging(!grip.over);
         const square = this.#sizeIn(grip.over === 'backpack' && thing.small ? 'backpack' : 'van', thing);
         const turned = grip.plan && grip.plan.kind !== 'refuse' ? grip.plan.spot.turned : grip.turned;
-        this.#ease(thing, at.setY(STOW.lift), this.#angleFor(grip.over ?? 'van', turned, thing.angle), square, dt, 32);
+        const round = !!grip.plan && !!grip.over && this.#round(grip.over, grip.plan.spot);
+        this.#ease(thing, at.setY(STOW.lift), this.#angleFor(grip.over ?? 'van', turned, thing.angle, round), square, dt, 32);
         moving = true;
       } else if (this.#settle(thing, dt)) moving = true;
     }
@@ -470,8 +492,8 @@ export class Stow {
     return small ? DRAWER.square * MathUtils.lerp(1, grow, near) : S;
   }
 
-  #angleFor(side: Side, turned: boolean, now: number): number {
-    const base = (turned ? Math.PI / 2 : 0) + (side === 'backpack' ? this.#packTurn : 0);
+  #angleFor(side: Side, turned: boolean, now: number, round = false): number {
+    const base = (turned !== round ? Math.PI / 2 : 0) + (side === 'backpack' ? this.#packTurn : 0);
     // Half a turn looks the same to the squares, so take whichever way is nearer.
     return base + Math.round((now - base) / Math.PI) * Math.PI;
   }
@@ -495,7 +517,7 @@ export class Stow {
       thing.shake -= dt;
       goal.x += Math.sin(thing.shake * 62) * Math.max(thing.shake, 0) * 0.16;
     }
-    return this.#ease(thing, goal, this.#angleFor(side, location.turned, thing.angle), this.#sizeIn(side, thing), dt, 17) || thing.shake > 0;
+    return this.#ease(thing, goal, this.#angleFor(side, location.turned, thing.angle, this.#round(side, location)), this.#sizeIn(side, thing), dt, 17) || thing.shake > 0;
   }
 
   #ease(thing: Thing, goal: Vector3, angle: number, size: number, dt: number, speed: number): boolean {
@@ -521,7 +543,7 @@ export class Stow {
       const side = grip.over!;
       const size = side === 'van' ? S : K;
       const { cols, rows } = sides(footprint, spot.turned);
-      const swap = side === 'backpack' && !this.#beside;
+      const swap = side === 'backpack' && !this.#beside !== this.#round(side, spot);
       mesh.position.copy(this.#middleOf(side, footprint, spot)).setY(0.012);
       mesh.scale.set((swap ? rows : cols) * size - 0.02, (swap ? cols : rows) * size - 0.02, 1);
       const material = mesh.material as MeshBasicMaterial;

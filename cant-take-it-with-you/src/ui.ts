@@ -9,9 +9,9 @@ import { PLACING, TOUCH } from './tuning';
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
 
 /** "Jumper (Blue)". Nothing longer. */
-export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part' | 'level' | 'worn' | 'growing'>): string {
+export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part' | 'level' | 'worn' | 'growing' | 'torn'>): string {
   const { name, detail } = namedFor(item) ?? nameOf(item.type, item.variation, item.part);
-  const words = [detail, item.part ? null : howFull(item), isWorn(item) ? typeOf(item.type).weapon!.worn : null].filter(Boolean).join(', ');
+  const words = [detail, item.part ? null : howFull(item), isWorn(item) ? typeOf(item.type).weapon!.worn : null, item.torn ? 'Torn' : null].filter(Boolean).join(', ');
   return words ? `${name} (${words})` : name;
 }
 
@@ -36,7 +36,7 @@ function howFull({ type, level }: Pick<Item, 'type' | 'level'>): string | null {
   return meals ? `${meals} meal${meals > 1 ? 's' : ''}` : 'Empty';
 }
 
-export type Press = 'main' | 'door' | 'other' | 'tip' | 'bag' | 'close' | 'use' | 'first' | 'second';
+export type Press = 'worn' | 'belt' | 'main' | 'door' | 'other' | 'tip' | 'bag' | 'close' | 'use' | 'first' | 'second';
 
 export type Shown = {
   /** Beside the buttons: what they would act on. */
@@ -157,6 +157,8 @@ export class Buttons {
   readonly #turn = find('#turn');
   readonly #tip = find('#tip');
   readonly #bag = find('#bag');
+  readonly #worn = find('#worn');
+  readonly #belt = find('#belt');
   readonly #close = find('#close');
   readonly #use = find('#use');
   readonly #first = find('#first');
@@ -174,8 +176,9 @@ export class Buttons {
     wire(this.#bag, 'bag');
     wire(this.#close, 'close');
     wire(this.#use, 'use');
+    wire(this.#worn, 'worn');
     // These go off as a thumb comes down, not as it leaves.
-    for (const [button, press] of [[this.#first, 'first'], [this.#second, 'second']] as const) {
+    for (const [button, press] of [[this.#first, 'first'], [this.#second, 'second'], [this.#belt, 'belt']] as const) {
       button.addEventListener('pointerdown', () => onPress(press), { signal });
       button.addEventListener('click', (event) => event.detail === 0 && onPress(press), { signal });
       button.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
@@ -231,6 +234,18 @@ export class Buttons {
     // The pause button comes and goes with the rest of them, and is never there by itself.
     const { main, door, other, turn, tip, bag, close, use, first } = shown;
     document.body.classList.toggle('bare', !(main || door || other || turn || tip || bag || close || use || first));
+  }
+
+  /** The way to what you're wearing, and what's on your belt or could go there. */
+  about(shown: boolean, belt: string | null): void {
+    this.#worn.hidden = !shown;
+    this.#belt.hidden = !belt;
+    if (belt && this.#belt.textContent !== belt) this.#belt.textContent = belt;
+  }
+
+  /** What's on your back, on the button. */
+  wear(draw: (canvas: HTMLCanvasElement) => void): void {
+    draw(this.#worn.querySelector('canvas')!);
   }
 
   /** How far along a job is, from 0 to 1, or null when there isn't one. */

@@ -1,6 +1,7 @@
 /** What you're carrying. It rides where it would go if you let go, so you place it by looking. */
 import { Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3 } from 'three';
-import { clothMaterial, hangingPose, solidOf, type Posed } from '../art/shapes';
+import { clothMaterial } from '../art/fabrics';
+import { hangingPose, solidOf, type Posed } from '../art/shapes';
 import { restsOf, typeOf } from '../items/catalogue';
 import type { Item } from '../items/store';
 import { clothMesh, relightCloth } from '../rummage/look';
@@ -232,7 +233,7 @@ export class Hands {
     if (cloth) {
       if (this.#cloth) return;
       this.#inner.clear();
-      const mesh = clothMesh(this.world.clothFor(item.id), clothMaterial(model, variations[item.variation]!.look));
+      const mesh = clothMesh(this.world.clothFor(item.id), clothMaterial(model, variations[item.variation]!.look, item.torn));
       this.#cloth = { mesh, fold: this.#rest === FOLDED ? 1 : 0 };
       this.#drawing.position.set(0, 0, 0);
       this.#drawing.quaternion.identity();

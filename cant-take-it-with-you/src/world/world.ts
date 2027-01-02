@@ -252,6 +252,39 @@ export class World {
     if (to.place !== 'world') this.onMoved(id);
   }
 
+  /** Where something would be left if it took another thing's place: folded up if it's cloth, and hung up if that was. */
+  inPlaceOf(id: string, old: Item): Placed {
+    const placed = this.#placed(id);
+    const { low, high } = this.boxOf(id);
+    const facing = new Quaternion(...placed.turn);
+    const turn = turnOf(new Quaternion().setFromAxisAngle(UP, 2 * Math.atan2(facing.y, facing.w)));
+    if (placed.wall && typeOf(old.type).hangs) return { ...placed, turn, rest: 0 };
+    const rest = typeOf(old.type).cloth ? FOLDED : 0;
+    return { place: 'world', at: [(low.x + high.x) / 2, low.y, (low.z + high.z) / 2], turn, rest, wall: false, ...this.#site };
+  }
+
+  /** You've changed into something that was out here. What you had on is left where it was, or beside you if it won't go there. */
+  change(id: string, moves: Readonly<Record<string, Location>>, off: string | null, feet: Vector3, yaw: number): void {
+    const box = this.boxOf(id);
+    this.solids.remove(id);
+    for (const known of [this.loose, this.shapes, this.#before]) known.delete(id);
+    this.store.move(moves);
+    this.#grounds = null;
+    this.onMoved(id);
+    this.#disturb(box.low, box.high);
+    const to = off === null ? null : this.store.get(off).location;
+    if (off === null || to?.place !== 'world') return;
+    const turn = new Quaternion(...to.turn);
+    const at = new Vector3(...to.at);
+    const stuck = to.wall ? null : this.solids.overlap(this.posedFor(this.store.get(off), to.rest), at, turn, true);
+    if (stuck && stuck.deep > 0.02) {
+      this.spill(off, to.rest, feet, yaw, turn);
+      return;
+    }
+    this.#put(off, to);
+    if (!to.wall && !this.steadyNow(off)) this.#release(off);
+  }
+
   /** Takes furniture apart into boxes, which are left where it stood, or as near as there's room. None if there isn't any. */
   takeApart(id: string): string[] {
     const { type, variation, location } = this.store.get(id);

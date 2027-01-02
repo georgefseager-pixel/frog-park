@@ -516,7 +516,10 @@ async function start() {
       if (down) {
         // What's in the drawer and the backpack goes on top, where it can move. If it were in the picture too, or its shadow, that would stay behind.
         game.light.stir();
+        // Only the floor, when it's what you're wearing that you're looking at.
+        view.root.visible = !game.lookingAtYou;
         game.rummage.bare(() => renderer.render(scene, camera));
+        view.root.visible = true;
         backdrop.take(renderer);
         // The shadows next are only what's in the drawer, whether or not the room was drawn.
         game.light.stir();

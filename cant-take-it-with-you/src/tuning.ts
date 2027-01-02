@@ -3,18 +3,58 @@
  * Values come from design.md. Add a phase's numbers when that phase is built.
  */
 
-/** `shape` is for one that isn't square: the first column each row has, and the one after its last. */
-export type GridSize = { readonly cols: number; readonly rows: number; readonly shape?: readonly (readonly [from: number, to: number])[] };
+/**
+ * `shape` is for one that isn't square: the first column each row has, and the one after its last. `more` is whatever
+ * else you've got on that holds things. Each of those is a grid of its own, and nothing lies across two of them.
+ */
+export type GridSize = {
+  readonly cols: number;
+  readonly rows: number;
+  readonly shape?: readonly (readonly [from: number, to: number])[];
+  readonly more?: readonly Pocket[];
+};
+/** `only` is for a loop on a belt, which a tin of beans would fall out of. */
+export type Pocket = { readonly key: PocketKey; readonly cols: number; readonly rows: number; readonly only?: 'weapon' };
+export type PocketKey = keyof typeof POCKETS;
+/** The column each pocket is counted from, a long way past the bag's own, so that everywhere you can put something has a number. */
+export const POCKETS = { left: 10, right: 20, waist: 30, coatLeft: 40, coatRight: 50 } as const;
 
-/** Packing grids, in squares. */
-export const GRIDS = {
+/** What bags hold, in squares. Each is the shape of the bag. */
+export const BAGS = {
   /** Narrower at the top, with its bottom corners cut off. */
-  backpack: { cols: 6, rows: 6, shape: [[1, 5], [0, 6], [0, 6], [0, 6], [0, 6], [1, 5]] },
-  hikingRucksack: { cols: 7, rows: 6 },
+  rucksack: { cols: 6, rows: 6, shape: [[1, 5], [0, 6], [0, 6], [0, 6], [0, 6], [1, 5]] },
+  schoolBag: { cols: 6, rows: 6 },
+  /** Long and low. */
+  holdall: { cols: 8, rows: 5 },
+  /** Tall, with a pocket down each side long enough for a cricket bat. */
+  hikingRucksack: { cols: 5, rows: 6, more: [{ key: 'left', cols: 1, rows: 5 }, { key: 'right', cols: 1, rows: 5 }] },
+  bigRucksack: { cols: 8, rows: 7, shape: [[1, 7], [0, 8], [0, 8], [0, 8], [0, 8], [0, 8], [1, 7]] },
+} as const satisfies Record<string, GridSize>;
+
+/** Packing grids, in squares. `backpack` is the bag you start with: see `ItemStore.gridOf` for the one you've got on. */
+export const GRIDS = {
+  backpack: BAGS.rucksack,
   hatchback: { cols: 8, rows: 6 },
   van: { cols: 11, rows: 8 },
   horsebox: { cols: 10, rows: 6 },
 } as const satisfies Record<string, GridSize>;
+
+/** What your clothes do. Each is a share of what it would be without them. */
+export const WEAR = {
+  /** Easier to hurt in a torn one. */
+  torn: 1.25,
+  /** Tougher, and much tougher. */
+  leather: 0.75,
+  helmet: 0.45,
+  /** How far off your footsteps are heard. */
+  slippers: 0.55,
+  clanking: 2.1,
+  flapping: 1.5,
+  /** What running takes out of you. */
+  runners: 0.7,
+  /** How likely it is to tear, each time one of them gets you. */
+  tears: { thin: 0.5, thick: 0.3, leather: 0.12 },
+} as const;
 
 /** How big one square of a vehicle's floor is, in metres. Backpack squares are `DRAWER.square`. */
 export const VAN_SQUARE = 0.25;

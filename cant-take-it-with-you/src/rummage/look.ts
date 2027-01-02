@@ -9,7 +9,8 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import { clothMaterial, seedOf, solidOf } from '../art/shapes';
+import { clothMaterial } from '../art/fabrics';
+import { seedOf, solidOf } from '../art/shapes';
 import { typeOf, type TypeKey } from '../items/catalogue';
 import { makeRng } from '../rng';
 import { DRAWER } from '../tuning';
@@ -105,8 +106,8 @@ export class Look {
   readonly body: Body;
   #cloth: Mesh | null = null;
 
-  /** `state` is how it looks for what's in it. */
-  constructor(id: string, type: TypeKey, variation: number, state: readonly number[] = []) {
+  /** `state` is how it looks for what's in it, and `torn` whether it's been ripped. */
+  constructor(id: string, type: TypeKey, variation: number, state: readonly number[] = [], torn = false) {
     const { model, cloth, variations } = typeOf(type);
     if (!cloth) {
       const solid = solidOf(type, variation, undefined, state);
@@ -120,7 +121,7 @@ export class Look {
       return;
     }
     const made = clothOf(id, type);
-    this.object = this.#cloth = clothMesh(made, clothMaterial(model, variations[variation]!.look));
+    this.object = this.#cloth = clothMesh(made, clothMaterial(model, variations[variation]!.look, torn));
     this.body = new Body(id, made.profile, made);
   }
 

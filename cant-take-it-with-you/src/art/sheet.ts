@@ -1,6 +1,6 @@
 /**
  * Lays out every item and variation. Run `npm run dev` and open art.html.
- * `people=idle,chase` shows the zombies instead, and `travel=right` a picture for the drive. `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, `stand` for how they look in a room, `open` for furniture, and `state=1,4;2,4` for what's in it or whether it's on.
+ * `people=idle,chase` shows the zombies instead, and `travel=right` a picture for the drive. `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, `torn`, `stand` for how they look in a room, `open` for furniture, and `state=1,4;2,4` for what's in it or whether it's on.
  */
 import {
   ACESFilmicToneMapping,
@@ -64,7 +64,7 @@ function showItems(): void {
   table.receiveShadow = true;
 
   const drawn = all.map(({ type, variation }, i) => {
-    const look = new Look(`${i}`, type, variation);
+    const look = new Look(`${i}`, type, variation, [], query.has('torn'));
     const { body } = look;
     if (body.cloth) {
       const pile = new Pile(0.6, 0.6, 0.3);

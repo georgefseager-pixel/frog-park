@@ -151,3 +151,9 @@ export function putAway(texture: Texture): void {
     },
   });
 }
+
+/** Paints one from `once` again, because what it's a picture of has changed, and hands it straight over. */
+export function repaint(texture: Texture): void {
+  putAway(texture);
+  send?.(texture);
+}

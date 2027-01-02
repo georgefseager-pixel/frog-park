@@ -9,11 +9,10 @@ export function carryNoise(kilograms: number): number {
   return within(from + perKilogram * kilograms, least, most);
 }
 
-/** A footstep. `laden` is the weight of any furniture you've got hold of. Creeping along is quieter, and hurrying isn't. */
-export function stepNoise(speed: number, running: boolean, laden: number | null): number {
-  if (laden !== null) return Math.max(carryNoise(laden), running ? NOISE_METRES.run : 0);
-  if (running) return NOISE_METRES.run;
-  return NOISE_METRES.walk * within(speed / BODY.walkSpeed, 0.4, 1);
+/** A footstep. `laden` is the weight of any furniture you've got hold of, and `shod` how much louder what you're wearing makes it. Creeping along is quieter, and hurrying isn't. */
+export function stepNoise(speed: number, running: boolean, laden: number | null, shod = 1): number {
+  const step = (running ? NOISE_METRES.run : NOISE_METRES.walk * within(speed / BODY.walkSpeed, 0.4, 1)) * shod;
+  return laden === null ? step : Math.max(carryNoise(laden), running ? step : 0);
 }
 
 /** Something landing, `speed` in metres a second. Setting a thing down with care is much quieter than dropping it. */
