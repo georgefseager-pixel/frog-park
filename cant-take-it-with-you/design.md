@@ -157,6 +157,7 @@ You pick a region, and the game generates a new street there. The region tells y
 | City centre | High | Offices, coffee shops, expensive homes, department stores, museums | Espresso machines, art, designer furniture, rare finds |
 
 - **On a map.** Setting off opens an old folding map with the places ringed in biro. Each says how dangerous it is, what’s likely to be there and how much fuel it takes. The nearest can always be chosen, however little is left.
+- **The estate is for the van.** Its buildings have yards to drive into and wide shutters to back up to, and much of what’s in them is too big to carry far. Storage units are padlocked, one story to each: a house move that never finished, a band’s things, a gym, a market trader with forty of the same bear. Bolt cutters are quick and fairly quiet, a crowbar is louder, and forcing one by hand is slow and loud.
 - **Likely, never certain.** Any building can appear in any region at low odds, so a village might have a tiny museum.
 - **No permanent landmarks.** If you leave a museum half-searched, it’s gone. Another will turn up eventually, with different things in it.
 
@@ -556,7 +557,7 @@ Only food and water are compulsory. Comfort and boredom make the rest worth havi
 | A record player | Power, records | A search through every shelf of records you pass |
 | A camping stove | Gas canisters | Hot meals from tins and dried food |
 | A dead houseplant | Seeds, and a little water each day | A plant of your own, and then a windowsill of them |
-| Planters | Seeds, compost, water | A slow supply of fresh food |
+| Planters | Seeds, compost, water | A slow supply of fresh food: three pickings from each bag of compost |
 | A bucket, a saucepan, a water butt | Leaving outdoors, and a bit of rain | Free water, now and then |
 | Hens or a cat | Feed | Eggs, or simply a cat |
 | Too many gnomes | Another bookcase | A bigger space problem |

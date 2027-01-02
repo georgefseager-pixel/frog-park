@@ -755,13 +755,13 @@ export class World {
     return [...this.#forWheels, ...this.doors.blocks[0], ...(this.#gateShut ? [this.#gateShut] : [])];
   }
 
-  /** Furniture left out of doors that it's up against, or will be within `more` metres. */
+  /** Furniture left out of doors that it's up against, or will be within `more` metres. Not the boots of cars, which are going nowhere. */
   againstVan(more: number, at: VanPose = this.#van): string[] {
     const outline = vanBlock(at, more);
     const found: string[] = [];
     for (const id of this.solids.ids()) {
-      const { kind, walkOn } = typeOf(this.store.get(id).type);
-      if (kind !== 'furniture' || walkOn) continue;
+      const { kind, walkOn, fixed } = typeOf(this.store.get(id).type);
+      if (kind !== 'furniture' || walkOn || fixed) continue;
       const { low, high } = this.solids.box(id);
       const [x, z] = [(low.x + high.x) / 2, (low.z + high.z) / 2];
       if (Math.abs(x - at.x) > 7 || Math.abs(z - at.z) > 7 || low.y > 1.2 || roomAt(this.plan, x, z) >= 0) continue;

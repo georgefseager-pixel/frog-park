@@ -144,6 +144,18 @@ describe('on a street', () => {
   });
 });
 
+describe('driving into the back of one', () => {
+  it('never knocks the boot off it', () => {
+    const { world, cars } = street(3);
+    fitBoots(world);
+    for (const car of cars) {
+      const { x, z, yaw } = carOf(car);
+      for (const near of [0.3, 0, -0.4]) expect(world.againstVan(0.5, { x: x + Math.sin(yaw) * near, z: z + Math.cos(yaw) * near, yaw: yaw + Math.PI })).toEqual([]);
+    }
+    world.free();
+  });
+});
+
 describe('the lid', () => {
   it.each(CAR_STYLES)('of a %s lies flush with the car, and clears your head when it’s up', (style) => {
     const unit = UNITS.carBoot!(`${style}-${CAR_PAINTS[0]}`);
