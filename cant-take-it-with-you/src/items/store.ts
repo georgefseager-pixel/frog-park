@@ -69,7 +69,7 @@ export type Item = {
 export const isWorn = ({ type, worn = 0 }: Pick<Item, 'type' | 'worn'>): boolean => worn >= (typeOf(type).weapon?.lasts ?? Infinity) * FIGHT.shows;
 
 /** What can be written on something as it's used. */
-export type Mark = { readonly [K in 'level' | 'on' | 'plug' | 'best' | 'variation' | 'worn' | 'locked' | 'growing' | 'torn']?: Item[K] | null };
+export type Mark = { readonly [K in 'level' | 'on' | 'plug' | 'best' | 'variation' | 'worn' | 'locked' | 'growing' | 'torn' | 'part']?: Item[K] | null };
 
 /** It's only been knocked or shuffled along a bit, which doesn't pull a plug out. */
 const nudged = (from: Location, to: Location): boolean =>

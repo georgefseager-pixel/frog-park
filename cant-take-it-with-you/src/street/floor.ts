@@ -1,5 +1,5 @@
 /** One room's floor, while it's being furnished: what's taken, what has to stay clear, and whether you can still get about. */
-import { BATH, COUNTER, houseOf, inGarden, LAVATORY, RAIL, upright, wellOf, windowsOf, type Plan, type RoomPlan, type Side } from '../house/plan';
+import { BATH, COUNTER, houseOf, inGarden, isShutter, LAVATORY, LUMPS, RAIL, roomOf, upright, wellOf, windowsOf, type Plan, type RoomPlan, type Side } from '../house/plan';
 import { BODY } from '../tuning';
 
 export type Rect = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
@@ -71,8 +71,9 @@ export class Floor {
         const inwards = side === 'front' || side === 'left' ? 1 : -1;
         const door = plan.doors.find(({ x, z, along, kind: sort, y = 0 }) => !inGarden(sort) && Math.abs(y - (room.y ?? 0)) < 1 && Math.abs((along === 'x' ? x : z) - at) < 0.1 && Math.abs((along === 'x' ? z : x) - line) < 0.32 && (along === 'x') === !upright(side));
         // A door swings through a square as deep as it's wide. Without one, or on its other side, you only need to get by.
-        const swings = door && door.into === inwards;
-        const deep = swings ? width + 0.06 : 0.72;
+        // Shutters go up out of the way, but nobody stands anything in front of one.
+        const swings = door && door.into === inwards && !isShutter(door);
+        const deep = swings ? width + 0.06 : door && isShutter(door) && width > 2 ? 2.2 : 0.72;
         const [a, b] = [at - width / 2 - 0.06, at + width / 2 + 0.06];
         const [near, far] = [line, line + inwards * deep].sort((p, q) => p - q) as [number, number];
         const rect = upright(side) ? { x0: near, x1: far, z0: a, z1: b } : { x0: a, x1: b, z0: near, z1: far };
@@ -134,6 +135,11 @@ export class Floor {
       // Room to stand at it, and to open what's under it.
       const reach = 0.66;
       this.keep(side === 'back' ? { ...rect, z0: rect.z0 - reach, z1: rect.z0 } : side === 'front' ? { ...rect, z0: rect.z1, z1: rect.z1 + reach } : side === 'left' ? { ...rect, x0: rect.x1, x1: rect.x1 + reach } : { ...rect, x0: rect.x0 - reach, x1: rect.x0 });
+    }
+    for (const lump of plan.lumps) {
+      if (roomOf(plan, lump) !== index) continue;
+      const [long, , wide] = LUMPS[lump.kind];
+      this.#block(lump.turn ? around(lump.x, lump.z, wide, long) : around(lump.x, lump.z, long, wide));
     }
     if (house.bathroom === index) {
       this.#block({ x0, x1, z0: z1 - BATH.wide, z1 });

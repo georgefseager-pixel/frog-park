@@ -481,6 +481,34 @@ export const ESTATE = {
   /** How often there's a fence with a gate in it across one of the gaps, and somebody's car left at the front. */
   fenced: 0.6,
   parked: 0.7,
+  /** And one on the floor of the workshop. */
+  mending: 0.75,
+} as const;
+
+/** What's left behind the shutters. */
+export const PREMISES_LEFT = {
+  /** How often a big shutter's been left up, and somebody's storage unit isn't locked any more, or never was let. */
+  up: 0.24,
+  gotInto: 0.12,
+  toLet: 0.12,
+  /** A water cooler in an office, and whether there's anything in it. And a vending machine, and how much of that. */
+  cooler: 0.5,
+  coolerFull: 0.3,
+  vendor: 0.45,
+  vending: 0.4,
+  /** How full the racking is, how many piles of boxes there are, and how many things come in each. */
+  racks: 0.62,
+  stacks: [4, 7],
+  carton: [2, 4],
+  /** How many pieces of furniture are still flat in their boxes. */
+  flatPacked: [3, 5],
+  trafficLight: 0.35,
+  /** What somebody put by, and how much of it is still there. */
+  hoard: 0.5,
+  /** Whether whoever looked after the storage units kept something for when people lost their keys. */
+  cutters: 0.55,
+  /** The most there ever is of some things on the racking in one building. */
+  most: { tin: 5, bottle: 5, jar: 3, packet: 3, longLife: 3, batteries: 3, television: 2, recordPlayer: 1, filmPlayer: 2, espresso: 1, lantern: 2, jerrycan: 1, crowbar: 1, sledgehammer: 1, boltCutters: 2, compost: 4, planter: 2, radio: 3, boxSet: 2, cartridge: 2, giantToy: 1, bandage: 3, divingHelmet: 1, toolBelt: 1 } as Readonly<Record<string, number>>,
 } as const;
 
 /** Toys and ornaments in people's houses, as chances for each house unless it says. */

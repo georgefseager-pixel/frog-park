@@ -14,7 +14,7 @@ import {
   TubeGeometry,
   Vector3,
 } from 'three';
-import { doorOf, isOuthouse, linesOf, OUTER, outhousesOf, outhouseWalls, SIDES, topOf, upright, wallsOf, YARD, type Fence, type HousePlan, type Plan } from '../house/plan';
+import { doorOf, isOuthouse, linesOf, OUTER, outhousesOf, outhouseWalls, roomOf, SIDES, topOf, upright, wallsOf, YARD, type Fence, type HousePlan, type Plan } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
 import { buildCompound, type Yard } from './compound';
 import { box, brass, gloss, joined, lit, matt, paintwork, panel, shadeOnly, wall, type Spot } from './kit';
@@ -454,7 +454,7 @@ export function buildYard(plan: Plan): Yard {
     else if (kind === 'palisade') root.add(palisade(fence));
     else root.add(hedge(at - YARD.hedge.thick / 2, at + YARD.hedge.thick / 2, from, to, YARD.hedge.high, green));
   });
-  for (const lump of plan.lumps) root.add(drawLump(lump, green, plan, isOuthouse(lump.kind) && doorOf(plan, lump) < 0));
+  for (const lump of plan.lumps) if (roomOf(plan, lump) < 0) root.add(drawLump(lump, green, plan, isOuthouse(lump.kind) && doorOf(plan, lump) < 0));
   // Posts for the gates to hang on and shut against.
   for (const { kind, x, z, width, height } of plan.doors) {
     if (kind === 'gate') for (const side of [-1, 1]) root.add(box([0.09, height + 0.14, 0.09], [x + side * (width / 2 + 0.05), ground + (height + 0.14) / 2, z], works ? painted('#6e736d', 0.4) : use.ply));

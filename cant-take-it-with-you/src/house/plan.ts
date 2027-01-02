@@ -1123,6 +1123,9 @@ export function wallsOf({ plot, gate, drive, shop, unit }: HousePlan): (readonly
 /** Every stretch of low wall that can be got over, clear of the posts at its ends. None at home, where there's a fence. */
 export const lowWalls = (plan: Plan): (readonly [number, number])[] => (plan.fence ? [] : plan.houses.flatMap(wallsOf).map(([a, b]) => [a + 0.5, b - 0.5] as const).filter(([a, b]) => b > a));
 
+/** The room one of these stands in, for a fork-lift in a warehouse or a car that was being mended, or -1 for anything out of doors. */
+export const roomOf = ({ rooms }: Pick<Plan, 'rooms'>, { x, z, y }: Lump): number => (y === 0 ? rooms.findIndex((room) => !room.y && x > room.x0 && x < room.x1 && z > room.z0 && z < room.z1) : -1);
+
 /** Whether one of these stands in the road, or up on the pavement or the grass. */
 export const footOf = ({ kind, y }: Lump): number => y ?? (['car', 'skip', 'works', 'branch', 'lorry'].includes(kind) ? YARD.road : YARD.ground);
 

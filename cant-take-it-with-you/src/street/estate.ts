@@ -55,7 +55,7 @@ export const PREMISES: Readonly<Record<Works, Sketch>> = {
       ['depot', 8.3, 9.3, 1.4, 5.4],
       ['depot', 8.3, 9.3, 7, 11],
     ],
-    finish: { depot: ['sheeting', 'concrete'], hall: ['plain', 'lino', '#e4e6e2'], landing: ['plain', 'carpet', '#e4e6e2'], office: ['plain', 'carpet', '#e8e6dc'], stock: ['plain', 'carpet', '#e4e2da'], store: ['plain', 'lino', '#dcdcd4'], kitchen: ['plain', 'lino', '#e2e6dc'] },
+    finish: { depot: ['sheeting', 'concrete'], hall: ['painted', 'lino', '#e4e6e2'], landing: ['painted', 'carpet', '#e4e6e2'], office: ['painted', 'carpet', '#e8e6dc'], stock: ['painted', 'carpet', '#e4e2da'], store: ['painted', 'lino', '#dcdcd4'], kitchen: ['painted', 'lino', '#e2e6dc'] },
     washroom: true,
   },
   // Somebody's idea of eleven living rooms, all in one, behind plate glass.
@@ -91,7 +91,7 @@ export const PREMISES: Readonly<Record<Works, Sketch>> = {
     high: { showroom: 3.4, depot: 3.9 },
     eaves: 4.1,
     rooflights: [['depot', 13.9, 14.9, 1.2, 5.2]],
-    finish: { showroom: ['plain', 'boards', '#eeeae0'], depot: ['sheeting', 'concrete'], office: ['plain', 'carpet', '#e4e6e2'], kitchen: ['plain', 'lino', '#e2e6dc'] },
+    finish: { showroom: ['painted', 'boards', '#eeeae0'], depot: ['sheeting', 'concrete'], office: ['painted', 'carpet', '#e4e6e2'], kitchen: ['painted', 'lino', '#e2e6dc'] },
     washroom: true,
   },
   // Ten locked doors, and no telling.
@@ -136,7 +136,7 @@ export const PREMISES: Readonly<Record<Works, Sketch>> = {
       ['passage', 4.2, 5.14, 5.4, 7.6],
       ['passage', 4.2, 5.14, 10.8, 13],
     ],
-    finish: { hall: ['plain', 'lino', '#e6e8e4'], passage: CONCRETE, locker: CONCRETE },
+    finish: { hall: ['painted', 'lino', '#e6e8e4'], passage: CONCRETE, locker: CONCRETE },
   },
   // Where things got mended.
   workshop: {
@@ -176,7 +176,7 @@ export const PREMISES: Readonly<Record<Works, Sketch>> = {
       ['depot', 6.7, 7.7, 1.2, 4.8],
       ['depot', 6.7, 7.7, 6.2, 9.6],
     ],
-    finish: { depot: ['sheeting', 'concrete', '#e9e7df'], hall: ['plain', 'lino', '#dfe2dc'], office: ['plain', 'carpet', '#e6e0d0'], store: ['plain', 'lino', '#dcdcd4'] },
+    finish: { depot: ['sheeting', 'concrete', '#e9e7df'], hall: ['painted', 'lino', '#dfe2dc'], office: ['painted', 'carpet', '#e6e0d0'], store: ['painted', 'lino', '#dcdcd4'] },
     washroom: true,
   },
 };
@@ -236,6 +236,26 @@ export function estate(seed: number): StreetPlan {
   }
   fences.push({ kind: 'palisade', along: 'x', at: end, from: 0, to: x });
   fences.push({ kind: 'palisade', along: 'z', at: 0, from: fronts[0]! + 0.5, to: end }, { kind: 'palisade', along: 'z', at: x, from: fronts.at(-1)! + 0.5, to: end });
+
+  // Indoors: something half way through being moved, and somebody's car that was going to be ready on Thursday.
+  built.forEach(({ house }, i) => {
+    const { outer } = house;
+    const shutters = house.doors.filter(({ kind, z }) => kind === 'shutter' && Math.abs(z - outer.z0) < 0.3).map(({ x: at }) => at);
+    const inside = (kind: Lump['kind'], at: number, z: number, turn: 0 | 1 = 0) => lumps.push({ kind, x: at, z: outer.z0 + z, turn, seed: any(), y: 0 });
+    if (chosen[i] === 'warehouse') {
+      const middle = (shutters[0]! + shutters[1]!) / 2;
+      inside('forklift', middle, 3.5);
+      if (rng() < 0.8) inside('pallets', middle, 1.25);
+    } else if (chosen[i] === 'workshop') {
+      if (rng() < ESTATE.mending) inside('car', shutters[Math.floor(rng() * 2)]!, 3.9, 1);
+      // In the back corner that's furthest from the way out.
+      const { x0, x1, z1 } = house.rooms.find(({ name }) => name === 'depot')!;
+      const back = house.doors.find(({ kind }) => kind === 'back')!.x;
+      const [corner, along] = back - x0 > x1 - back ? [x0, 1] : [x1, -1];
+      if (rng() < 0.7) inside('tyres', corner + along * 0.5, z1 - outer.z0 - 0.5);
+      if (rng() < 0.6) inside('drums', corner + along * 1.65, z1 - outer.z0 - 0.45);
+    }
+  });
 
   houses.forEach((house) => {
     const { outer, drive, plot, gate } = house;

@@ -35,7 +35,7 @@ const LOOSE: Odds = { fuse: 3, clockKey: 2, batteries: 1.5, canister: 1, cartrid
 /** What somebody might leave on the floor. Everything else is on top of something, or put away. */
 const FLOOR: readonly TypeKey[] = ['campingStove', 'lantern', 'canister', 'extensionLead', 'console', 'controller', 'cartridge'];
 /** What people keep bits and pieces in. */
-const DRAWERS: readonly TypeKey[] = ['kitchenDrawers', 'sideboard', 'cabinet', 'chest', 'bedside', 'cardboardBox', 'larder', 'kitchenCupboard'];
+const DRAWERS: readonly TypeKey[] = ['kitchenDrawers', 'sideboard', 'cabinet', 'chest', 'bedside', 'cardboardBox', 'larder', 'kitchenCupboard', 'desk', 'filingCabinet', 'toolChest', 'toolbox'];
 
 export type Prizes = {
   /** Litres in the tank of each parked car, by its place in the plan. */

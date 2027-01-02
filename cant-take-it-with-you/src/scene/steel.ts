@@ -77,7 +77,7 @@ const sheetingPicture = (): Texture =>
       ribs(ctx, 5, '#c4c5bd', { lit: 'rgba(255,255,250,0.35)', dark: 'rgba(50,54,54,0.3)', share: 0.3 });
       const up = (metres: number) => 1024 - (metres / LINED.tall) * 1024;
       const top = up(LINED.blocks);
-      ctx.fillStyle = '#a6a596';
+      ctx.fillStyle = '#bcbbad';
       ctx.fillRect(0, top, 256, 1024 - top);
       const row = (0.225 / LINED.tall) * 1024;
       for (let y = 1024, k = 0; y > top; y -= row, k++) {
@@ -90,7 +90,7 @@ const sheetingPicture = (): Texture =>
         for (let col = 0; col < 4; col++) ctx.fillRect((col * 64 + (k % 2) * 32) % 256, y - row, 1.6, row);
       }
       // A band of darker paint along the bottom of it, where it gets knocked.
-      ctx.fillStyle = 'rgba(70,84,86,0.5)';
+      ctx.fillStyle = 'rgba(84,104,108,0.45)';
       ctx.fillRect(0, up(1.1), 256, 1024 - up(1.1));
       ctx.fillStyle = 'rgba(222,190,90,0.55)';
       ctx.fillRect(0, up(1.16), 256, up(1.1) - up(1.16));
@@ -208,7 +208,23 @@ export const cladding = (colour: string) => stuff('cladding', colour, claddingPi
 export const roofing = () => stuff('roof', '#ffffff', roofSheet, 0.8);
 export const yardConcrete = () => stuff('yard', '#ffffff', slabPicture, 0.95);
 export const slats = (colour: string) => stuff('slats', colour, slatPicture, 0.5);
-export const PAPERS = { sheeting: sheetingPicture, ribbed: ribbedPicture } as const;
+/** Emulsion, rolled straight on to the plaster by whoever was cheapest, and knocked about at the height of chairs. */
+const emulsionPicture = (): Texture =>
+  once('emulsion', () => {
+    const rng = makeRng(61);
+    return tiled(
+      paint(256, 256, (ctx) => {
+        ctx.fillStyle = '#eeece3';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 1500; i++) {
+          ctx.fillStyle = rng() < 0.5 ? 'rgba(255,255,255,0.14)' : 'rgba(120,112,92,0.045)';
+          ctx.fillRect(rng() * 256, rng() * 256, 1.5 + rng() * 2, 2 + rng() * 5);
+        }
+      }),
+      [0.8, 0.8],
+    );
+  });
+export const PAPERS = { sheeting: sheetingPicture, ribbed: ribbedPicture, painted: emulsionPicture } as const;
 export const concrete = floorPicture;
 
 /** Glass-fibre sheet let into the roof, gone yellow, with the sky coming through it. */

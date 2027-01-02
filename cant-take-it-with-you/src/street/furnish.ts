@@ -2,12 +2,12 @@
  * What's in a street: every stick of furniture, everything on it and in it, and how the houses were
  * left. Only lists come out of here. `world/furnish.ts` makes them real.
  */
-import { COUNTER, houseOf, inGarden, isOuthouse, plotAt, upright, wellOf, windowsOf, type Plan, type Side, type WindowPlan } from '../house/plan';
-import { restsOf, typeOf, type Stuff, type TypeKey } from '../items/catalogue';
+import { COUNTER, houseOf, inGarden, isOuthouse, numberOf, plotAt, upright, wellOf, windowsOf, type Plan, type Side, type WindowPlan } from '../house/plan';
+import { type Part, restsOf, typeOf, type Stuff, type TypeKey } from '../items/catalogue';
 import { RACKS } from '../items/racks';
 import { makeRng, type Rng } from '../rng';
 import { fillContainer, freshOn, oneLike, oneOf, whole, type ContentKind } from '../rummage/fill';
-import { LEFT, SHEDS } from '../tuning';
+import { DOORS, LEFT, PREMISES_LEFT, SHEDS } from '../tuning';
 import { standing } from './basins';
 import { boots } from './boots';
 import { clothes } from './clothes';
@@ -19,7 +19,7 @@ import { hide } from './prizes';
 import { everyday } from './everyday';
 import { lately } from './lately';
 import { trade } from './trades';
-import { shutUp, works } from './works';
+import { works } from './works';
 
 /** Where something goes. Lengths are metres, angles degrees. */
 export type Spot =
@@ -49,6 +49,8 @@ export type Thing = {
   /** How full it is, if it isn't new. */
   level?: Readonly<Partial<Record<Stuff, number>>>;
   readonly locked?: true;
+  /** One of the boxes something came in. */
+  part?: Part;
 };
 
 export type Furnishing = {
@@ -87,6 +89,7 @@ const REACH: Partial<Record<TypeKey, number>> = {
   chest: 0.64, cabinet: 0.64, sideboard: 0.64, wardrobe: 0.64, fridge: 0.66, larder: 0.64, blanketBox: 0.64, cooker: 0.6, bookcase: 0.5, longcase: 0.4,
   shopShelves: 0.5, jukebox: 0.6, pinball: 0.62, dollsHouse: 0.4,
   sofa: 0.42, armchair: 0.36, bed: 0.4, mattress: 0, suitcase: 0.6, cardboardBox: 0.6, railway: 0.3, telescope: 0, arcade: 0.62, generator: 0.4,
+  desk: 0.6, workbench: 0.6, toolChest: 0.64, filingCabinet: 0.64, toolbox: 0.6, vendingMachine: 0.66, palletRack: 0.66, recliner: 0.4, beanBag: 0.3, officeChair: 0.3, exerciseBike: 0.3, punchbag: 0.3, tableFootball: 0.4, waterCooler: 0.4, planter: 0.3, trafficLight: 0, flatBox: 0,
 };
 /** What's worth walking back to the van with. */
 const WORTH: Partial<Record<TypeKey, number>> = {
@@ -94,7 +97,7 @@ const WORTH: Partial<Record<TypeKey, number>> = {
   bear: 1, rabbit: 1, gnome: 0.8, globe: 1, radio: 0.8, record: 0.3, recordPlayer: 1, stagHead: 1, roadSign: 1, cone: 0.5, vase: 0.4, mug: 0.12, book: 0.1,
   tableLamp: 0.6, wallClock: 0.6, mirror: 0.5, picture: 0.4, longcase: 1, floorLamp: 0.4, rug: 0.4, kettle: 0.4, toyRobot: 1, toyCar: 0.6, locomotive: 1, railway: 1, track: 0.2,
   mantelClock: 1, alarmClock: 0.7, stuffedFox: 1, stuffedOwl: 1, birdcage: 1, binoculars: 1, telescope: 1, topHat: 1, cards: 0.3, divingHelmet: 1, flippers: 0.7, guitar: 1, wateringCan: 0.5, seeds: 0.2, figure: 0.4,
-  generator: 1, arcade: 1, boxSet: 0.8, console: 1, controller: 0.6, cartridge: 0.5, handheld: 1, espresso: 1, beans: 0.5, campingStove: 1, canister: 0.6, lantern: 0.8, extensionLead: 0.6, fuse: 0.2, clockKey: 0.3,
+  generator: 1, arcade: 1, boxSet: 0.8, console: 1, controller: 0.6, cartridge: 0.5, handheld: 1, espresso: 1, beans: 0.5, campingStove: 1, canister: 0.6, lantern: 0.8, hammer: 0.8, sledgehammer: 1, boltCutters: 1, roundersBat: 1, toolbox: 0.8, neonSign: 1, trafficLight: 1, lavaLamp: 0.8, waterCooler: 1, compost: 0.5, vegSeeds: 0.3, planter: 1, skateboard: 0.7, surfboard: 0.8, bicycle: 1, trophy: 0.4, extensionLead: 0.6, fuse: 0.2, clockKey: 0.3,
   leatherJacket: 1, coat: 0.3, tShirt: 0.1, slippers: 0.4, runningShoes: 1, woollyHat: 0.4, flatCap: 0.4, toolBelt: 1, bumBag: 1, schoolBag: 1, holdall: 1, hikingRucksack: 1, bigRucksack: 1,
 };
 export const worthOf = ({ type, variation }: Pick<Thing, 'type' | 'variation'>): number => (typeOf(type).variations[variation]?.off ? 0 : (WORTH[type] ?? 0));
@@ -178,6 +181,11 @@ export class House {
   get rooms(): number[] {
     const [from, to] = this.plan.houses[this.index]!.rooms;
     return Array.from({ length: to - from }, (_, i) => from + i);
+  }
+
+  /** Whether a door's one of this house's. */
+  owns(door: number): boolean {
+    return houseOfDoor(this.plan, door) === this.index;
   }
 
   of(kind: RoomKind): number {
@@ -327,7 +335,7 @@ export class House {
     const { drawers = 0 } = typeOf(unit.type);
     for (let drawer = 0; drawer < drawers; drawer++) this.boxes.push({ unit, drawer, room });
     if (unit.type === 'pubTable') this.top(unit, room, wide - 0.2, deep - 0.2);
-    if (['counter', 'chest', 'cabinet', 'sideboard', 'coffeeTable', 'diningTable', 'bedside', 'blanketBox'].includes(unit.type)) this.top(unit, room, wide - 0.05, deep - 0.06);
+    if (['counter', 'chest', 'cabinet', 'sideboard', 'coffeeTable', 'diningTable', 'bedside', 'blanketBox', 'desk', 'workbench', 'toolChest', 'filingCabinet'].includes(unit.type)) this.top(unit, room, wide - 0.05, deep - 0.06);
   }
 
   top(under: Thing, room: number, wide: number, deep: number): void {
@@ -873,6 +881,41 @@ function big(house: House, room: number, type: TypeKey): void {
 
 // The whole street ------------------------------------------------------------------------
 
+/** Somebody lived there, and here's how. */
+function settle(house: House, owner: Owner): void {
+  const { kinds, rng } = house;
+  const given = owner.traits.find(({ keenness }) => keenness === 'room');
+  for (const room of house.rooms) {
+    const kind = kinds[room]!;
+    if (kind === 'living') living(house, room);
+    else if (kind === 'kitchen') kitchen(house, room);
+    else if (kind === 'bedroom') bedroom(house, room);
+    else if (kind === 'bathroom') bathroom(house, room);
+    else if (kind === 'hall') hall(house, room);
+    // A room given over to something has nothing else in it.
+    else if (kind === 'spare' && !given) spare(house, room);
+    else if (kind === 'dining') diningRoom(house, room);
+    else if (kind === 'store') store(house, room);
+    else if (kind === 'landing') landing(house, room);
+    else if (kind === 'box') spare(house, room, 'box');
+  }
+  interests(house, owner);
+  for (const room of house.rooms) {
+    const kind = sortOf(kinds[room]!) as Lived;
+    for (let i = { hall: whole(rng, [1, 2]), passage: whole(rng, [0, 2]), living: whole(rng, [1, 3]), kitchen: whole(rng, [0, 1]), bedroom: whole(rng, [0, 2]), spare: whole(rng, [0, 1]), bathroom: whole(rng, [0, 1]), dining: whole(rng, [1, 2]), store: 0, landing: whole(rng, [1, 2]), box: whole(rng, [0, 1]), shop: 0, stock: 0 }[kind]; i > 0; i--) house.hang(oneOf(rng, WALLS[kind]), room);
+    for (let i = kind === 'living' ? whole(rng, [3, 6]) : 0; i > 0; i--) house.about(room, oneOf(rng, ABOUT[kind]));
+  }
+  sills(house);
+  porch(house);
+  if (owner.since === 'looted' || owner.since === 'rummaged') loot(house, owner.since);
+  if (owner.since === 'hideout') hole(house);
+  // Nobody's house is a waste of time.
+  for (let tries = 0; tries < 30 && house.things.reduce((sum, thing) => sum + worthOf(thing), 0) < LEFT.worthwhile; tries++) {
+    const room = house.pick([house.of('living'), house.of('bedroom')]);
+    house.about(room, oneOf(rng, { radio: 2, bear: 2, tableLamp: 2, globe: 1, mantelClock: 1, binoculars: 0.6, toyRobot: 0.6, vase: 1 }));
+  }
+}
+
 /** Everything in a street, from one number. On the first trip the nearest house is always open, and the later it is, the less has kept. */
 export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, trip = 2, owned: ReadonlySet<TypeKey> = new Set(), learning: readonly number[] = []): Furnishing {
   const rng = makeRng(seed ^ 0x5bd1e995);
@@ -894,43 +937,10 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     const owner: Owner = open ? { ...known, since: 'nothing' } : known;
     owners.push(owner);
     house.builtIn();
-    if (unit) {
-      shutUp(plan, house, owner, open, { locked, angles, hurt, glass });
-      return;
-    }
-    const given = owner.traits.find(({ keenness }) => keenness === 'room');
-    for (const room of house.rooms) {
-      const kind = kinds[room]!;
-      if (kind === 'living') living(house, room);
-      else if (kind === 'kitchen') kitchen(house, room);
-      else if (kind === 'bedroom') bedroom(house, room);
-      else if (kind === 'bathroom') bathroom(house, room);
-      else if (kind === 'hall') hall(house, room);
-      // A room given over to something has nothing else in it.
-      else if (kind === 'spare' && !given) spare(house, room);
-      else if (kind === 'dining') diningRoom(house, room);
-      else if (kind === 'store') store(house, room);
-      else if (kind === 'landing') landing(house, room);
-      else if (kind === 'box') spare(house, room, 'box');
-    }
-    interests(house, owner);
-    for (const room of house.rooms) {
-      const kind = sortOf(kinds[room]!) as Lived;
-      for (let i = { hall: whole(rng, [1, 2]), passage: whole(rng, [0, 2]), living: whole(rng, [1, 3]), kitchen: whole(rng, [0, 1]), bedroom: whole(rng, [0, 2]), spare: whole(rng, [0, 1]), bathroom: whole(rng, [0, 1]), dining: whole(rng, [1, 2]), store: 0, landing: whole(rng, [1, 2]), box: whole(rng, [0, 1]), shop: 0, stock: 0 }[kind]; i > 0; i--) house.hang(oneOf(rng, WALLS[kind]), room);
-      for (let i = kind === 'living' ? whole(rng, [3, 6]) : 0; i > 0; i--) house.about(room, oneOf(rng, ABOUT[kind]));
-    }
-    sills(house);
-    porch(house);
-    if (owner.since === 'looted' || owner.since === 'rummaged') loot(house, owner.since);
-    if (owner.since === 'hideout') hole(house);
-    // Nobody's house is a waste of time.
-    for (let tries = 0; tries < 30 && house.things.reduce((sum, thing) => sum + worthOf(thing), 0) < LEFT.worthwhile; tries++) {
-      const room = house.pick([house.of('living'), house.of('bedroom')]);
-      house.about(room, oneOf(rng, { radio: 2, bear: 2, tableLamp: 2, globe: 1, mantelClock: 1, binoculars: 0.6, toyRobot: 0.6, vase: 1 }));
-    }
+    if (!unit) settle(house, owner);
 
     // How it was left.
-    const doorsOf = (kind: 'front' | 'back' | 'inside') => plan.doors.flatMap((door, i) => (door.kind === kind && houseOfDoor(plan, i) === index ? [i] : []));
+    const doorsOf = (kind: 'front' | 'back' | 'inside' | 'shutter') => plan.doors.flatMap((door, i) => (door.kind === kind && houseOfDoor(plan, i) === index ? [i] : []));
     const [front, ...others] = doorsOf('front');
     const backs = doorsOf('back');
     const inner = doorsOf('inside');
@@ -947,6 +957,8 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     // The one that goes up to the flat.
     for (const other of others) if (house.chance(LEFT.front)) locked.push(other);
     if (house.chance(LEFT.inside)) locked.push(house.pick(inner));
+    // Bolted from indoors, apart from any that somebody left up. The ones on people's storage units are seen to with what's in them.
+    for (const shutter of doorsOf('shutter')) if (numberOf(plan, plan.doors[shutter]!) === null) house.chance(PREMISES_LEFT.up) ? (angles[shutter] = DOORS.widest) : locked.push(shutter);
     for (const door of inner) if (!locked.includes(door) && house.chance(mess ? LEFT.ajar * 2 : LEFT.ajar)) angles[door] = 1.5;
     windows.forEach(({ room, cover, climbs, opens, y }, i) => {
       if (!house.rooms.includes(room)) return;
@@ -964,7 +976,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
   const sheds = stock(plan, houses, seed);
   // Nobody lived on an industrial estate, so it's fitted out first, and then whatever else turns up has somewhere to be.
   const estate = !!plan.houses[0]!.unit;
-  if (estate) works(houses, owners, seed);
+  if (estate) works(houses, owners, { locked, angles }, seed);
   const { cars } = hide(houses, sheds, plan, seed, trip, owned);
   if (!estate) {
     everyday(houses, owners, sheds, seed, owned, learning);

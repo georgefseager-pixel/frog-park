@@ -24,7 +24,7 @@ import {
 import { shiny } from '../art/build';
 import { once, putAway } from '../art/paint';
 import { inMetres, wood } from '../art/surfaces';
-import { around, BATH, COUNTER, doorOf, HEIGHT, highOf, houseOf, hungIn, inGarden, isOuthouse, LAVATORY, lavatoryBowl, numberOf, outhousesOf, SIDES, skirtings, stairsIn, STOREY, tallIn, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Lump, type Plan, type RoomPlan } from '../house/plan';
+import { around, BATH, COUNTER, doorOf, HEIGHT, highOf, houseOf, hungIn, inGarden, isOuthouse, LAVATORY, lavatoryBowl, numberOf, outhousesOf, roomOf, SIDES, skirtings, stairsIn, STOREY, tallIn, topOf, upright, wellOf, windowsOf, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Lump, type Plan, type RoomPlan } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, mapInMetres, matt, paintwork, wall, type Spot } from './kit';
@@ -37,7 +37,7 @@ import { cornerShade, floorboards, lino, tiles, trellis, wallpaper } from './tex
 import { flight, gallery } from './stairs';
 import { buildVan, type Van } from './van';
 import { against, glassFor, pole, windowFrame, type Glass } from './window';
-import { outhouseDoor } from './lumps';
+import { drawLump, outhouseDoor } from './lumps';
 import { frontOf, shaded } from './shopfront';
 import { firmOf, palingGate, shutterFrame, shutterLeaf, strips, underRoof } from './works';
 import { buildSkin, buildYard } from './yard';
@@ -680,6 +680,7 @@ function build(plan: Plan): House {
   const motes = dust(plan);
   const ceilings: Group[] = [];
   const windows = windowsOf(plan);
+  const unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const rooms = plan.rooms.map((real, i) => {
     const drawn = new Group();
     const { y: base = 0 } = real;
@@ -702,6 +703,7 @@ function build(plan: Plan): House {
       if (stair.hall === i) drawn.add(flight(stair, room, paper));
       if (stair.landing === i) drawn.add(gallery(stair, room, paper));
     }
+    for (const lump of plan.lumps) if (roomOf(plan, lump) === i) drawn.add(drawLump(lump, unseen, plan));
     const still = joined(drawn);
     ceilings.push(ceiling);
     still.add(ceiling);
@@ -710,7 +712,6 @@ function build(plan: Plan): House {
   });
 
   // Ways through belong to both rooms, so they're always there.
-  const unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const shells = plan.houses.map((house, h) => {
     const shared = buildSkin(plan, house);
     const [from, to] = house.rooms;

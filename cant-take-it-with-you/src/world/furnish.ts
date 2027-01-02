@@ -177,6 +177,7 @@ export function furnishStreet(world: World, things: readonly Thing[]): void {
     if (item) made.set(thing, item);
     if (item && thing.ajar) store.leave(item.id, thing.ajar);
     if (item && thing.level) store.mark(item.id, { level: thing.level }, true);
+    if (item && thing.part) store.mark(item.id, { part: thing.part }, true);
   }
 }
 
