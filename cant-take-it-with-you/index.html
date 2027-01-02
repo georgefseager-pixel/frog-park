@@ -15,9 +15,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Can’t Take It" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <script type="module" crossorigin src="/frog-park/cant-take-it-with-you/assets/index-Bh-Y5tX_.js"></script>
-    <link rel="stylesheet" crossorigin href="/frog-park/cant-take-it-with-you/assets/index-BpDvlfP8.css">
-    <meta name="build" content="02e3d506-20270102T1205">
+    <script type="module" crossorigin src="/frog-park/cant-take-it-with-you/assets/index-DYzjS7ID.js"></script>
+    <link rel="stylesheet" crossorigin href="/frog-park/cant-take-it-with-you/assets/index-C_Zee9CU.css">
+    <meta name="build" content="57cfeae3-20270102T1247">
     <meta name="save" content="1">
   </head>
   <body class="waiting">
@@ -30,6 +30,7 @@
     <div id="you" hidden><div id="gauges"></div><div id="breath" aria-hidden="true"><i></i></div><p id="time"></p><p id="mood" hidden></p><p id="wounds" hidden></p></div>
     <div id="stick" hidden><i></i></div>
     <div id="zone" hidden></div>
+    <div id="slate" hidden><b></b><ul></ul><p></p></div>
     <button id="stop" type="button" aria-label="Pause"><i></i><i></i></button>
     <button id="worn" type="button" aria-label="What you’re wearing" hidden><canvas width="96" height="96"></canvas></button>
     <button id="bag" type="button" hidden></button>
@@ -83,11 +84,16 @@
     <div id="cut" aria-hidden="true"></div>
     <div id="night" class="printed" hidden><div class="lamp"></div><div class="page"><h2></h2><ul></ul><div class="levels"></div><div class="stuck" aria-hidden="true"></div></div><canvas class="morning"></canvas><button type="button" disabled>Get up</button></div>
     <div id="ask" class="printed" role="alertdialog" aria-modal="true" hidden><div><p></p><button class="yes" type="button"></button><button class="plain no" type="button"></button></div></div>
+    <div id="cards" class="printed" role="dialog" aria-label="Solitaire" hidden>
+      <div class="table"></div>
+      <h2 hidden></h2>
+      <div class="does"><button class="plain away" type="button">Put away</button><button class="plain undo" type="button">Undo</button><button class="again" type="button">Deal again</button></div>
+    </div>
     <div id="guide" class="printed" role="dialog" aria-modal="true" hidden><div><header><h2></h2><p></p><b></b></header><ul></ul><button type="button">Close</button></div></div>
     <div id="atlas" class="printed" role="dialog" aria-modal="true" aria-label="Where to go" hidden>
       <h1>Where to?</h1>
       <div class="map"></div>
-      <div class="about"><div class="photos" aria-hidden="true"></div><h2></h2><p class="likely"></p><p class="danger"><span class="crowd" aria-hidden="true"></span><b></b></p><div class="fuel"><div class="tank" aria-hidden="true"><i class="have"></i><i class="use"></i></div><p class="takes"></p><p class="tells" role="status"></p></div><div class="does"><button class="plain stay" type="button">Stay here</button><button class="go" type="button">Drive there</button></div></div>
+      <div class="about"><div class="photos" aria-hidden="true"></div><h2></h2><p class="likely"></p><p class="sky" hidden></p><p class="danger"><span class="crowd" aria-hidden="true"></span><b></b></p><div class="fuel"><div class="tank" aria-hidden="true"><i class="have"></i><i class="use"></i></div><p class="takes"></p><p class="tells" role="status"></p></div><div class="does"><button class="plain stay" type="button">Stay here</button><button class="go" type="button">Drive there</button></div></div>
     </div>
     <div id="who" class="printed" hidden></div>
     <div id="title" hidden><h1>You Can’t Take It With You</h1></div>
