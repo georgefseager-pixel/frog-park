@@ -906,3 +906,7 @@ export function badgeOf(key: Garment, look: string, torn: boolean, into: HTMLCan
   ctx.restore();
   canvas.width = canvas.height = 0;
 }
+
+/** One whole garment, painted flat, and where its parts are: a body and a sleeve, or a pair of legs. `under` shows through the rips. */
+export const FLAT = { body: [0, 0, BODY, TALL], sleeve: [SLEEVE, 0, WIDE - SLEEVE, TALL], legs: [0, 0, LEGS.wide, LEGS.tall] } as const;
+export const flatGarment = (key: Garment, look: string, torn: boolean, under: string): HTMLCanvasElement => PAINTED[key](look, torn ? { under } : null);

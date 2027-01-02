@@ -1,12 +1,12 @@
 /** Pictures of things, one each, for anything that's printed with what there is to find. */
-import { Color, DirectionalLight, Group, HemisphereLight, Mesh, OrthographicCamera, Quaternion, Euler, Scene, SRGBColorSpace, type WebGLRenderer, WebGLRenderTarget } from 'three';
+import { Color, DirectionalLight, Group, HemisphereLight, Mesh, OrthographicCamera, Quaternion, Euler, Scene, SRGBColorSpace, Vector3, type WebGLRenderer, WebGLRenderTarget } from 'three';
 import { restingPose, solidOf } from '../art/shapes';
 import { restsOf, type TypeKey } from '../items/catalogue';
 
 const ACROSS = 4;
 
-/** Each a square this many pixels across, with nothing behind it. */
-export function portraits(renderer: WebGLRenderer, things: readonly { readonly type: TypeKey; readonly variation: number }[], size: number): HTMLCanvasElement[] {
+/** Each a square this many pixels across, with nothing behind it. `facing` is how far it's tipped towards you, and turned. */
+export function portraits(renderer: WebGLRenderer, things: readonly { readonly type: TypeKey; readonly variation: number }[], size: number, facing: (type: TypeKey) => readonly [x: number, y: number] = () => [0.2, -0.42]): HTMLCanvasElement[] {
   const rows = Math.ceil(things.length / ACROSS);
   const scene = new Scene();
   const sun = new DirectionalLight('#fff2dc', 3.1);
@@ -22,11 +22,16 @@ export function portraits(renderer: WebGLRenderer, things: readonly { readonly t
       model.add(mesh);
     }
     const middle = low.clone().add(high).multiplyScalar(0.5);
-    const big = Math.max(high.x - low.x, high.y - low.y, (high.z - low.z) * 0.8);
+    const turned = new Quaternion().setFromEuler(new Euler(...facing(type), 0));
+    // However it's turned, all of it has to fit in its square, or its corners turn up in the one above.
+    const half = high.clone().sub(low).multiplyScalar(0.5);
+    const reach = new Vector3();
+    for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) reach.max(new Vector3(half.x * x, half.y * y, half.z).applyQuaternion(turned)).max(new Vector3(half.x * x, half.y * y, half.z).applyQuaternion(turned).negate());
+    const big = Math.max(high.x - low.x, high.y - low.y, (high.z - low.z) * 0.8, Math.max(reach.x, reach.y) * 2 * 0.83);
     const stood = new Group();
     model.position.copy(middle).negate();
     stood.add(model);
-    stood.quaternion.copy(new Quaternion().setFromEuler(new Euler(0.2, -0.42, 0)));
+    stood.quaternion.copy(turned);
     stood.scale.setScalar(0.8 / big);
     stood.position.set((i % ACROSS) + 0.5, rows - Math.floor(i / ACROSS) - 0.5, 0);
     scene.add(stood);
@@ -50,7 +55,7 @@ export function portraits(renderer: WebGLRenderer, things: readonly { readonly t
   return things.map((_, i) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     const picture = ctx.createImageData(size, size);
     const [left, top] = [(i % ACROSS) * size, Math.floor(i / ACROSS) * size];
     for (let y = 0; y < size; y++) {

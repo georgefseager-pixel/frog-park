@@ -1,0 +1,30 @@
+/* Three faces for everything there is to read. All free to use and pass on: see fonts/LICENCES.txt. */
+
+/* Titles, and the names of things. */
+@font-face {
+  font-family: 'Caprasimo';
+  src: url('./fonts/caprasimo.woff2') format('woff2');
+  font-display: block;
+}
+
+/* Buttons and labels. */
+@font-face {
+  font-family: 'Cabin';
+  font-weight: 600;
+  src: url('./fonts/cabin-600.woff2') format('woff2');
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Cabin';
+  font-weight: 700;
+  src: url('./fonts/cabin-700.woff2') format('woff2');
+  font-display: block;
+}
+
+/* Anything that's been written by hand. */
+@font-face {
+  font-family: 'Nanum Pen';
+  src: url('./fonts/nanum-pen.woff2') format('woff2');
+  font-display: block;
+}

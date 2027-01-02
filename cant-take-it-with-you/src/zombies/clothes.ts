@@ -106,12 +106,12 @@ const collar = (ctx: Ctx, colour: string, spread: number, drop: number) => {
 
 /** A garment you've got on. */
 export type Worn = { readonly key: Garment; readonly look: string; readonly torn: boolean };
-type Shoes = { readonly upper: string; readonly sole: string; readonly laces?: string; readonly stripe?: string };
+export type Shoes = { readonly upper: string; readonly sole: string; readonly laces?: string; readonly stripe?: string };
 export type Yours = { readonly top: Worn | null; readonly legs: Worn | null; readonly feet: string };
 let yours: Yours = { top: null, legs: null, feet: 'shoes/brown' };
 const SKIN = '#c99f83';
 /** What you can see of your own feet. */
-const SHOES: Readonly<Record<string, Shoes>> = {
+export const SHOES: Readonly<Record<string, Shoes>> = {
   'shoes/brown': { upper: '#4f3322', sole: '#1d1917', laces: '#2b1c13' },
   'shoes/black': { upper: '#242326', sole: '#141316', laces: '#0f0e10' },
   'slippers/tartan': { upper: '#6e2c2a', sole: '#3a2c22', stripe: '#2f4436' },

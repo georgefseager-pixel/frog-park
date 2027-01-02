@@ -1,0 +1,378 @@
+/*
+ * Everything there is to read that isn't the game itself: pages, maps and lists, each of them something you could hold.
+ * Shared colours and buttons first, and then a part for each.
+ */
+:root {
+  --ink: #2b211a;
+  --soft-ink: #6d5a47;
+  --card: #fffaf0;
+  --cream: #f5e9cd;
+  --red: #c2412b;
+  --teal: #1f6659;
+  --duckegg: #9ccabd;
+  --title: 'Caprasimo', 'Cooper Black', serif;
+  --text: 'Cabin', system-ui, sans-serif;
+  --hand: 'Nanum Pen', 'Bradley Hand', cursive;
+}
+
+/* Printed buttons, for anything made of paper. */
+.printed button {
+  min-width: 0;
+  height: 48px;
+  padding: 0 20px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--red);
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--card);
+  font: 700 17px/1 var(--text);
+}
+
+.printed button:is(:active, .down) {
+  background: #a53421;
+  box-shadow: 0 1px 0 var(--ink);
+  translate: 0 2px;
+}
+
+.printed button.plain {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.printed button.plain:is(:active, .down) {
+  background: #eadcbd;
+}
+
+.printed button:disabled {
+  opacity: 0.45;
+}
+
+/* What you're wearing ------------------------------------------------------------------ */
+
+#dressing {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: auto 1fr auto / 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle, rgb(255 250 240 / 0.34) 1.6px, transparent 2px) 0 0 / 11px 11px,
+    radial-gradient(ellipse at 50% 38%, #c3e0d3, var(--duckegg) 62%, #7fb3a6);
+  color: var(--ink);
+  font: 600 15px/1.25 var(--text);
+  animation: turned 0.22s ease-out;
+}
+
+#dressing[hidden] {
+  display: none;
+}
+
+@keyframes turned {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+/* Only trouble shows over it. */
+.dressing :is(#you, #visor, #words, #stick, #deck, #stop, #worn, #belt, #bag, #use, #close) {
+  visibility: hidden;
+}
+
+#dressing header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 14px) 4px calc(env(safe-area-inset-left) + 18px);
+}
+
+#dressing h2 {
+  margin: 0;
+  font: 400 25px/1.05 var(--title);
+  letter-spacing: -0.01em;
+}
+
+#dressing header button {
+  height: 42px;
+  padding: 0 16px;
+  font-size: 16px;
+}
+
+#dressing .stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 92px 1fr 92px;
+  min-height: 0;
+  padding: 6px calc(env(safe-area-inset-right) + 8px) 8px calc(env(safe-area-inset-left) + 8px);
+}
+
+#dressing .lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+#dressing .lines path {
+  fill: none;
+  stroke: rgb(43 33 26 / 0.34);
+  stroke-width: 2;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+#dressing .lines path.on {
+  stroke: var(--red);
+  stroke-width: 3;
+}
+
+#dressing .side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-height: 0;
+}
+
+/* Nothing in here looks like a button: they're all pictures, cut out. */
+#dressing :is(.slot, .figure, .one) {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  white-space: normal;
+}
+
+#dressing .slot {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 100%;
+  height: auto;
+  padding: 7px 0 6px;
+  border-radius: 14px;
+}
+
+#dressing .slot .pic {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+}
+
+#dressing .slot.none .pic {
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  margin: 10px;
+  border: 2px dashed rgb(43 33 26 / 0.45);
+  border-radius: 12px;
+}
+
+#dressing canvas {
+  display: block;
+  filter: drop-shadow(0 2px 1.5px rgb(30 50 46 / 0.35));
+}
+
+#dressing .slot b {
+  padding: 2px 10px 3px;
+  border-radius: 10px;
+  font: 700 14px/1.2 var(--text);
+}
+
+#dressing .slot.on {
+  background: rgb(255 250 240 / 0.5);
+}
+
+#dressing .slot.on b {
+  background: var(--red);
+  color: var(--card);
+}
+
+#dressing .figure {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+
+#dressing .you {
+  position: absolute;
+  max-width: 100%;
+  max-height: 100%;
+  transform-origin: 50% 96%;
+}
+
+/* What you could change into, on a strip of card along the bottom. */
+#dressing .tray {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 0 calc(env(safe-area-inset-bottom) + 8px);
+  border-top: 2px solid var(--ink);
+  background: var(--cream);
+}
+
+#dressing .about {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 calc(env(safe-area-inset-right) + 16px) 0 calc(env(safe-area-inset-left) + 18px);
+}
+
+#dressing h3 {
+  margin: 0;
+  font: 400 20px/1.1 var(--title);
+  text-wrap: balance;
+}
+
+#dressing .about p {
+  margin: 3px 0 0;
+  color: var(--teal);
+  font-size: 15px;
+}
+
+#dressing .about button {
+  flex: none;
+  height: 42px;
+  padding: 0 15px;
+  font-size: 16px;
+}
+
+#dressing h4 {
+  margin: 6px 0 0;
+  padding: 0 calc(env(safe-area-inset-right) + 16px) 0 calc(env(safe-area-inset-left) + 18px);
+  color: var(--soft-ink);
+  font: 600 14px/1.3 var(--text);
+}
+
+#dressing .row {
+  display: flex;
+  gap: 2px;
+  height: 160px;
+  padding: 0 calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px);
+  overflow: auto hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+#dressing .row::-webkit-scrollbar {
+  display: none;
+}
+
+#dressing .tray.bare .row {
+  height: 0;
+}
+
+#dressing .one {
+  display: grid;
+  flex: none;
+  grid-template-rows: 92px auto auto;
+  align-content: start;
+  justify-items: center;
+  gap: 1px;
+  width: 100px;
+  height: auto;
+  padding: 4px 4px 0;
+  border-radius: 14px;
+  text-align: center;
+}
+
+#dressing .one:is(:active, .down) {
+  background: rgb(43 33 26 / 0.09);
+}
+
+#dressing .row canvas {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+#dressing .row canvas.in {
+  opacity: 1;
+}
+
+#dressing .name b {
+  display: block;
+  font: 700 14px/1.1 var(--text);
+}
+
+#dressing .name i {
+  display: block;
+  color: var(--soft-ink);
+  font: 600 13px/1.15 var(--text);
+}
+
+#dressing .one em {
+  color: var(--teal);
+  font: 700 12.5px/1.1 var(--text);
+}
+
+#dressing :is(.about p, .one em).bad {
+  color: var(--red);
+}
+
+#dressing .flown {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+}
+
+@media (orientation: landscape) {
+  /* You on the left, and the strip of card down the right. */
+  #dressing {
+    grid-template: auto 1fr / 1fr 46%;
+  }
+
+  #dressing header {
+    grid-area: 1 / 2;
+    padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 14px) 8px 18px;
+    border-left: 2px solid var(--ink);
+    background: var(--cream);
+  }
+
+  #dressing h2 {
+    font-size: 19px;
+    white-space: nowrap;
+  }
+
+  #dressing .stage {
+    grid-area: 1 / 1 / 3;
+    grid-template-columns: 96px 1fr 96px;
+    padding: calc(env(safe-area-inset-top) + 6px) 8px calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 8px);
+  }
+
+  #dressing .slot {
+    padding: 4px 0;
+  }
+
+  #dressing .tray {
+    padding-top: 0;
+    border-top: 0;
+    border-left: 2px solid var(--ink);
+  }
+
+  #dressing :is(.about, h4) {
+    padding-left: 18px;
+  }
+
+  #dressing .row {
+    flex-wrap: wrap;
+    align-content: start;
+    height: auto;
+    min-height: 0;
+    padding-left: 10px;
+    overflow: hidden auto;
+  }
+
+  #dressing .one {
+    min-height: 142px;
+  }
+}

@@ -1,6 +1,6 @@
 /** Changing what you've got on: what goes where, and when you can't. */
 import { POCKETS } from '../tuning';
-import { footprintOf, nameOf, typeOf, type WornOn } from './catalogue';
+import { footprintOf, nameOf, packable, typeOf, type WornOn } from './catalogue';
 import { inside, nearestFree, refit, squaresIn, type Packed } from './packing';
 import { drawerOf, gridFor, type Item, type ItemStore, type Location } from './store';
 
@@ -77,11 +77,14 @@ export function beltOf(store: ItemStore): { readonly has: string | null; readonl
   };
 }
 
-/** Taking something off, into your hands. */
+/** Taking something off: into your bag, or your hands if it won't go. */
 export function takeOff(store: ItemStore, id: string): Change {
   const item = store.get(id);
   const grid = gridFor(store.worn().filter((worn) => worn.id !== id).map(({ type }) => type));
-  if (store.packedIn('backpack').some((other) => !inside(grid, other.footprint, other))) return { no: `Empty your ${called(item)} first` };
-  if (store.inHands()) return { no: 'Your hands are full' };
+  const packed = store.packedIn('backpack');
+  if (packed.some((other) => !inside(grid, other.footprint, other))) return { no: `Empty your ${called(item)} first` };
+  const spot = packable(item.type) ? nearestFree(grid, packed, { footprint: footprintOf(item.type, true), turned: false }, { col: 0, row: 0, turned: false }) : null;
+  if (spot) return { moves: { [id]: { place: 'grid', space: 'backpack', ...spot } }, off: id };
+  if (store.inHands()) return { no: 'There’s nowhere to put it' };
   return { moves: { [id]: { place: 'hands', rest: typeOf(item.type).cloth ? 1 : 0 } }, off: id };
 }

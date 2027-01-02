@@ -178,6 +178,7 @@ async function start() {
           const set = setOf(journey.store.get(id).variation);
           void showGuide(set, gathered(journey.store, set), (things) => portraits(renderer, things, 192)).then(() => (reading = false));
         },
+        pictures: (things, facing) => portraits(renderer, things, 240, facing),
         choose: (then) => {
           reading = true;
           game.interrupt();
@@ -543,10 +544,7 @@ async function start() {
       if (down) {
         // What's in the drawer and the backpack goes on top, where it can move. If it were in the picture too, or its shadow, that would stay behind.
         game.light.stir();
-        // Only the floor, when it's what you're wearing that you're looking at.
-        view.root.visible = !game.lookingAtYou;
         game.rummage.bare(() => renderer.render(scene, camera));
-        view.root.visible = true;
         backdrop.take(renderer);
         // The shadows next are only what's in the drawer, whether or not the room was drawn.
         game.light.stir();

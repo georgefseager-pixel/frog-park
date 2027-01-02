@@ -23,15 +23,15 @@ import { drawerOf, siteOf, type Item, type ItemStore } from './items/store';
 import { cropOf, cupsIn, drinksOf, hasWater, isVessel, wouldSpill } from './items/vessels';
 import type { Harm, Life } from './life/body';
 import { Household } from './life/comfort';
+import { Dressing, type Wardrobe } from './life/dressing';
 import { count } from './life/evening';
 import { spendNight, type Night, type Overnight } from './life/night';
-import { beltOf, called, comesOff, putOn, saysOf, takeOff } from './items/wearing';
+import { beltOf, called, putOn, saysOf, takeOff } from './items/wearing';
 import { keyOf } from './life/self';
 import { Gauges } from './life/gauges';
 import { Thumbs } from './player/thumbs';
 import { floorAt, pacesWith, walkTo } from './player/walk';
 import { frameFor, RUMMAGE_FOV, type Frame } from './rummage/frame';
-import { Outfit } from './rummage/outfit';
 import { Rummage, type Thrown } from './rummage/rummage';
 import type { Journey } from './journey';
 import { Powered } from './powered';
@@ -156,6 +156,8 @@ export type Outside = {
   readonly sleep: () => void;
   /** Opening something up to look at, with everything stopped till it's shut. */
   readonly read: (id: string) => void;
+  /** Pictures of things, for a page with them on. */
+  readonly pictures: Wardrobe['pictures'];
   /** Gets the map out, and carries on once there's somewhere to go. */
   readonly choose: (then: () => void) => void;
   /** You're dead. There's no going back from here. */
@@ -475,13 +477,9 @@ export class Game {
     this.#wide = wide;
     this.#frame = this.#measure();
     this.#vanFrame = this.stow.frame(width, height, this.#insets('van'));
-    if (this.#mode !== 'worn') this.rummage.arrange(this.#frame);
+    this.rummage.arrange(this.#frame);
     this.world.unguard();
-    if (this.#mode === 'bag' || this.#mode === 'worn') this.rummage.stage.position.copy(this.#bagSpot());
-  }
-
-  get lookingAtYou(): boolean {
-    return this.#mode === 'worn';
+    if (this.#mode === 'bag') this.rummage.stage.position.copy(this.#bagSpot());
   }
 
   /** Whether you're looking straight down into something, past the tops of the walls. */
@@ -541,7 +539,6 @@ export class Game {
     this.#shadeDoors();
     if (this.rummage.stage.visible) {
       if (this.rummage.step(dt) || this.#blend < 1) this.light.stir();
-      if (this.#mode === 'worn' && this.#outfit.step(dt, this.#touched)) this.light.stir();
     }
     if (this.stow.step(dt, ease(this.#vanIn))) this.light.stir();
     this.hands.root.visible = false;
@@ -1344,6 +1341,8 @@ export class Game {
     this.rummage.letGo();
     this.#pads.clear();
     if (this.#mode === 'van') this.stow.close();
+    this.#dressing?.close();
+    this.#dressing = null;
     this.#thumbs.clear();
     this.#speed.x = this.#speed.z = 0;
     const { camera } = this;
@@ -1380,10 +1379,9 @@ export class Game {
     }
     if (press === 'use') {
       const held = this.store.inHands();
-      const id = this.#touched && this.store.has(this.#touched) ? this.#touched : this.#mode === 'worn' ? null : held?.id;
+      const id = this.#touched && this.store.has(this.#touched) ? this.#touched : held?.id;
       if (!this.#searching || !id) return;
-      if (this.#mode === 'worn') this.#takeOff(id);
-      else if (this.#wearable(this.store.get(id))) this.#putOn(id);
+      if (this.#wearable(this.store.get(id))) this.#putOn(id);
       else this.#use(id);
       return;
     }
@@ -1995,23 +1993,38 @@ export class Game {
     this.#bagIn = 0;
   }
 
-  /** What you've got on, all laid out. */
+  /** What you've got on, and everything you could change into. */
   openWorn(): void {
     if (this.#mode !== 'walk' || !this.ready) return;
     this.#go('worn');
-    this.#frame = this.#measure();
-    this.rummage.openOutfit(this.front, this.#bagSpot(), this.#yaw, this.#outfit.root);
-    this.#bagIn = 0;
+    this.#dressing = new Dressing({
+      store: this.store,
+      atHome: this.world.site === 'home',
+      within: () => this.#wardrobe(),
+      putOn: (id) => this.#putOn(id),
+      takeOff: (id) => this.#takeOff(id),
+      close: () => this.press('close'),
+      pictures: this.outside.pictures,
+    });
     this.sound.cloth();
   }
+  #dressing: Dressing | null = null;
 
-  /** Which of them a thumb is on. */
-  #wornAt(px: number, py: number): string | null {
-    const { stage } = this.rummage;
-    const { origin, direction } = this.#rayAt(px, py);
-    const at = origin.clone().addScaledVector(direction, (stage.position.y - origin.y) / direction.y);
-    stage.worldToLocal(at);
-    return this.#outfit.at(at.x, at.z);
+  /** Whatever there is to wear: anything at all at home, and out on a trip what's in your bag, your hands or the same room, near enough to reach. */
+  #wardrobe(): Item[] {
+    const { store, world } = this;
+    const home = world.site === 'home';
+    const room = this.#roomNow();
+    return store.all().filter((item) => {
+      if (!typeOf(item.type).wear || item.location.place === 'worn') return false;
+      const { id, location } = store.outermost(item.id);
+      if (location.place === 'hands') return true;
+      if (location.place === 'grid') return location.space === 'backpack';
+      if (location.place !== 'world' || siteOf(location) !== world.site || world.isMoving(id)) return false;
+      if (home) return true;
+      const { low, high } = world.boxOf(id);
+      return item.id === id && this.#roomOf(id) === room && Math.hypot((low.x + high.x) / 2 - this.#at.x, (low.z + high.z) / 2 - this.#at.z) < 2.4;
+    });
   }
 
   /** What putting something on is called, and only if you can. */
@@ -2048,7 +2061,7 @@ export class Game {
     this.outside.saveNow();
   }
 
-  /** Takes a hat or a belt off, into your hands. */
+  /** Takes a hat or a belt off. */
   #takeOff(id: string): void {
     const change = takeOff(this.store, id);
     if ('no' in change) {
@@ -2083,10 +2096,11 @@ export class Game {
       this.danger.arms.dress(top?.key === 'tShirt');
       if (top) this.#buttons.wear((canvas) => badgeOf(top.key, top.look, top.torn, canvas));
     }
+    this.#dressing?.refresh();
     if (!this.#searching) return;
     const { bagX, bagZ, distance } = this.#frame;
     this.#frame = this.#measure();
-    if (this.#mode !== 'worn') this.rummage.arrange(this.#frame);
+    this.rummage.arrange(this.#frame);
     this.world.unguard();
     // The camera moves over to where it should be now, and doesn't jump.
     if (this.#frame.bagX !== bagX || this.#frame.bagZ !== bagZ || this.#frame.distance !== distance) this.#glide = { from: this.#pose(), left: 1 };
@@ -2094,7 +2108,6 @@ export class Game {
     this.#pictured.identity();
   }
   #dressed = '';
-  readonly #outfit = new Outfit();
   #glide: { readonly from: Pose; left: number } | null = null;
 
   #pose(): Pose {
@@ -2470,7 +2483,7 @@ export class Game {
   // Input -------------------------------------------------------------------------------
 
   get #searching(): boolean {
-    return this.#mode === 'drawer' || this.#mode === 'bag' || this.#mode === 'worn';
+    return this.#mode === 'drawer' || this.#mode === 'bag';
   }
 
   /** Whether the camera has arrived and things can be touched. */
@@ -2495,7 +2508,6 @@ export class Game {
       else if (this.#mode === 'front') this.#pressed = this.#drawerAt(clientX, clientY);
       else if (!this.ready) return;
       else if (this.#mode === 'van') this.stow.down(pointerId, clientX, clientY);
-      else if (this.#mode === 'worn') this.#touched = this.#wornAt(clientX, clientY);
       else if (this.#searching) this.rummage.down(pointerId, clientX, clientY);
     });
     on('pointermove', (event) => {
@@ -2847,9 +2859,12 @@ export class Game {
       const named = (this.#touched && this.store.has(this.#touched) && this.store.get(this.#touched)) || (this.#mode === 'bag' ? this.store.inHands() : null);
       // Said before you've done it, rather than after.
       const words = named ? [wordsFor(named), saysOf(this.store, named), wouldSpill(named) ? 'It’ll spill in here' : ''].filter(Boolean).join('. ') : null;
-      const worn = this.#mode === 'worn';
-      const use = worn ? (named && comesOff(named) ? 'Take off' : null) : (this.#useOf(named) ?? this.#wearable(named));
-      this.#buttons.show({ close: zone ? null : 'Close', words: words ?? (worn ? 'What you’re wearing' : null), use: zone ? null : use });
+      this.#buttons.show({ close: zone ? null : 'Close', words, use: zone ? null : (this.#useOf(named) ?? this.#wearable(named)) });
+      return;
+    }
+    // That has a page to itself.
+    if (this.#mode === 'worn') {
+      this.#buttons.show({});
       return;
     }
     if (this.#mode === 'van') {
@@ -2992,11 +3007,6 @@ export class Game {
 
   #measure(): Frame {
     const { clientWidth: width, clientHeight: height } = this.canvas;
-    if (this.#mode === 'worn') {
-      this.#outfit.lay(this.store.worn(), width > height);
-      this.rummage.stage.add(this.#outfit.root);
-      return this.#outfit.frame(width, height, this.#insets('bag'));
-    }
     const kind = this.#mode === 'bag' ? 'bag' : 'drawer';
     const bag = this.store.wearing('bag')?.type;
     return frameFor(kind, width, height, this.#insets(kind), { grid: this.store.gridOf('backpack'), edges: BAG_EDGES[bag && isBag(bag) ? bag : 'rucksack'] });
@@ -3398,7 +3408,6 @@ export class Game {
         this.#yaw = yaw;
         this.#pitch = pitch;
       },
-      outfit: this.#outfit,
       /** Where a point in the room is on screen, in pixels. */
       see: (x: number, y: number, z: number) => {
         const p = new Vector3(x, y, z).project(this.camera);

@@ -85,18 +85,23 @@ describe('what you’ve got on', () => {
     expect(saysOf(store, store.get(torn.id))).toBe('Tougher. Easier to hurt you in');
   });
 
-  it('can be taken off where that makes sense, once it’s empty and your hands are', () => {
+  it('can be taken off where that makes sense, once it’s empty and there’s somewhere for it to go', () => {
     const { store } = dressed('bumBag');
     const bag = store.wearing('waist')!.id;
     const pocket = partsOf(store.gridOf('backpack')).at(-1)!;
     const tin = store.add('batteries', 0, { place: 'grid', space: 'backpack', col: pocket.from, row: 0, turned: false }).id;
     expect(no(takeOff(store, bag))).toBe('Empty your bum bag first');
     store.move({ [tin]: { place: 'hands', rest: 0 } });
-    expect(no(takeOff(store, bag))).toBe('Your hands are full');
+    // It goes in your bag for as long as there's room there, and then in your hands.
+    change(store, takeOff(store, bag));
+    expect(store.get(bag).location).toMatchObject({ place: 'grid', space: 'backpack' });
+    expect(store.wearing('waist')).toBeNull();
+    change(store, putOn(store, bag));
+    for (let spot; (spot = nearestFree(store.gridOf('backpack'), store.packedIn('backpack'), { footprint: footprintOf('sock', true), turned: false }, { col: 0, row: 0, turned: false })) && spot.col < pocket.from; ) store.add('sock', 0, { place: 'grid', space: 'backpack', ...spot });
+    expect(no(takeOff(store, bag))).toBe('There’s nowhere to put it');
     store.move({ [tin]: ground });
     change(store, takeOff(store, bag));
     expect(store.inHands()?.id).toBe(bag);
-    expect(store.wearing('waist')).toBeNull();
   });
 });
 

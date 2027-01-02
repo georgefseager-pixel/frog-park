@@ -211,7 +211,7 @@ export class Rummage {
 
   /** Draws something with everything that can be picked up left out, so that it isn't in two places once it has been moved. */
   bare(draw: () => void): void {
-    const shown = [...this.#looks.values(), ...(this.#outfit ? [{ object: this.#outfit }] : [])].filter(({ object }) => object.visible);
+    const shown = [...this.#looks.values()].filter(({ object }) => object.visible);
     for (const { object } of shown) object.visible = false;
     try {
       draw();
@@ -287,25 +287,9 @@ export class Rummage {
     this.#showBag();
   }
 
-  /** What you're wearing, laid out with nothing else there. */
-  openOutfit(room: Object3D, at: Vector3, yaw: number, outfit: Object3D): void {
-    this.shut();
-    room.add(this.stage);
-    this.stage.position.copy(at);
-    this.stage.rotation.set(0, yaw, 0);
-    this.stage.visible = true;
-    this.#bag.visible = false;
-    this.#outfit = outfit;
-    this.stage.add(outfit);
-    this.#unsettled = true;
-  }
-  #outfit: Object3D | null = null;
-
   #showBag(): void {
     this.stage.visible = true;
     this.#bag.visible = true;
-    this.#outfit?.removeFromParent();
-    this.#outfit = null;
     const packed = this.store.packedIn(SPACE);
     // Things can leave the backpack without this open, at the back of the van.
     const here = new Set(packed.map(({ id }) => id));
@@ -324,8 +308,6 @@ export class Rummage {
     if (this.#held) this.#forget(this.#held);
     this.#held = null;
     this.#open = null;
-    this.#outfit?.removeFromParent();
-    this.#outfit = null;
     this.stage.visible = false;
     this.stage.removeFromParent();
   }
@@ -338,7 +320,6 @@ export class Rummage {
     }
     const away = (1 - bagIn) * 0.75;
     this.#bag.position.set(this.#frame?.beside ? away : 0, -away * 0.35, this.#frame?.beside ? 0 : away);
-    this.#outfit?.position.set(0, 0, away * 1.4);
   }
 
   arrange(frame: Frame): void {
