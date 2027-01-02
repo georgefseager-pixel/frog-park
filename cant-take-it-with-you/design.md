@@ -64,6 +64,7 @@ The game is first person throughout, because decorating a home is only satisfyin
 - Buttons name the action: Search, Take, Carry, Open. Show two or three at most.
 - Small items need generous aim assist. If a mug and the shelf behind it are both under the thumb, pick the mug.
 - Support portrait and landscape. Portrait suits searching and packing, because the drawer sits above the backpack.
+- **Every screen is worth looking at.** Each is a real thing with the game’s own things on it: shelves to choose your tastes from, a paper doll for changing clothes, a folding map on the van’s seat, a diary for the end of the day, and a notepad when you pause. Never words and buttons on a dark box.
 - There’s a pause button, always in the same place, and it works whatever is going on. The pause screen also lets you reset your save, after asking whether you’re sure.
 - Pause automatically when the app loses focus. A phone call must never kill the player.
 
@@ -203,6 +204,8 @@ The generator builds each home in this order:
 6. **Decide the danger:** locked doors, zombies inside, which curtains are drawn, and which windows were left open.
 
 **Every house has more than one way out.** There’s a front door, usually a back door, and windows. Every window is big enough to climb through, upstairs and down, and there’s always somewhere to land. Gardens join up round the sides and through gaps in fences, so the way you came in needn’t be the way you leave.
+
+**High fences between gardens can be climbed, at a price.** It takes two seconds and well over half your breath, and you don’t always make it over, least of all when you’re already tired. Zombies can’t follow, but it’s a poor bet with one behind you. Low walls are easy.
 
 ### Keeping it surprising
 
@@ -453,6 +456,7 @@ Once you’re back from a trip and have put everything where you want it, you ca
 | A book you haven’t read | Eases boredom, most of all in a favourite genre. Rereading one does less each time |
 | Nothing to do | Boredom climbs |
 | A console, records or an arcade machine that works | Eases boredom, less so if it’s the same thing every night |
+| Anything else you could pass an evening with: a pack of cards, a dartboard, a jigsaw | Eases boredom a bit, and wears off with repeating |
 | A collection that’s growing | Eases boredom |
 | Somewhere to sit, light in the evening, hot food | More comfortable |
 | A cup to drink from, or a plate and cutlery to eat with | A tiny bit more comfortable. See Little touches |

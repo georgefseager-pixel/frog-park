@@ -73,7 +73,8 @@ export async function showNight(night: Night, pictures: (things: readonly Thing[
   const levels = find('#night .levels');
   const up = find<HTMLButtonElement>('#night button');
   root.style.setProperty('--table', styled(planked(900, 660, 5, '#4a2c19', makeRng(30))));
-  find('#night h2').textContent = `Day ${night.day}`;
+  // The page is for the day that's just gone.
+  find('#night h2').textContent = `Day ${night.day - 1}`;
   const about = pasted(night);
   const made = about.size ? pictures([...about.values()]) : [];
   // There's a whole page for them when it's on its side.

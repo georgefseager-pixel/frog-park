@@ -9,6 +9,7 @@
     "test": "vitest run",
     "build": "vite build",
     "travel-pictures": "node scripts/travel-pictures.mjs",
+    "place-pictures": "node scripts/place-pictures.mjs",
     "test-home": "node scripts/test-home.mjs",
     "publish:pages": "node scripts/publish.mjs"
   },
