@@ -62,6 +62,7 @@ const uneased = (share: number) => {
 };
 /** What's under the paint, and a bit of the paint. */
 const CHIPPED = ['#b58f60', '#c9a877', '#9d7a4d', '#c0a070', '#ddd6c6'] as const;
+const SPLIT_WILLOW = ['#cdb183', '#dcc598', '#b8996a'] as const;
 const DOWN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
 const IDLE_PADS = { left: false, right: false, fire: false };
@@ -290,6 +291,7 @@ export class Game {
         this.#kick = Math.max(this.#kick, hard);
         this.#kickSide = side;
       },
+      struck: () => this.#wear(this.hands.item!.id, 1),
       broken: () => outside.changed(),
       splintered: (door, through) => this.#splinter(door, through),
       beaten: (by) => this.#beaten(by),
@@ -903,6 +905,30 @@ export class Game {
     this.outside.saveNow();
   }
 
+  /** A weapon's had another blow or so. It shows before it goes. */
+  #wear(id: string, by: number): void {
+    const { type } = this.store.get(id);
+    const { name, weapon } = typeOf(type);
+    const called = `Your ${name.toLowerCase()}`;
+    const now = this.store.wear(id, by);
+    if (now === 'shows') this.#buttons.tell(`${called} has ${weapon!.worn.toLowerCase()}`, 4);
+    if (now !== 'broken') return;
+    const wooden = type === 'cricketBat';
+    const way = { x: -Math.sin(this.#yaw), z: -Math.cos(this.#yaw) };
+    const { x, z, y = 0 } = this.#at;
+    this.sound.snap(wooden);
+    this.#chips.burst(new Vector3(x + way.x * 0.7, y + 1.2, z + way.z * 0.7), { x: -way.z, z: way.x }, 0.2, way, wooden ? 16 : 3, 0.7, y, wooden ? SPLIT_WILLOW : ['#3c5570', '#8b8f92']);
+    this.#useUp(id);
+    this.#buttons.tell(`${called} broke`, 4);
+    this.outside.saveNow();
+  }
+
+  /** The crowbar in your hand, or else in the backpack, has just opened something the hard way. */
+  #levered(): void {
+    const bar = this.hands.item?.type === 'crowbar' ? this.hands.item : this.store.all().find(({ type, location }) => type === 'crowbar' && location.place === 'grid' && location.space === 'backpack');
+    if (bar) this.#wear(bar.id, FIGHT.levering);
+  }
+
   /** It's been eaten, or otherwise isn't any more. */
   #useUp(id: string): void {
     const { location } = this.store.get(id);
@@ -1262,6 +1288,7 @@ export class Game {
         windows.set(index, true);
         this.sound.sash(at);
         this.outside.changed();
+        this.#levered();
       }, heave, WORK.heave);
       return;
     } else if (says === 'Climb in' || says === 'Climb out' || says === 'Drop out') {
@@ -1415,6 +1442,7 @@ export class Game {
       this.danger.noise(at, bar ? NOISE_METRES.forceDoorWithCrowbar : NOISE_METRES.forceDoorByHand, 0.5);
       if (!doors.force(index, this.#at)) this.#buttons.tell('The lock’s gone, but something’s against it');
       this.outside.changed();
+      if (bar) this.#levered();
     }, heave, WORK.heave);
   }
 

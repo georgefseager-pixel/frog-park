@@ -2,15 +2,15 @@
 import { litres } from './handling';
 import type { Cartridge } from './games/kit';
 import { nameOf, packable, typeOf } from './items/catalogue';
-import type { Item } from './items/store';
+import { isWorn, type Item } from './items/store';
 import { PLACING, TOUCH } from './tuning';
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
 
 /** "Jumper (Blue)". Nothing longer. */
-export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part' | 'level'>): string {
+export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part' | 'level' | 'worn'>): string {
   const { name, detail } = nameOf(item.type, item.variation, item.part);
-  const words = [detail, item.part ? null : howFull(item)].filter(Boolean).join(', ');
+  const words = [detail, item.part ? null : howFull(item), isWorn(item) ? typeOf(item.type).weapon!.worn : null].filter(Boolean).join(', ');
   return words ? `${name} (${words})` : name;
 }
 

@@ -70,7 +70,7 @@ export class Someone {
   laden = false;
   seconds = 0;
   /** How many times each thing has happened. */
-  readonly count = { grabs: 0, bites: 0, claws: 0, caught: 0, beaten: 0, broken: [] as number[] };
+  readonly count = { grabs: 0, bites: 0, claws: 0, caught: 0, beaten: 0, struck: 0, broken: [] as number[] };
   #tap = 0;
   #last: { readonly grounds: World['grounds']; readonly costs: string; readonly to: Spot; readonly field: Field } | null = null;
   #blink = 0;
@@ -99,6 +99,7 @@ export class Someone {
       caught: () => this.count.caught++,
       jarred: () => {},
       broken: (gate) => void this.count.broken.push(gate),
+      struck: () => this.count.struck++,
       splintered: () => {},
       beaten: () => this.count.beaten++,
     });

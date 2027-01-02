@@ -132,8 +132,11 @@ export type ItemType = {
   readonly handle?: true;
   /** What using it up does for you. */
   readonly use?: Use;
-  /** How much it hurts, out of 1, and how far it knocks anyone back. Anything with this is held ready to swing. */
-  readonly weapon?: { readonly hurts: number; readonly pushes: number; readonly reach: number };
+  /**
+   * How much it hurts, out of 1, and how far it knocks anyone back. Anything with this is held ready to swing. `lasts` is how many
+   * blows there are in it, and `worn` what it says once most of them have gone.
+   */
+  readonly weapon?: { readonly hurts: number; readonly pushes: number; readonly reach: number; readonly lasts: number; readonly worn: string };
   /** You can spend the night on it. */
   readonly sleep?: true;
   /** Connected to the house, until it's undone with this tool. */
@@ -372,7 +375,7 @@ const DRAWER_THINGS = {
     footprint: { cols: 1, rows: 4 },
     size: [0.07, 0.02, 0.345],
     weight: 1.2,
-    weapon: { hurts: 0.21, pushes: 1, reach: 0 },
+    weapon: { hurts: 0.21, pushes: 1, reach: 0, lasts: 90, worn: 'Bent' },
     model: 'crowbar',
     variations: [{ look: 'blue', detail: 'Blue' }],
   },
@@ -582,7 +585,7 @@ const ORNAMENTS = {
     footprint: { cols: 1, rows: 5 },
     size: [0.077, 0.042, 0.433],
     weight: 0.9,
-    weapon: { hurts: 0.19, pushes: 1.25, reach: 0.16 },
+    weapon: { hurts: 0.19, pushes: 1.25, reach: 0.16, lasts: 45, worn: 'Cracked' },
     model: 'cricketBat',
     rests: [{ turn: [0, 0, 0] }, { turn: [-90, 0, 0] }],
     variations: [{ look: 'willow', detail: 'Child’s' }],

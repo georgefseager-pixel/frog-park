@@ -46,6 +46,8 @@ export type Hooks = {
   readonly caught: (from: Zombie) => void;
   /** You've hit something, and felt it. Which side it came from is -1 or 1, or 0 for straight down. */
   readonly jarred: (hard: number, side: number) => void;
+  /** What you're holding has found somebody, which does it no good. */
+  readonly struck: () => void;
   /** A door or a window has just been broken in. */
   readonly broken: (gate: number) => void;
   /** And one's been hit, whether or not it held. */
@@ -383,6 +385,7 @@ export class Danger {
     sound.blow(hard, hit.high);
     this.#stopped = 0.05 + hard * 0.05;
     this.#hooks.jarred(hard, side);
+    this.#hooks.struck();
   }
 
   /** You can hear yourself when you're out of breath. */

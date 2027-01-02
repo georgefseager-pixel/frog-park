@@ -1,5 +1,5 @@
 /** Every object in the game: one record each, and each in exactly one place. */
-import { GRIDS, type GridSize } from '../tuning';
+import { FIGHT, GRIDS, type GridSize } from '../tuning';
 import { footprintOf, packable, typeOf, type Part, type Stuff, type TypeKey } from './catalogue';
 import { isFree, type Packed, type Spot } from './packing';
 
@@ -52,10 +52,15 @@ export type Item = {
   readonly plug?: string;
   /** The most anyone has scored on it. */
   readonly best?: number;
+  /** How many blows it's been through, if it's something to hit people with. */
+  readonly worn?: number;
 };
 
+/** Whether a weapon has had most of its life. */
+export const isWorn = ({ type, worn = 0 }: Pick<Item, 'type' | 'worn'>): boolean => worn >= (typeOf(type).weapon?.lasts ?? Infinity) * FIGHT.shows;
+
 /** What can be written on something as it's used. */
-export type Mark = { readonly [K in 'level' | 'on' | 'plug' | 'best' | 'variation']?: Item[K] | null };
+export type Mark = { readonly [K in 'level' | 'on' | 'plug' | 'best' | 'variation' | 'worn']?: Item[K] | null };
 
 /** It's only been knocked or shuffled along a bit, which doesn't pull a plug out. */
 const nudged = (from: Location, to: Location): boolean =>
@@ -149,6 +154,16 @@ export class ItemStore {
     for (const [name, value] of Object.entries(rest)) if (value === null || value === undefined) delete now[name];
     this.#put(now as Item);
     if (!quiet) this.onChange();
+  }
+
+  /** Hitting people does a weapon no good. Returns whether it has just started to show, or has had as many blows as there were in it. */
+  wear(id: string, by: number): 'shows' | 'broken' | null {
+    const item = this.get(id);
+    const lasts = typeOf(item.type).weapon?.lasts;
+    if (!lasts) return null;
+    const worn = (item.worn ?? 0) + by;
+    this.mark(id, { worn }, true);
+    return worn >= lasts ? 'broken' : isWorn({ ...item, worn }) && !isWorn(item) ? 'shows' : null;
   }
 
   #put(item: Item): void {

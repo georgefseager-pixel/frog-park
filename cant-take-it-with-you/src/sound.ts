@@ -472,6 +472,17 @@ export class Sound {
     this.#burst(to, { at: 0.05, from: 420, to: 180, long: 0.16, loud: loud * 0.4, q: 0.7 });
   }
 
+  /** What you were hitting them with, going in two. */
+  snap(wooden: boolean): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    this.#burst(to, { from: wooden ? 2400 : 4200, to: wooden ? 700 : 1800, long: 0.045, loud: 1.1, q: 1 });
+    this.#tone(to, { from: wooden ? 420 : 1480, to: wooden ? 170 : 1210, long: wooden ? 0.08 : 0.5, loud: wooden ? 0.7 : 0.3 }, 'triangle');
+    for (let i = 0; i < (wooden ? 6 : 2); i++) this.#burst(to, { at: 0.02 + Math.random() * 0.12, from: 1100 + Math.random() * 2400, long: 0.03, loud: 0.45, q: 2 });
+    // And the end of it landing somewhere.
+    this.#burst(to, { at: 0.5, from: wooden ? 900 : 2600, to: 400, long: 0.06, loud: 0.4, q: 1.4 });
+  }
+
   /** A boot coming down: on somebody, or on the floor. */
   stomp(hit: boolean): void {
     const to = this.#place(null, 1);

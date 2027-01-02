@@ -263,6 +263,9 @@ export const FIGHT = {
   /** What you're worth out of breath: how hard you hit, how long you take over it, and how fast you go. */
   weak: 0.4,
   slow: 1.6,
+  /** How far through its life a weapon is before you can see it, and how many blows levering something open is worth. */
+  shows: 0.6,
+  levering: 3,
   stagger: 0.93,
   /** How much each push does towards getting one off you, and how much you lose every second. */
   push: 0.2,
