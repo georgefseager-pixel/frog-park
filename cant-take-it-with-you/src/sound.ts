@@ -404,6 +404,22 @@ export class Sound {
     if (what === 'done') pat(0.2), this.#tone(to, { at: 0.03, from: 620, to: 560, long: 0.09, loud: 0.05 });
   }
 
+  /** A dart: leaving your hand, going into the board, or going into the wall. */
+  dart(what: 'throw' | 'board' | 'wall', at: Spot): void {
+    const to = this.#place(what === 'throw' ? null : at, 7);
+    if (!to) return;
+    if (what === 'throw') return this.#burst(to, { long: 0.13, loud: 0.07, from: 900, to: 2600, q: 0.9, attack: 0.03 });
+    if (what === 'board') {
+      this.#burst(to, { long: 0.035, loud: 0.5, from: 1500, to: 600, q: 0.8, attack: 0.001 });
+      this.#tone(to, { from: 250, to: 150, long: 0.08, loud: 0.42 });
+      return;
+    }
+    this.#burst(to, { long: 0.05, loud: 0.55, from: 2600, to: 1100, q: 1.1, attack: 0.001 });
+    this.#tone(to, { from: 420, to: 260, long: 0.05, loud: 0.3 });
+    // And a bit of plaster.
+    for (let i = 0; i < 4; i++) this.#burst(to, { at: 0.06 + i * 0.05 + Math.random() * 0.03, long: 0.02, loud: 0.05, from: 3600, q: 2 });
+  }
+
   /** A biro, for as many words as that. */
   scribble(words: number): void {
     const to = this.#place(null, 1);

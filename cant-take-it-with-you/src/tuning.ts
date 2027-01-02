@@ -1010,6 +1010,32 @@ export const SCREENS_ON = {
   sits: 0.55,
 } as const;
 
+/** Throwing darts. Speeds are of your finger, in pixels a second. */
+export const DARTS = {
+  from: 301,
+  darts: 2,
+  /** About right, for the middle of the board, and the least that's a throw at all. */
+  usual: 1500,
+  least: 260,
+  /** How much higher it goes for every e times as fast, in metres, and as far as it can go. */
+  rises: 0.17,
+  highest: 0.45,
+  lowest: -0.6,
+  /** How much of the difference a hand makes up after missing altogether. */
+  settles: 0.5,
+  /** How much of the end of a flick counts, in seconds. */
+  counts: 0.085,
+  /** As far back as you'd stand, if there's room, and the least that'll do. */
+  stands: 2.37,
+  nearest: 1,
+  /** How much of the screen the board fills, upright and on its side, and how far above the middle it sits. */
+  fills: [0.68, 0.74],
+  lifts: [0.045, 0.06],
+  seconds: 0.34,
+  /** How long you look at where they went before you go and get them. */
+  looks: 1.15,
+} as const;
+
 /** Making things to eat and drink. */
 /**
  * Rain at home. `chance` is for any one night, `starts` and `stops` are hours of the day it comes and of the next one it goes, and it `falls` at so many cups

@@ -912,6 +912,76 @@ button:is(:active, .down) {
   pointer-events: none;
 }
 
+/* A slate by the dartboard. */
+#slate {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 14px);
+  right: calc(env(safe-area-inset-right) + 14px);
+  box-sizing: border-box;
+  width: 132px;
+  padding: 8px 12px 10px;
+  border: 6px solid #8a5a32;
+  border-radius: 4px;
+  background: radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.1), transparent 60%), #2a322f;
+  box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px rgb(0 0 0 / 0.4), 0 5px 10px rgb(10 6 3 / 0.4);
+  color: #f2efe4;
+  font: 400 25px/1.05 var(--hand);
+  text-align: center;
+  pointer-events: none;
+}
+
+#slate b {
+  display: block;
+  font-size: 50px;
+  font-weight: 400;
+  line-height: 0.9;
+}
+
+#slate ul {
+  margin: 4px 0 3px;
+  padding: 5px 0 3px;
+  border-block: 1.5px solid rgb(242 239 228 / 0.5);
+  list-style: none;
+}
+
+#slate p {
+  min-height: 1.05em;
+  margin: 0;
+  color: #ffd98a;
+  font-size: 22px;
+}
+
+@media (orientation: portrait) {
+  #slate:not([hidden]) ~ #deck {
+    bottom: calc(env(safe-area-inset-bottom) + 78px);
+  }
+}
+
+/* What it says goes between the board and your hand, or beside them. */
+#slate:not([hidden]) ~ #note {
+  top: 67vh;
+}
+
+@media (orientation: landscape) {
+  #slate {
+    top: calc(env(safe-area-inset-top) + 66px);
+    right: auto;
+    left: calc(env(safe-area-inset-left) + 14px);
+  }
+
+  #slate:not([hidden]) ~ #note {
+    top: auto;
+    right: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 20px);
+    left: calc(env(safe-area-inset-left) + 20px);
+    margin: 0;
+  }
+}
+
+#slate.bust p {
+  color: #ff9f86;
+}
+
 #update {
   position: fixed;
   z-index: 1;

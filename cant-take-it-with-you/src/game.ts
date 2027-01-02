@@ -42,13 +42,14 @@ import { Chips } from './scene/chips';
 import { Rain } from './scene/rain';
 import { Steam } from './scene/steam';
 import { setWet } from './scene/stuffs';
+import { Darts } from './scene/darts';
 import { Daylight } from './scene/daylight';
 import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import { Swings } from './scene/swings';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
 import { Tinker, type Work } from './tinker';
-import { BATTERED, BODY, CAB, DRAWER, DOORS, FIGHT, FUEL, GROWING, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCALE, SCREENS_ON, SIEGE, STOW, TOUCH, WATERING, WEAR, WINDOWS, WORK, VAULT } from './tuning';
+import { BATTERED, BODY, CAB, DARTS, DOORS, DRAWER, FIGHT, FUEL, GROWING, LAST, LEAVING, LIFE, LOAD, NOISE_METRES, RENDER, SCALE, SCREENS_ON, SIEGE, STOW, TOUCH, VAULT, WATERING, WEAR, WINDOWS, WORK } from './tuning';
 import { Buttons, PlayPads, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
 import { SCREENS } from './art/machines';
@@ -61,7 +62,7 @@ import type { Hit } from './world/solids';
 import { pick } from './world/pick';
 import type { Aim } from './world/spot';
 import { ALL, pieceOf, seenFrom, type Seen } from './scene/seen';
-import { standIn, WorldView, type Drawn } from './world/view';
+import { modelAt, standIn, WorldView, type Drawn } from './world/view';
 import { lyingRest, type World } from './world/world';
 import { dressYou } from './zombies/clothes';
 import type { SavedZombie, Zombie } from './zombies/mind';
@@ -104,7 +105,7 @@ const BAG_HEIGHT = 0.5;
 const VAN_LIGHT = { strength: 38, spread: 0.62, near: 0.4, from: new Vector3(0.9, 3.6, 0.7), to: new Vector3(0.15, 0, 0) };
 
 /** `last` is the look round home when it's all over, which nothing interrupts. */
-type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'worn' | 'van' | 'play' | 'drive' | 'leave' | 'last';
+type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'worn' | 'van' | 'play' | 'darts' | 'drive' | 'leave' | 'last';
 type Pose = { readonly at: Vector3; readonly turn: Quaternion; fov: number };
 
 /** Furniture that has been swapped for a copy with moving parts. */
@@ -555,6 +556,7 @@ export class Game {
       this.stow.carry(this.#atVan === 'back' && this.hands.item && !armed ? this.camera.position : null);
     }
     this.#run(dt);
+    this.#throwing(dt);
     this.#breathe(dt);
     this.#lightRoom(dt);
     this.#showRooms();
@@ -605,7 +607,50 @@ export class Game {
   /** A game of something, played by you. */
   #pass(id: string): void {
     const { type } = this.store.get(id);
-    if (typeOf(type).pastime === 'solitaire') this.outside.cards(id);
+    if (typeOf(type).pastime === 'solitaire') return this.outside.cards(id);
+    const { location } = this.store.get(id);
+    if (location.place !== 'world' || !location.wall) {
+      this.#buttons.tell('Needs to be up on a wall');
+      return;
+    }
+    const at = modelAt(this.world, id);
+    const out = new Vector3().setFromMatrixColumn(at, 1).normalize();
+    const from = new Vector3().setFromMatrixPosition(at).addScaledVector(out, 0.1);
+    const room = (this.world.solids.ray(from, out, DARTS.stands + 0.3, (tag) => tag.id === id)?.away ?? DARTS.stands + 0.3) - 0.2;
+    if (room < DARTS.nearest) {
+      this.#buttons.tell('Not enough room in front of it');
+      return;
+    }
+    const darts = new Darts(at, room, this.store.get(id).best ?? 0, (what, where) => this.sound.dart(what, where), () => this.light.stir());
+    this.#darts = { id, game: darts };
+    this.view.hide(id, true);
+    this.scene.add(darts.root);
+    this.light.stir();
+    this.#go('darts');
+    if (!this.#toldDarts) this.#buttons.tell('Flick one up at the board', 4);
+    this.#toldDarts = true;
+  }
+  #darts: { readonly id: string; readonly game: Darts } | null = null;
+  #toldDarts = false;
+
+  #throwing(dt: number): void {
+    if (!this.#darts) return;
+    const { id, game } = this.#darts;
+    if (this.#mode !== 'darts') {
+      game.free();
+      this.#darts = null;
+      if (this.store.has(id)) this.view.hide(id, false);
+      this.light.stir();
+      return;
+    }
+    game.show(this.ready);
+    const before = game.best;
+    const took = game.step(dt, this.camera);
+    if (game.leg.thrown) this.journey.self.today.add('dartboard');
+    if (took === null) return;
+    if (game.best !== before) this.store.mark(id, { best: game.best });
+    if (before && game.best !== before) this.#buttons.tell('Your best yet');
+    this.outside.saveNow();
   }
 
   #standUp(): void {
@@ -1337,6 +1382,7 @@ export class Game {
   interrupt(): void {
     this.#thumbs.clear();
     this.#pads.clear();
+    this.#darts?.game.letGo();
     this.#pressed = null;
     this.rummage.finish();
     this.stow.letGo();
@@ -1384,6 +1430,10 @@ export class Game {
     if (this.#dying !== null) return;
     if (this.#mode === 'drive') {
       this.#atWheel(press);
+      return;
+    }
+    if (this.#mode === 'darts') {
+      if (press === 'main') this.#darts!.game.again();
       return;
     }
     if (press === 'use') {
@@ -2517,12 +2567,14 @@ export class Game {
       else if (this.#mode === 'front') this.#pressed = this.#drawerAt(clientX, clientY);
       else if (!this.ready) return;
       else if (this.#mode === 'van') this.stow.down(pointerId, clientX, clientY);
+      else if (this.#mode === 'darts') this.#darts!.game.down(pointerId, clientX, clientY, event.timeStamp);
       else if (this.#searching) this.rummage.down(pointerId, clientX, clientY);
     });
     on('pointermove', (event) => {
       const { pointerId, clientX, clientY } = event;
       if (this.#byThumbs) this.#thumbs.move(pointerId, clientX, clientY);
       else if (this.#mode === 'van') this.stow.move(pointerId, clientX, clientY);
+      else if (this.#mode === 'darts') this.#darts!.game.move(pointerId, clientX, clientY, event.timeStamp);
       else if (this.#mode === 'front') {
         if (this.#pressed !== null) this.#pressed = this.#drawerAt(clientX, clientY);
       } else {
@@ -2534,6 +2586,7 @@ export class Game {
     on('pointerup', (event) => {
       if (this.#byThumbs) this.#thumbs.up(event.pointerId);
       else if (this.#mode === 'van') this.stow.up(event.pointerId);
+      else if (this.#mode === 'darts') this.#darts!.game.up(event.pointerId, canvas.clientWidth, canvas.clientHeight, this.camera, event.timeStamp);
       else if (this.#mode === 'front') {
         const drawer = this.#pressed;
         this.#pressed = null;
@@ -2886,6 +2939,10 @@ export class Game {
       this.#buttons.show({ close: 'Stop' });
       return;
     }
+    if (this.#mode === 'darts') {
+      this.#buttons.show({ close: 'Stop', main: this.#darts!.game.out ? 'Play again' : undefined });
+      return;
+    }
     if (this.#mode === 'leave') {
       this.#buttons.show({ words: this.#farewell, main: 'Drive home', big: true, other: 'Stay' });
       return;
@@ -3039,6 +3096,7 @@ export class Game {
     if (this.#mode === 'leave') return this.#leavingPose();
     if (this.#mode === 'drive') return this.#drivingPose();
     if (this.#mode === 'play') return this.#playingPose();
+    if (this.#mode === 'darts') return this.#darts!.game.pose(camera.aspect);
     // Tall screens need a taller view, or the room turns into a slot.
     const tall = 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5);
     // Down on the floor, and over on your side.

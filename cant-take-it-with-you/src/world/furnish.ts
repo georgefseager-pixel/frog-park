@@ -182,7 +182,7 @@ export function furnishStreet(world: World, things: readonly Thing[]): void {
 }
 
 /** Puts something up on a wall, or on the chimney breast. */
-function hangUp(world: World, { type, variation }: Thing, { room, side, along, y }: Extract<Thing['at'], { how: 'hang' }>): Item {
+export function hangUp(world: World, { type, variation }: Thing, { room, side, along, y }: Extract<Thing['at'], { how: 'hang' }>): Item {
   const { plan } = world;
   const item = fresh(world, type, variation, 0);
   const out = offWall(plan.rooms[room]!, side, along, along, y, y, 0, 0).at;

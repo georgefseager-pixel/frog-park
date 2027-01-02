@@ -1,5 +1,5 @@
 /** Things for mantelpieces and window sills, shades for lamps, and what there is to take out of a pub. Made standing up, facing +z. Metres. */
-import { BoxGeometry, CylinderGeometry, DoubleSide, type Group, type MeshStandardMaterial, MeshStandardMaterial as Standard, TorusGeometry } from 'three';
+import { BoxGeometry, CylinderGeometry, DoubleSide, Euler, type Group, type MeshStandardMaterial, MeshStandardMaterial as Standard, TorusGeometry, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeRng } from '../rng';
 import { alight, dull, Parts, pieces, plate, shiny, type State, tube, type XYZ } from './build';
@@ -443,8 +443,23 @@ const shade = (size: typeof SHADE_SIZE | typeof BIG_SHADE_SIZE) => (look: string
 
 // Down the pub ----------------------------------------------------------------------------------
 
+/** One dart, with its point going into something at `at`, and the rest of it standing up from there. */
+function stick(parts: Parts, at: XYZ, turn: XYZ): void {
+  const along = new Vector3(0, 1, 0).applyEuler(new Euler(...turn));
+  const up = (y: number): XYZ => [at[0] + along.x * y, at[1] + along.y * y, at[2] + along.z * y];
+  parts.rod(0.0011, 0.03, shiny('#9a9c98', 0.3, 0.8, 0.8), up(0.011), turn, 6).rod(0.0034, 0.05, brass(), up(0.048), turn, 10).rod(0.0019, 0.045, dull('#26221f', 0.6), up(0.094), turn, 7);
+  for (const spin of [Math.PI / 4, -Math.PI / 4]) parts.box([0.036, 0.036, 0.0008], dull('#3f9fd8', 0.55), up(0.122), [turn[0], spin, turn[2]]).box([0.0364, 0.007, 0.0012], dull('#fbf3df', 0.55), up(0.1315), [turn[0], spin, turn[2]]);
+}
+
+/** For throwing: its point's at the middle, and it stands along y. */
+export function dart(): Group {
+  const parts = new Parts();
+  stick(parts, [0, 0, 0], [0, 0, 0]);
+  return parts.build();
+}
+
 /** On its back, as it's packed. It hangs face out. */
-function dartboard(): Group {
+export function dartboard(darts: boolean): Group {
   const board = picture('dartboard', 512, 512, (ctx) => {
     ctx.fillStyle = '#171513';
     ctx.fillRect(0, 0, 512, 512);
@@ -480,14 +495,11 @@ function dartboard(): Group {
   const parts = new Parts();
   parts.rod(0.2255, 0.032, dull('#171513', 0.9), [0, 0.016, 0], undefined, 48);
   const face = new CylinderGeometry(0.224, 0.224, 0.002, pieces(48, 16));
-  parts.add(face, new Standard({ map: board, roughness: 0.9 }), [0, 0.0325, 0], [0, 0, 0]);
+  // The lid of a tin is painted sideways on, and twenty goes at the top.
+  parts.add(face, new Standard({ map: board, roughness: 0.9 }), [0, 0.0325, 0], [0, Math.PI / 2, 0]);
   parts.add(new TorusGeometry(0.2215, 0.0035, pieces(6, 4), pieces(56, 16)), shiny('#8b8d8a', 0.35, 0.7, 0.7), [0, 0.0345, 0], FACE);
   // Two of three. The other's behind a radiator somewhere.
-  for (const [x, z, colour] of [[0.012, -0.071, '#a8342a'], [-0.046, 0.035, '#a8342a']] as const) {
-    const turn: XYZ = [0.14, 0, x > 0 ? -0.1 : 0.12];
-    parts.rod(0.0011, 0.026, shiny('#9a9c98', 0.3, 0.8, 0.8), [x, 0.0455, z], turn, 6).rod(0.0034, 0.05, brass(), [x + (x > 0 ? 0.0035 : -0.004), 0.0805, z + 0.005], turn, 10).rod(0.0019, 0.045, dull('#26221f', 0.6), [x + (x > 0 ? 0.008 : -0.0095), 0.1265, z + 0.0115], turn, 7);
-    for (const spin of [0, Math.PI / 2]) parts.box([0.03, 0.032, 0.0006], dull(colour, 0.7), [x + (x > 0 ? 0.0112 : -0.013), 0.1555, z + 0.0155], [turn[0], spin, turn[2]]);
-  }
+  if (darts) for (const [x, z, turn] of [[0.012, -0.071, [0.14, 0, -0.1]], [-0.046, 0.035, [0.14, 0, 0.12]]] as const) stick(parts, [x, 0.0325, z], turn);
   return parts.solid([0.45, 0.035, 0.32], [0, 0.0175, 0]).solid([0.32, 0.035, 0.45], [0, 0.0175, 0]).build();
 }
 
@@ -689,4 +701,4 @@ function till(look: string): Group {
   return parts.build();
 }
 
-export const CURIO_MODELS = { knickKnack, shipInBottle, teapot, lampshade: shade(SHADE_SIZE), bigLampshade: shade(BIG_SHADE_SIZE), dartboard, pubSign, beerPump, tankard, till };
+export const CURIO_MODELS = { knickKnack, shipInBottle, teapot, lampshade: shade(SHADE_SIZE), bigLampshade: shade(BIG_SHADE_SIZE), dartboard: () => dartboard(true), pubSign, beerPump, tankard, till };

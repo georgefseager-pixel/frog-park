@@ -2,7 +2,7 @@
 import { typeOf, type TypeKey } from '../items/catalogue';
 import { drawerOf, type Item } from '../items/store';
 import type { Journey } from '../journey';
-import { lower } from './furnish';
+import { hangUp, lower } from './furnish';
 import type { World } from './world';
 
 export function setOutHome({ store, works, life }: Journey, world: World): void {
@@ -58,5 +58,6 @@ export function setOutHome({ store, works, life }: Journey, world: World): void 
   put('pillow', 2.9, -1.4);
   put('blanket', 3.6, -1.6);
   for (let i = 0; i < 4; i++) put('gnome', 2.9 + i * 0.3, -0.7, 0, i % typeOf('gnome').variations.length);
+  hangUp(world, { type: 'dartboard', variation: 0 } as Parameters<typeof hangUp>[1], { how: 'hang', room: 0, side: 'back', along: 0.9, y: 1.73 });
   life.hours = Math.floor(life.hours / 24) * 24 + 18.2;
 }
